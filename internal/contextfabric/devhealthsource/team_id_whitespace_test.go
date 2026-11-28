@@ -13,75 +13,123 @@ import (
 	contractsv1 "github.com/full-chaos/dev-health-acr/internal/contracts/v1"
 )
 
-func paddedTeamIDClient() *fakeClient {
-	at := time.Date(2026, 3, 1, 10, 0, 0, 0, time.UTC)
+func paddedTeamBatch(t *testing.T, teams [][]any, mutate func(*fakeClient)) (contextfabric.ProjectionBatch, string) {
+	t.Helper()
 	client := liveShapedEdgeClient()
 	for i := range client.tables {
-		switch client.tables[i].match {
-		case "FROM teams AS tm FINAL":
-			client.tables[i].rows = [][]any{
-				teamRow(" CHAOS ", "Padded", "", "linear", "CHAOS", 1, at, nil, nil),
-				teamRow("\tgh:pad\n", "Tab", "", "github", "pad", 1, at.Add(-time.Hour), nil, nil),
-				teamRow("   ", "Blank", "", "github", "blank", 1, at.Add(-2*time.Hour), nil, nil),
-				teamRow("gl:full.chaos", "fullchaos", "", "gitlab", "full.chaos", 1, at.Add(-3*time.Hour), nil, nil),
-			}
-		case "FROM work_item_team_attributions AS a FINAL":
-			client.tables[i].rows = [][]any{
-				workItemTeamRow("linear:CHAOS-3802", " CHAOS ", "native_team", "high", zeroRepositoryUUID, "", at),
-			}
+		if client.tables[i].match == "FROM teams AS tm FINAL" {
+			client.tables[i].rows = teams
 		}
 	}
-	return client
-}
-
-func TestTeamIDsWithSurroundingWhitespaceAreMintedTrimmed(t *testing.T) {
-	t.Parallel()
+	if mutate != nil {
+		mutate(client)
+	}
 	var logs bytes.Buffer
-	source := enabledTeamsProjectsSource(t, paddedTeamIDClient()).WithLogger(slog.New(slog.NewJSONHandler(&logs, nil)))
+	source := enabledTeamsProjectsSource(t, client).WithLogger(slog.New(slog.NewJSONHandler(&logs, nil)))
 	batch, available, err := source.NextProjectionBatch(context.Background(), contextfabric.ProjectionCheckpoint{OrgID: liveOrgID, Source: devhealthsource.TeamsProjectsSourceName})
 	if err != nil || !available {
 		t.Fatalf("NextProjectionBatch: available=%t err=%v", available, err)
 	}
-	teams := map[string]contractsv1.ContextFabricEntityProjection{}
+	return batch, logs.String()
+}
+
+func teamCanonicalIDs(batch contextfabric.ProjectionBatch) map[string]contractsv1.ContextFabricEntityProjection {
+	out := map[string]contractsv1.ContextFabricEntityProjection{}
 	for _, entity := range batch.Entities {
-		if entity.Subject.Kind != contractsv1.ContextFabricSubjectTeam {
-			continue
-		}
-		if strings.TrimSpace(entity.Subject.CanonicalID) != entity.Subject.CanonicalID || strings.HasSuffix(entity.Subject.CanonicalID, "team:") {
-			t.Errorf("padded team id minted as canonical id %q", entity.Subject.CanonicalID)
-		}
-		teams[entity.Subject.CanonicalID] = entity
-	}
-	for _, want := range []string{"team:CHAOS", "team:gh:pad", "team:gl:full.chaos"} {
-		entity, ok := teams[want]
-		if !ok {
-			t.Errorf("team entity %q not projected; got %d team entities", want, len(teams))
-			continue
-		}
-		id := strings.TrimPrefix(want, "team:")
-		if got := entity.Authorization.TeamIDs; len(got) != 1 || got[0] != id {
-			t.Errorf("%s authorization TeamIDs = %q, want [%q]", want, got, id)
-		}
-		if got, wantRef := entity.EvidenceRefIDs, contractsv1.EvidenceRefID(contractsv1.ContextFabricEvidenceEntityTeam, id); len(got) != 1 || got[0] != wantRef {
-			t.Errorf("%s evidence refs = %q, want [%q]", want, got, wantRef)
+		if entity.Subject.Kind == contractsv1.ContextFabricSubjectTeam {
+			out[entity.Subject.CanonicalID] = entity
 		}
 	}
-	if len(teams) != 3 {
-		t.Errorf("projected %d team entities, want 3 (the blank id is quarantined)", len(teams))
+	return out
+}
+
+func TestAPaddedOrBlankTeamIDRowIsQuarantinedAndTheRestOfThePageProjects(t *testing.T) {
+	t.Parallel()
+	at := time.Date(2026, 3, 1, 10, 0, 0, 0, time.UTC)
+	batch, logs := paddedTeamBatch(t, [][]any{
+		teamRow(" CHAOS ", "Padded", "", "linear", "CHAOS", 1, at, nil, nil),
+		teamRow("\tgh:pad\n", "Tab", "", "github", "pad", 1, at.Add(-time.Hour), nil, nil),
+		teamRow("   ", "Blank", "", "github", "blank", 1, at.Add(-2*time.Hour), nil, nil),
+		teamRow("gl:full.chaos", "fullchaos", "", "gitlab", "full.chaos", 1, at.Add(-3*time.Hour), nil, nil),
+	}, nil)
+	teams := teamCanonicalIDs(batch)
+	if _, ok := teams["team:gl:full.chaos"]; !ok || len(teams) != 1 {
+		t.Fatalf("team entities = %v, want only team:gl:full.chaos (padded and blank ids quarantined)", keysOf(teams))
 	}
+	if !strings.Contains(logs, `"teams_id_quarantined":3`) {
+		t.Errorf("logs missing teams_id_quarantined=3:\n%s", logs)
+	}
+}
+
+func TestASiblingOfAPaddedTeamIDDoesNotFailTheBatch(t *testing.T) {
+	t.Parallel()
+	at := time.Date(2026, 3, 1, 10, 0, 0, 0, time.UTC)
+	batch, _ := paddedTeamBatch(t, [][]any{
+		teamRow("a", "A", "", "linear", "a", 1, at, nil, nil),
+		teamRow(" a", "A padded", "", "linear", "a", 1, at.Add(-time.Hour), nil, nil),
+	}, nil)
+	teams := teamCanonicalIDs(batch)
+	entity, ok := teams["team:a"]
+	if !ok || len(teams) != 1 {
+		t.Fatalf("team entities = %v, want only team:a", keysOf(teams))
+	}
+	if entity.Subject.Label != "A" {
+		t.Errorf("team:a label = %q, want the unpadded row's %q", entity.Subject.Label, "A")
+	}
+}
+
+func TestAPaddedTeamsOwnedByTeamEdgesAreQuarantined(t *testing.T) {
+	t.Parallel()
+	at := time.Date(2026, 3, 1, 10, 0, 0, 0, time.UTC)
+	batch, logs := paddedTeamBatch(t, [][]any{
+		teamRow("CHAOS", "Fullchaos", "", "linear", "CHAOS", 1, at, nil, nil),
+	}, func(client *fakeClient) {
+		for i := range client.tables {
+			switch client.tables[i].match {
+			case "FROM work_item_team_attributions AS a FINAL":
+				client.tables[i].rows = append(client.tables[i].rows,
+					workItemTeamRow("linear:CHAOS-3803", " CHAOS ", "native_team", "high", zeroRepositoryUUID, "", at))
+			case ownershipGroupsMarker:
+				client.tables[i].rows = append(client.tables[i].rows,
+					projectTeamRow("70d529e0-3c06-4597-8480-794fd02328b6:gitlab:71133891", " gl:full.chaos", "native",
+						at, 1, time.Unix(0, 0).UTC(), at))
+			case repositoryTeamsMarker:
+				client.tables[i].rows = append(client.tables[i].rows,
+					openRepositoryTeam("cd620f84-2602-8dea-7809-8d1f11825cf4", "full.chaos/dev-health-ops", " gl:full.chaos", "gitlab", "native", at).row())
+			}
+		}
+	})
 	for _, edge := range batch.Relationships {
-		if edge.To.Kind == contractsv1.ContextFabricSubjectTeam && strings.TrimSpace(edge.To.CanonicalID) != edge.To.CanonicalID {
-			t.Errorf("edge %s points at padded team canonical id %q", edge.RelationshipID, edge.To.CanonicalID)
+		id := strings.TrimPrefix(edge.To.CanonicalID, "team:")
+		if edge.To.Kind == contractsv1.ContextFabricSubjectTeam && strings.TrimSpace(id) != id {
+			t.Errorf("edge %s minted toward padded team %q", edge.RelationshipID, edge.To.CanonicalID)
+		}
+		for _, teamID := range edge.Authorization.TeamIDs {
+			if strings.TrimSpace(teamID) != teamID {
+				t.Errorf("edge %s authorization carries padded team id %q", edge.RelationshipID, teamID)
+			}
 		}
 	}
-	edge := relationshipByID(t, batch, devhealthsource.WorkItemTeamRelationshipIDForTest(t, zeroRepositoryUUID, "linear:CHAOS-3802", "CHAOS"))
-	if edge.To.CanonicalID != "team:CHAOS" {
-		t.Errorf("work item team edge To = %q, want team:CHAOS", edge.To.CanonicalID)
-	}
-	out := logs.String()
-	for _, want := range []string{`"teams_id_trimmed":2`, `"teams_id_quarantined":1`} {
-		if !strings.Contains(out, want) {
-			t.Errorf("logs missing %s; logs:\n%s", want, out)
+	for _, padded := range []string{
+		devhealthsource.WorkItemTeamRelationshipIDForTest(t, zeroRepositoryUUID, "linear:CHAOS-3803", " CHAOS "),
+	} {
+		for _, edge := range batch.Relationships {
+			if edge.RelationshipID == padded {
+				t.Errorf("padded work item team edge %s was minted", padded)
+			}
 		}
 	}
+	// The clean edge of the same page still projects.
+	relationshipByID(t, batch, devhealthsource.WorkItemTeamRelationshipIDForTest(t, zeroRepositoryUUID, "linear:CHAOS-3802", "CHAOS"))
+	if !strings.Contains(logs, `"team_edges_id_quarantined":3`) {
+		t.Errorf("logs missing team_edges_id_quarantined=3:\n%s", logs)
+	}
+}
+
+func keysOf[V any](m map[string]V) []string {
+	out := make([]string, 0, len(m))
+	for k := range m {
+		out = append(out, k)
+	}
+	return out
 }

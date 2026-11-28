@@ -867,6 +867,10 @@ func queryWorkItemTeams(ctx context.Context, client contextpacket.ClickHouseQuer
 		}
 		observedAt = observedAt.UTC()
 		rowSortKey := identity.JoinSegments(repoID, workItemID, teamID)
+		if teamIDQuarantined(teamID) {
+			ledger.recordTeamEdgeQuarantined()
+			return []candidate{progressCandidate(observedAt, rowSortKey)}, nil
+		}
 		workItemCanonicalID, omitted, err := identity.Derive(identity.KindWorkItem, []string{repoID, workItemID}, nil)
 		if err != nil {
 			return nil, err
@@ -1213,6 +1217,10 @@ func scanProjectTeamGroup(omissions *ambiguityLedger) func(contextpacket.ClickHo
 			return []candidate{progressCandidate(time.Time{}, rowSortKey)}, nil
 		}
 		observedAt, validFrom, latestValidTo = observedAt.UTC(), validFrom.UTC(), latestValidTo.UTC()
+		if teamIDQuarantined(teamID) {
+			omissions.recordTeamEdgeQuarantined()
+			return []candidate{progressCandidate(observedAt, rowSortKey)}, nil
+		}
 		// FAIL CLOSED: this ownership row's project_id and project_key
 		// resolve to DIFFERENT projects, so at most one of the two edges it
 		// produces is real and nothing here can say which. Emit neither, and
@@ -1604,6 +1612,10 @@ func queryRepositoryTeams(ctx context.Context, client contextpacket.ClickHouseQu
 		observedAt, validFrom, latestValidTo = observedAt.UTC(), validFrom.UTC(), latestValidTo.UTC()
 		// The Go half of repositoryTeamsRowKey, same component order.
 		rowSortKey := identity.JoinSegments(provider, repoKey, teamID, source)
+		if teamIDQuarantined(teamID) {
+			ledger.recordTeamEdgeQuarantined()
+			return []candidate{progressCandidate(observedAt, rowSortKey)}, nil
+		}
 		if repoKey == "" {
 			// NULL repo_id that no repos row matches by (provider, name): no
 			// repository node to point at. Omitted, never guessed; still a
@@ -1643,7 +1655,7 @@ func queryRepositoryTeams(ctx context.Context, client contextpacket.ClickHouseQu
 			// would widen the v1 contract.
 			EvidenceRefIDs: []string{
 				contractsv1.EvidenceRefID(contractsv1.ContextFabricEvidenceEntityRepository, repoKey),
-				contractsv1.EvidenceRefID(contractsv1.ContextFabricEvidenceEntityTeam, strings.TrimSpace(teamID)),
+				contractsv1.EvidenceRefID(contractsv1.ContextFabricEvidenceEntityTeam, teamID),
 			},
 			ObservedAt:    observedAt,
 			SourceVersion: TeamsProjectsSourceVersion,
