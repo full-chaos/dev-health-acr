@@ -5310,6 +5310,7 @@ var EvidenceExpansion = Event{
 		{Key: "source_repositories", Type: FieldInt, Presence: PresenceConditional, Applicability: "written when the source-row resolver read the source"},
 		{Key: "source_admitted", Type: FieldInt, Presence: PresenceConditional, Applicability: "written when the source-row resolver read the source"},
 		{Key: "source_rows", Type: FieldInt, Presence: PresenceConditional, Applicability: "written when the source-row resolver read the source"},
+		{Key: "source_parent_key_not_unique", Type: FieldBool, Presence: PresenceConditional, Applicability: "written (true) when the source-row resolver refused a work item hierarchy ref whose qualified parent key two or more work items of the organization hold"},
 		{Key: "error_class", Type: FieldString, Presence: PresenceConditional, Applicability: "written when the search, a read, the authorization, a source-row read or the built expansion failed", ClosedVocabulary: []string{"deadline_exceeded", "canceled", "dependency_unavailable", "internal"}},
 		{Key: "request_id", Type: FieldString, Presence: PresenceConditional, Applicability: "written when the request context carries a request ID"},
 	},

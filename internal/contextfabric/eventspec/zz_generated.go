@@ -2923,25 +2923,26 @@ func (f EngineFactGateWarnFields) SlogArgs() []any {
 // EvidenceExpansionFields is contextfabric.evidence_expansion's generated typed construction interface
 // (CHAOS-5516): one Go field per Field EvidenceExpansion.Fields declares in spec.go.
 type EvidenceExpansionFields struct {
-	OrgID               string
-	Reason              string
-	EntityType          string
-	CandidateCount      int
-	CitingCount         int
-	UnreadableCount     int
-	AdmittedCount       int
-	DeniedCount         int
-	UnavailableCount    int
-	WithheldCount       int
-	AuthorizationReason string
-	SourceReason        string
-	SourceQuery         string
-	SourceGrammar       string
-	SourceRepositories  int
-	SourceAdmitted      int
-	SourceRows          int
-	ErrorClass          string
-	RequestID           string
+	OrgID                    string
+	Reason                   string
+	EntityType               string
+	CandidateCount           int
+	CitingCount              int
+	UnreadableCount          int
+	AdmittedCount            int
+	DeniedCount              int
+	UnavailableCount         int
+	WithheldCount            int
+	AuthorizationReason      string
+	SourceReason             string
+	SourceQuery              string
+	SourceGrammar            string
+	SourceRepositories       int
+	SourceAdmitted           int
+	SourceRows               int
+	SourceParentKeyNotUnique bool
+	ErrorClass               string
+	RequestID                string
 	// constructed (CHAOS-5516 r1 fix): an UNEXPORTED marker, generated on
 	// every EvidenceExpansionFields uniformly, set ONLY by NewEvidenceExpansionFields below. A caller
 	// outside this package cannot set an unexported field via a composite
@@ -2955,28 +2956,29 @@ type EvidenceExpansionFields struct {
 
 // NewEvidenceExpansionFields is the generated constructor for EvidenceExpansionFields -- every
 // field EvidenceExpansion.Fields declares is a required parameter.
-func NewEvidenceExpansionFields(orgID string, reason string, entityType string, candidateCount int, citingCount int, unreadableCount int, admittedCount int, deniedCount int, unavailableCount int, withheldCount int, authorizationReason string, sourceReason string, sourceQuery string, sourceGrammar string, sourceRepositories int, sourceAdmitted int, sourceRows int, errorClass string, requestID string) EvidenceExpansionFields {
+func NewEvidenceExpansionFields(orgID string, reason string, entityType string, candidateCount int, citingCount int, unreadableCount int, admittedCount int, deniedCount int, unavailableCount int, withheldCount int, authorizationReason string, sourceReason string, sourceQuery string, sourceGrammar string, sourceRepositories int, sourceAdmitted int, sourceRows int, sourceParentKeyNotUnique bool, errorClass string, requestID string) EvidenceExpansionFields {
 	return EvidenceExpansionFields{
-		OrgID:               orgID,
-		Reason:              reason,
-		EntityType:          entityType,
-		CandidateCount:      candidateCount,
-		CitingCount:         citingCount,
-		UnreadableCount:     unreadableCount,
-		AdmittedCount:       admittedCount,
-		DeniedCount:         deniedCount,
-		UnavailableCount:    unavailableCount,
-		WithheldCount:       withheldCount,
-		AuthorizationReason: authorizationReason,
-		SourceReason:        sourceReason,
-		SourceQuery:         sourceQuery,
-		SourceGrammar:       sourceGrammar,
-		SourceRepositories:  sourceRepositories,
-		SourceAdmitted:      sourceAdmitted,
-		SourceRows:          sourceRows,
-		ErrorClass:          errorClass,
-		RequestID:           requestID,
-		constructed:         true,
+		OrgID:                    orgID,
+		Reason:                   reason,
+		EntityType:               entityType,
+		CandidateCount:           candidateCount,
+		CitingCount:              citingCount,
+		UnreadableCount:          unreadableCount,
+		AdmittedCount:            admittedCount,
+		DeniedCount:              deniedCount,
+		UnavailableCount:         unavailableCount,
+		WithheldCount:            withheldCount,
+		AuthorizationReason:      authorizationReason,
+		SourceReason:             sourceReason,
+		SourceQuery:              sourceQuery,
+		SourceGrammar:            sourceGrammar,
+		SourceRepositories:       sourceRepositories,
+		SourceAdmitted:           sourceAdmitted,
+		SourceRows:               sourceRows,
+		SourceParentKeyNotUnique: sourceParentKeyNotUnique,
+		ErrorClass:               errorClass,
+		RequestID:                requestID,
+		constructed:              true,
 	}
 }
 
@@ -3010,6 +3012,7 @@ func (f EvidenceExpansionFields) SlogArgs() []any {
 		"source_repositories", f.SourceRepositories,
 		"source_admitted", f.SourceAdmitted,
 		"source_rows", f.SourceRows,
+		"source_parent_key_not_unique", f.SourceParentKeyNotUnique,
 		"error_class", contextfabric.SanitizeLogAttr(f.ErrorClass),
 		"request_id", contextfabric.SanitizeLogAttr(f.RequestID),
 	}

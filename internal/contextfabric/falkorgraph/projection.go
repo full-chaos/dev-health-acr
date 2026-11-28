@@ -992,16 +992,28 @@ func (a *Adapter) retractOpenEdges(ctx context.Context, key string, batch contex
 	if rule.columnArmOnly {
 		openArm = fmt.Sprintf(" AND r.%s IS NULL", propValidFromNs)
 	}
-	statement := fmt.Sprintf("UNWIND $rows AS row MATCH (a:%s {%s:$org, %s:row.kind, %s:row.sid})-[r:%s]->() WHERE r.%s = $rel%s AND r.%s <> row.rid AND (NOT row.guard OR r.%s IS NULL OR r.%s <= row.ns) DELETE r",
+	statement := fmt.Sprintf("UNWIND $rows AS row MATCH (a:%s {%s:$org, %s:row.kind, %s:row.sid})-[r:%s]->() WHERE r.%s = $rel%s AND r.%s <> row.rid AND (NOT row.guard OR r.%s IS NULL OR r.%s <= row.ns) WITH DISTINCT r DELETE r RETURN count(*) AS deleted",
 		labelSubject, propOrgID, propKind, propCanonicalID, labelRelation, propRelationType, openArm, propRelationshipID, propObservedAtNs, propObservedAtNs)
-	for _, rows := range [][]interface{}{keeps, drops} {
-		if len(rows) == 0 {
+	for _, arm := range []struct {
+		name string
+		rows []interface{}
+	}{{"asserted", keeps}, {"retracted", drops}} {
+		if len(arm.rows) == 0 {
 			continue
 		}
-		params := map[string]interface{}{"rows": rows, "org": batch.OrgID, "rel": graphrank.NormalizeRelation(string(rule.relationship))}
-		if _, err := a.api.query(ctx, key, statement, params, false); err != nil {
+		params := map[string]interface{}{"rows": arm.rows, "org": batch.OrgID, "rel": graphrank.NormalizeRelation(string(rule.relationship))}
+		reply, err := a.api.query(ctx, key, statement, params, false)
+		if err != nil {
 			return classifyProjectionError(rule.operation, err)
 		}
+		// A reply without a readable count is logged as such: a delete that
+		// matched nothing (0) and one whose count is unknown stay apart.
+		deleted, counted := 0, len(reply) == 1
+		if counted {
+			deleted, counted = intFromCount(reply[0]["deleted"])
+		}
+		slog.InfoContext(ctx, "context fabric: retracted open edges",
+			"relationship", contextfabric.SanitizeLogAttr(string(rule.relationship)), "arm", contextfabric.SanitizeLogAttr(arm.name), "work_items", len(arm.rows), "deleted_edges", deleted, "deleted_counted", counted)
 	}
 	return nil
 }
