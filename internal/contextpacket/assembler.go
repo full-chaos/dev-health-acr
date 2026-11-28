@@ -190,6 +190,9 @@ func (a *Assembler) degraded(ctx context.Context, packet contractsv1.ContextPack
 		summary = "Evidence was retrieved but failed validation for the requested goal."
 	}
 	packet.Coverage.DegradedReasons, packet.Warnings, packet.Summary = []string{reason}, []string{reason}, summary
+	if slices.Contains(request.Options.RequestedCategories, contractsv1.CategoryAction) {
+		packet.Coverage.SourcesUnavailable = append(packet.Coverage.SourcesUnavailable, contractsv1.UnavailableSource{Source: actionCoverageSource, Reason: reason})
+	}
 	if err := finalizePacket(&packet, nil, nil); err != nil {
 		return contractsv1.ContextPacket{}, err
 	}

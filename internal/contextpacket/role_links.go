@@ -3,6 +3,7 @@ package contextpacket
 import (
 	"log/slog"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -67,6 +68,15 @@ func incidentIsOpen(citation string) bool {
 	status = strings.ToLower(strings.TrimSpace(status))
 	return openIncidentStatuses[status]
 }
+
+// gitCommitRow is true for a commit row of the git commits source whose
+// provenance is not heuristic: only such a row may source or be the target of
+// a revert link.
+func gitCommitRow(ref contractsv1.EvidenceRef) bool {
+	return ref.Source.EntityType == "commit" && ref.SourceVersion == gitCommitsSourceVersion && ref.Provenance != contractsv1.EvidenceProvenanceHeuristic
+}
+
+const gitCommitsSourceVersion = "git_commits.v1"
 
 var revertedCommitPattern = regexp.MustCompile(`(?im)^this reverts commit ([0-9a-f]{7,64})\b`)
 
@@ -164,7 +174,7 @@ func linkedCauseRefs(evidence []contractsv1.EvidenceRef) causeLinks {
 	// one commit of the set carries that prefix.
 	prefixes := map[string][]string{}
 	for _, ref := range evidence {
-		if ref.Source.EntityType != "commit" {
+		if !gitCommitRow(ref) {
 			continue
 		}
 		for _, match := range revertedCommitPattern.FindAllStringSubmatch(ref.Citation, -1) {
@@ -177,13 +187,15 @@ func linkedCauseRefs(evidence []contractsv1.EvidenceRef) causeLinks {
 	for prefix, reverters := range prefixes {
 		var matched []string
 		for _, ref := range evidence {
-			if ref.Source.EntityType == "commit" && strings.HasPrefix(strings.ToLower(ref.Source.EntityID), prefix) {
+			if gitCommitRow(ref) && strings.HasPrefix(strings.ToLower(ref.Source.EntityID), prefix) {
 				matched = append(matched, ref.EvidenceRefID)
 			}
 		}
 		switch {
 		case len(matched) == 1:
 			revertedCommit[matched[0]] = append(revertedCommit[matched[0]], reverters...)
+			slices.Sort(revertedCommit[matched[0]])
+			revertedCommit[matched[0]] = slices.Compact(revertedCommit[matched[0]])
 		case len(matched) > 1:
 			links.ambiguousReverts++
 		}
@@ -213,6 +225,9 @@ func linkedCauseRefs(evidence []contractsv1.EvidenceRef) causeLinks {
 				links.demoted[ref.EvidenceRefID] = entry.relation
 			}
 		case "commit":
+			if !gitCommitRow(ref) {
+				continue
+			}
 			if reverters, ok := revertedCommit[ref.EvidenceRefID]; ok {
 				links.causes[ref.EvidenceRefID] = linkedCause{claim: contractsv1.ClaimObserved, why: "A later commit's message states that it reverts this commit.", cites: reverters}
 			}
