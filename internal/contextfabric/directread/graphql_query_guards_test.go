@@ -880,13 +880,13 @@ func TestGraphQLListenerRefusalsMapToClosedClasses(t *testing.T) {
 }
 
 // A listener 404 stays operation_unavailable/not_found (no contract change)
-// and logs one WARN naming the roots acr sent and the closed 404 reason;
+// and logs exactly one WARN, worded for its reason, naming the roots acr sent and the closed 404 reason;
 // the listener's own text never reaches the answer.
 func TestGraphQLListenerNotFoundLogsClosedReasonAndRoots(t *testing.T) {
-	for _, tc := range []struct{ reason, want string }{
-		{"root_field_not_enabled", "root_field_not_enabled"},
-		{"off_mcp_listener", "off_mcp_listener"},
-		{"something_new", "unknown"},
+	for _, tc := range []struct{ reason, want, msg string }{
+		{"root_field_not_enabled", "root_field_not_enabled", directread.GraphQLRootNotEnabledLog},
+		{"off_mcp_listener", "off_mcp_listener", directread.GraphQLOffListenerLog},
+		{"something_new", "unknown", directread.GraphQLNotFoundUnknownLog},
 	} {
 		t.Run(tc.reason, func(t *testing.T) {
 			h := newGQLHarness(t, gqlHarnessOptions{fake: func(cfg *fakeMCPConfig) { cfg.RefuseStatus, cfg.RefuseReason = 404, tc.reason }})
@@ -898,7 +898,16 @@ func TestGraphQLListenerNotFoundLogsClosedReasonAndRoots(t *testing.T) {
 			if strings.Contains(string(raw), tc.reason) {
 				t.Fatalf("listener reason passed through: %s", raw)
 			}
-			line := string(opLineOf(t, h.logs.String(), directread.GraphQLRootNotEnabledLog))
+			warns := 0
+			for _, l := range strings.Split(h.logs.String(), "\n") {
+				if strings.Contains(l, `"level":"WARN"`) {
+					warns++
+				}
+			}
+			if warns != 1 {
+				t.Fatalf("want exactly one WARN per 404, got %d in:\n%s", warns, h.logs.String())
+			}
+			line := string(opLineOf(t, h.logs.String(), tc.msg))
 			if !strings.Contains(line, `"level":"WARN"`) || !strings.Contains(line, `"listener_reason":"`+tc.want+`"`) || !strings.Contains(line, `"root_fields":["catalog"]`) || !strings.Contains(line, `"retryable":false`) {
 				t.Fatalf("log line: %s", line)
 			}
