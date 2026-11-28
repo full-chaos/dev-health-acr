@@ -198,16 +198,23 @@ func openPostgres(ctx context.Context, cfg config.Config, logger *slog.Logger) (
 	if err != nil {
 		return fail(errors.Join(fmt.Errorf("purge expired oauth rows: %w", err), stopPurgeLoop(), stopWorkloadCredentialPurgeLoop()))
 	}
+	// Not gated on OAuth: the plain CLI device flow writes
+	// acr.device_authorizations in every deployment. Its initial purge proves
+	// DELETE on that table.
+	stopDeviceAuthorizationPurgeLoop, err := startDeviceAuthorizationPurge(ctx, cfg, oauth, logger)
+	if err != nil {
+		return fail(errors.Join(fmt.Errorf("purge expired device authorizations: %w", err), stopPurgeLoop(), stopWorkloadCredentialPurgeLoop(), stopOAuthPurgeLoop()))
+	}
 	// CHAOS-12140: gated on a browser client being configured (see
 	// startConfiguredBrowserFamilyPurge); its initial purge proves DELETE on
 	// acr.client_credentials and acr.browser_token_families.
 	stopBrowserFamilyPurgeLoop, err := startConfiguredBrowserFamilyPurge(ctx, cfg, browserRefresh, logger)
 	if err != nil {
-		return fail(errors.Join(fmt.Errorf("purge ended browser token families: %w", err), stopPurgeLoop(), stopWorkloadCredentialPurgeLoop(), stopOAuthPurgeLoop()))
+		return fail(errors.Join(fmt.Errorf("purge ended browser token families: %w", err), stopPurgeLoop(), stopWorkloadCredentialPurgeLoop(), stopOAuthPurgeLoop(), stopDeviceAuthorizationPurgeLoop()))
 	}
 	stopDeviceSweep, err := startDeviceCredentialSweep(ctx, devices, logger, packetPurgeSlogObserver(logger))
 	if err != nil {
-		return fail(errors.Join(fmt.Errorf("sweep unacknowledged device credentials: %w", err), stopPurgeLoop(), stopWorkloadCredentialPurgeLoop(), stopOAuthPurgeLoop(), stopBrowserFamilyPurgeLoop()))
+		return fail(errors.Join(fmt.Errorf("sweep unacknowledged device credentials: %w", err), stopPurgeLoop(), stopWorkloadCredentialPurgeLoop(), stopOAuthPurgeLoop(), stopDeviceAuthorizationPurgeLoop(), stopBrowserFamilyPurgeLoop()))
 	}
 	// The credential lifecycle tick: the expired event of every credential that
 	// reached its expiry and the revision 1 of live credentials the stream
@@ -217,21 +224,21 @@ func openPostgres(ctx context.Context, cfg config.Config, logger *slog.Logger) (
 	// line on a full batch.
 	lifecycleTick, err := storagepostgres.NewCredentialLifecycleTick(database, audit)
 	if err != nil {
-		return fail(errors.Join(fmt.Errorf("initialize credential lifecycle tick: %w", err), stopPurgeLoop(), stopWorkloadCredentialPurgeLoop(), stopOAuthPurgeLoop(), stopBrowserFamilyPurgeLoop(), stopDeviceSweep()))
+		return fail(errors.Join(fmt.Errorf("initialize credential lifecycle tick: %w", err), stopPurgeLoop(), stopWorkloadCredentialPurgeLoop(), stopOAuthPurgeLoop(), stopDeviceAuthorizationPurgeLoop(), stopBrowserFamilyPurgeLoop(), stopDeviceSweep()))
 	}
 	stopLifecycleTick, err := startCredentialLifecycleTick(ctx, lifecycleTick, logger, packetPurgeSlogObserver(logger))
 	if err != nil {
-		return fail(errors.Join(fmt.Errorf("tick credential lifecycle events: %w", err), stopPurgeLoop(), stopWorkloadCredentialPurgeLoop(), stopOAuthPurgeLoop(), stopBrowserFamilyPurgeLoop(), stopDeviceSweep()))
+		return fail(errors.Join(fmt.Errorf("tick credential lifecycle events: %w", err), stopPurgeLoop(), stopWorkloadCredentialPurgeLoop(), stopOAuthPurgeLoop(), stopDeviceAuthorizationPurgeLoop(), stopBrowserFamilyPurgeLoop(), stopDeviceSweep()))
 	}
 	// CHAOS-11198: the lifecycle outbox publisher, off unless ACR_AUTH_PROJECTION_URL is set. It makes no call at
 	// start and its failures never reach a mutation or the startup.
 	outboxStore, err := storagepostgres.NewOutboxPublisher(database)
 	if err != nil {
-		return fail(errors.Join(fmt.Errorf("initialize credential outbox publisher: %w", err), stopPurgeLoop(), stopWorkloadCredentialPurgeLoop(), stopOAuthPurgeLoop(), stopBrowserFamilyPurgeLoop(), stopDeviceSweep(), stopLifecycleTick()))
+		return fail(errors.Join(fmt.Errorf("initialize credential outbox publisher: %w", err), stopPurgeLoop(), stopWorkloadCredentialPurgeLoop(), stopOAuthPurgeLoop(), stopDeviceAuthorizationPurgeLoop(), stopBrowserFamilyPurgeLoop(), stopDeviceSweep(), stopLifecycleTick()))
 	}
 	outboxPublisher, err := buildCredentialOutboxPublisher(cfg, outboxStore, logger)
 	if err != nil {
-		return fail(errors.Join(fmt.Errorf("build credential outbox publisher: %w", err), stopPurgeLoop(), stopWorkloadCredentialPurgeLoop(), stopOAuthPurgeLoop(), stopBrowserFamilyPurgeLoop(), stopDeviceSweep(), stopLifecycleTick()))
+		return fail(errors.Join(fmt.Errorf("build credential outbox publisher: %w", err), stopPurgeLoop(), stopWorkloadCredentialPurgeLoop(), stopOAuthPurgeLoop(), stopDeviceAuthorizationPurgeLoop(), stopBrowserFamilyPurgeLoop(), stopDeviceSweep(), stopLifecycleTick()))
 	}
 	stopOutboxPublisher := func() error { return nil }
 	if outboxPublisher != nil {
@@ -240,7 +247,7 @@ func openPostgres(ctx context.Context, cfg config.Config, logger *slog.Logger) (
 		// CHAOS-11198: the reaper of published aggregates, on the same gate (the DELETE grant is held only with it).
 		outboxReaper, err := storagepostgres.NewOutboxReaper(database)
 		if err != nil {
-			return fail(errors.Join(fmt.Errorf("initialize credential outbox reaper: %w", err), stopPublisher(), stopPurgeLoop(), stopWorkloadCredentialPurgeLoop(), stopOAuthPurgeLoop(), stopBrowserFamilyPurgeLoop(), stopDeviceSweep(), stopLifecycleTick()))
+			return fail(errors.Join(fmt.Errorf("initialize credential outbox reaper: %w", err), stopPublisher(), stopPurgeLoop(), stopWorkloadCredentialPurgeLoop(), stopOAuthPurgeLoop(), stopDeviceAuthorizationPurgeLoop(), stopBrowserFamilyPurgeLoop(), stopDeviceSweep(), stopLifecycleTick()))
 		}
 		if reaper := buildCredentialOutboxReaper(cfg, outboxReaper); reaper != nil {
 			stopReaper := startCredentialOutboxReaper(ctx, reaper, logger, packetPurgeSlogObserver(logger), 0)
@@ -251,7 +258,7 @@ func openPostgres(ctx context.Context, cfg config.Config, logger *slog.Logger) (
 	// own pool as the runtime role (CHAOS-12244: no role of its own).
 	stopRetentionLoop, err := startConfiguredRetention(ctx, cfg, database, logger)
 	if err != nil {
-		return fail(errors.Join(fmt.Errorf("enforce Ask Dev retention: %w", err), stopPurgeLoop(), stopWorkloadCredentialPurgeLoop(), stopOAuthPurgeLoop(), stopBrowserFamilyPurgeLoop(), stopDeviceSweep(), stopLifecycleTick(), stopOutboxPublisher()))
+		return fail(errors.Join(fmt.Errorf("enforce Ask Dev retention: %w", err), stopPurgeLoop(), stopWorkloadCredentialPurgeLoop(), stopOAuthPurgeLoop(), stopDeviceAuthorizationPurgeLoop(), stopBrowserFamilyPurgeLoop(), stopDeviceSweep(), stopLifecycleTick(), stopOutboxPublisher()))
 	}
 	readinessTimeout := cfg.PostgresPingTimeout
 	if readinessTimeout <= 0 {
@@ -266,7 +273,7 @@ func openPostgres(ctx context.Context, cfg config.Config, logger *slog.Logger) (
 			return checkPostgresRuntime(checkContext, database, runner, cfg.EnableEpisodeWriteback)
 		},
 		close: func() error {
-			return errors.Join(stopOutboxPublisher(), stopRetentionLoop(), stopPurgeLoop(), stopWorkloadCredentialPurgeLoop(), stopOAuthPurgeLoop(), stopBrowserFamilyPurgeLoop(), stopDeviceSweep(), stopLifecycleTick(), database.Close())
+			return errors.Join(stopOutboxPublisher(), stopRetentionLoop(), stopPurgeLoop(), stopWorkloadCredentialPurgeLoop(), stopOAuthPurgeLoop(), stopDeviceAuthorizationPurgeLoop(), stopBrowserFamilyPurgeLoop(), stopDeviceSweep(), stopLifecycleTick(), database.Close())
 		},
 	}, nil
 }

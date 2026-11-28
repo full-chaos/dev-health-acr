@@ -62,7 +62,7 @@ func newOAuthPurgeStartupHarness(t *testing.T) oauthPurgeStartupHarness {
 		`CREATE ROLE acr_purge_rt LOGIN PASSWORD 'rt'`,
 		`GRANT USAGE ON SCHEMA acr TO acr_purge_rt`,
 		`GRANT ALL ON ALL TABLES IN SCHEMA acr TO acr_purge_rt`,
-		`REVOKE DELETE ON acr.oauth_clients, acr.oauth_authorization_requests, acr.device_authorizations FROM acr_purge_rt`,
+		`REVOKE DELETE ON acr.oauth_clients, acr.oauth_authorization_requests FROM acr_purge_rt`,
 	} {
 		_, err = owner.ExecContext(ctx, statement)
 		require.NoError(t, err, statement)
@@ -110,14 +110,17 @@ func TestOpenPostgres_oauthPurgeAtStartupThroughTheRealConstructor(t *testing.T)
 	clientID := storage.NewDynamicOAuthClientID(random)
 	_, err = seed.RegisterClient(ctx, storage.OAuthClient{ClientID: clientID, ClientName: "startup purge", RedirectURIs: []string{"https://example.com/callback"}, CreatedAt: t0})
 	require.NoError(t, err)
-	device, err := devices.Create(ctx, storage.DeviceAuthorizationCreateInput{DeviceCodeHash: storage.HashDeviceCode("startup-purge-device"), UserCodeHash: storage.HashUserCode("STARTPRG")})
-	require.NoError(t, err)
-	_, err = seed.CreateAuthorizationRequest(ctx, storage.OAuthAuthorizationRequest{
-		HandleHash: storage.HashOAuthSecret("startup-purge-handle"), DeviceCodeHash: device.DeviceCodeHash, ClientID: clientID,
-		ClientKind: storage.OAuthClientKindDynamic, RedirectURI: "https://example.com/callback", CodeChallenge: strings.Repeat("A", 43),
-		Resource: "https://example.com/resource", Scope: "context:read", State: "s", CreatedAt: t0, ExpiresAt: t0.Add(storage.DeviceAuthorizationTTL),
-	})
-	require.NoError(t, err)
+	seedRequest := func() {
+		device, err := devices.Create(ctx, storage.DeviceAuthorizationCreateInput{DeviceCodeHash: storage.HashDeviceCode("startup-purge-device"), UserCodeHash: storage.HashUserCode("STARTPRG")})
+		require.NoError(t, err)
+		_, err = seed.CreateAuthorizationRequest(ctx, storage.OAuthAuthorizationRequest{
+			HandleHash: storage.HashOAuthSecret("startup-purge-handle"), DeviceCodeHash: device.DeviceCodeHash, ClientID: clientID,
+			ClientKind: storage.OAuthClientKindDynamic, RedirectURI: "https://example.com/callback", CodeChallenge: strings.Repeat("A", 43),
+			Resource: "https://example.com/resource", Scope: "context:read", State: "s", CreatedAt: t0, ExpiresAt: t0.Add(storage.DeviceAuthorizationTTL),
+		})
+		require.NoError(t, err)
+	}
+	seedRequest()
 	count := func(table string) int { return h.count(t, table) }
 	require.Equal(t, 1, count("oauth_clients"))
 	require.Equal(t, 1, count("oauth_authorization_requests"))
@@ -133,7 +136,11 @@ func TestOpenPostgres_oauthPurgeAtStartupThroughTheRealConstructor(t *testing.T)
 	require.NoError(t, err, "a deployment without OAuth must start without DELETE on the OAuth tables")
 	require.NoError(t, components.close())
 	require.NotContains(t, logs.String(), "oauth purge")
-	require.Equal(t, 1, count("oauth_authorization_requests"))
+	require.Contains(t, logs.String(), `msg="device authorization purge"`, "the device authorization purge runs without OAuth")
+	require.Equal(t, 1, count("oauth_clients"), "the client is the OAuth purge's, untouched")
+	require.Equal(t, 0, count("device_authorizations"), "the expired device authorization is purged without OAuth configured")
+	require.Equal(t, 0, count("oauth_authorization_requests"), "its request follows by cascade")
+	seedRequest()
 
 	// OAuth configured, DELETE not granted: startup fails loudly, naming the purge, deleting nothing.
 	logger, _ = newLogger()

@@ -260,3 +260,31 @@ func TestOAuthStore_purgeDeviceAuthorizationDoesNotHangOnALockedChild(t *testing
 	require.Equal(t, OAuthPurgeResult{Requests: 1, DeviceAuthorizations: 1}, f.purge(purgeAt, 500))
 	require.False(t, f.deviceExists(device))
 }
+
+// The device-only purge takes the same rows as PurgeExpired's device statement
+// and counts them, without touching requests or clients.
+func TestOAuthStore_PurgeExpiredDeviceAuthorizations_deviceOnly(t *testing.T) {
+	f := newOAuthPurgeFixture(t)
+	device := f.device()
+	expiresAt := f.t0.Add(storage.DeviceAuthorizationTTL)
+	early := expiresAt.Add(oauthPurgeGrace)
+	late := early.Add(time.Second)
+
+	deleted, err := f.store.PurgeExpiredDeviceAuthorizations(f.ctx, early, oauthPurgeGrace, 500)
+	require.NoError(t, err)
+	require.Zero(t, deleted, "expires_at == now-grace is not past the grace")
+	remaining, err := f.store.CountExpiredDeviceAuthorizations(f.ctx, late, oauthPurgeGrace, 500)
+	require.NoError(t, err)
+	require.Equal(t, 1, remaining)
+
+	deleted, err = f.store.PurgeExpiredDeviceAuthorizations(f.ctx, late, oauthPurgeGrace, 500)
+	require.NoError(t, err)
+	require.Equal(t, 1, deleted)
+	require.False(t, f.deviceExists(device))
+	remaining, err = f.store.CountExpiredDeviceAuthorizations(f.ctx, late, oauthPurgeGrace, 500)
+	require.NoError(t, err)
+	require.Zero(t, remaining)
+
+	_, err = f.store.PurgeExpiredDeviceAuthorizations(f.ctx, late, 0, 500)
+	require.ErrorIs(t, err, storage.ErrInvalidOAuthClient)
+}

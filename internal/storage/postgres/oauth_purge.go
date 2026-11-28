@@ -376,3 +376,42 @@ func (s *OAuthStore) CountPurgeRemaining(ctx context.Context, now time.Time, req
 	}
 	return remaining, nil
 }
+
+// PurgeExpiredDeviceAuthorizations deletes up to limit expired device
+// authorizations by the same predicate PurgeExpired uses, without the request
+// and client statements, so a deployment with no OAuth login can purge the
+// rows of the plain CLI device flow. grace must be positive.
+func (s *OAuthStore) PurgeExpiredDeviceAuthorizations(ctx context.Context, now time.Time, grace time.Duration, limit int) (int, error) {
+	if err := s.ready(ctx); err != nil {
+		return 0, err
+	}
+	if limit <= 0 {
+		return 0, nil
+	}
+	if grace <= 0 {
+		return 0, storage.ErrInvalidOAuthClient
+	}
+	now = now.UTC()
+	return s.purgeLockedThenRechecked(ctx, "expired device authorizations", selectExpiredDeviceAuthorizationsSQL, deleteExpiredDeviceAuthorizationsSQL, now.Add(-grace), limit, now, s.afterDeviceAuthorizationLock)
+}
+
+// CountExpiredDeviceAuthorizations counts, without locking, the device
+// authorizations PurgeExpiredDeviceAuthorizations would still select, up to
+// limit+1.
+func (s *OAuthStore) CountExpiredDeviceAuthorizations(ctx context.Context, now time.Time, grace time.Duration, limit int) (int, error) {
+	if err := s.ready(ctx); err != nil {
+		return 0, err
+	}
+	if limit <= 0 {
+		return 0, nil
+	}
+	if grace <= 0 {
+		return 0, storage.ErrInvalidOAuthClient
+	}
+	now = now.UTC()
+	var remaining int
+	if err := s.DB.QueryRowContext(ctx, countExpiredDeviceAuthorizationsSQL, now.Add(-grace), limit+1, now).Scan(&remaining); err != nil {
+		return 0, fmt.Errorf("count remaining expired device authorizations: %w", sanitizeDatabaseError(err))
+	}
+	return remaining, nil
+}
