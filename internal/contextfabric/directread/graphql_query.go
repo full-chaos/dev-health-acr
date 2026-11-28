@@ -1464,13 +1464,28 @@ func (x *gqlRun) listenerRefused(refusal ListenerRefusalClass, reason string, st
 // do not enable the root yet; retrying does not help until they do).
 const GraphQLRootNotEnabledLog = "context fabric graphql query root is not enabled on the MCP listener"
 
+// GraphQLOffListenerLog is the line for a listener 404 whose reason is
+// off_mcp_listener: the request reached a path or host the MCP listener does
+// not serve.
+const GraphQLOffListenerLog = "context fabric graphql query reached a path the MCP listener does not serve"
+
+// GraphQLNotFoundUnknownLog is the line for a listener 404 with no known reason.
+const GraphQLNotFoundUnknownLog = "context fabric graphql query listener answered not found with no known reason"
+
 func (x *gqlRun) logNotFound(qe *QueryError) {
 	reason := ListenerNotFoundUnknown
 	if qe != nil && qe.ListenerReason != "" {
 		reason = qe.ListenerReason
 	}
 	roots := append([]string{}, x.read.RootFields...)
-	x.r.logger.Warn(GraphQLRootNotEnabledLog,
+	msg := GraphQLNotFoundUnknownLog
+	switch reason {
+	case ListenerNotFoundRootNotEnabled:
+		msg = GraphQLRootNotEnabledLog
+	case ListenerNotFoundOffListener:
+		msg = GraphQLOffListenerLog
+	}
+	x.r.logger.Warn(msg,
 		"org_id", contextfabric.SanitizeLogAttr(x.principal.OrgID),
 		"listener_reason", contextfabric.SanitizeLogAttr(reason),
 		"root_fields", contextfabric.SanitizeLogStrings(roots),

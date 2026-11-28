@@ -1525,6 +1525,8 @@ grep -Pzq 'protocol: TCP\n\s+port: 8092\n' <<<"$qm_on_api" \
 if grep -qE 'port: 8092' <<<"$default_api_np"; then
   fail_gate "query-mcp-egress: the default render (queryMcpPort 0) must carry no 8092 egress rule"
 fi
+grep -Pzq '\n\s+- ports:\n\s+- protocol: TCP\n\s+port: 8092\n' <<<"$qm_on_api" \
+  || fail_gate "query-mcp-egress: empty queryMcpPodSelector must stay port-only"
 qm_on_count="$(grep -cE '^\s+- ports:\s*$' <<<"$qm_on_api" || true)"
 qm_off_count="$(grep -cE '^\s+- ports:\s*$' <<<"$default_api_np" || true)"
 (( qm_on_count == qm_off_count + 1 )) \
@@ -1538,9 +1540,6 @@ qm_sel="$(render --set networkPolicy.egress.queryMcpPort=8092 --set-string netwo
 qm_sel_api="$(extract_doc NetworkPolicy 'component: api' 'component: falkordb' <<<"$qm_sel")"
 grep -Pzq 'to:\n\s+- podSelector:\n\s+matchLabels:\n\s+app.kubernetes.io/name: ops-query\n\s+ports:\n\s+- protocol: TCP\n\s+port: 8092\n' <<<"$qm_sel_api" \
   || fail_gate "query-mcp-egress: queryMcpPodSelector must narrow the 8092 rule to those pods"
-if grep -Pzq 'port: 8092\n\s+to:' <<<"$qm_on_api"; then
-  fail_gate "query-mcp-egress: empty queryMcpPodSelector must stay port-only"
-fi
 pass "query-mcp-egress: API egress rule and URL are gated on queryMcpPort / dataGraphqlUrl"
 
 # Operator podLabels must never detach the pod from the selectors: the last
