@@ -1,4 +1,4 @@
-package modeloracle
+package main
 
 import "testing"
 
