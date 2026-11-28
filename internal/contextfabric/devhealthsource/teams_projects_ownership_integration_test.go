@@ -434,7 +434,7 @@ func pollTeamAfterChange(t *testing.T, ctx context.Context, fixture *ownershipFi
 // same-named repository owned by a DIFFERENT organization's team must
 // never leak into this organization's team authorization.
 func subTeamAuthorizationOwnershipJoinScopedToOneOrganization(t *testing.T, ctx context.Context, fixture *ownershipFixture) {
-	otherOrg := "40000000-0000-4000-8000-00000000000b"
+	otherOrg := ownershipForeignOrgTeamRepo
 	mustSeed := func(orgID string, statement string, args ...any) {
 		t.Helper()
 		if err := fixture.direct.Exec(ctx, statement, args...); err != nil {
@@ -524,11 +524,72 @@ func TestOwnershipProducerAgainstRealClickHouse(t *testing.T) {
 	// its own assertion is even reached.
 	createProjectMembershipPresenceView(t, ctx, direct)
 	createOwnershipGroupsStore(t, ctx, direct)
-	cases := []struct {
-		name  string
-		orgID string
-		run   func(*testing.T, context.Context, *ownershipFixture)
-	}{
+	cases := ownershipCases()
+	if err := ownershipOrgIDCollision(cases, ownershipForeignOrgIDs); err != nil {
+		t.Fatal(err)
+	}
+	for _, testCase := range cases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+			fixture := newOwnershipFixture(t, ctx, query, direct, testCase.orgID)
+			testCase.run(t, ctx, fixture)
+			// Every case's end state is also an answer-equivalence case: the
+			// walk over the stored groups writes what the oracle writes.
+			assertOwnershipMatchesOracle(t, ctx, fixture)
+		})
+	}
+}
+
+type ownershipCase struct {
+	name  string
+	orgID string
+	run   func(*testing.T, context.Context, *ownershipFixture)
+}
+
+// Organization ids the subtests seed rows under besides their own case id.
+// Each must differ from every case id and from each other, or a "different
+// organization" row is really this organization's.
+const (
+	ownershipForeignOrgProjectKey = "40000000-0000-4000-8000-000000000004"
+	ownershipForeignOrgTeamRepo   = "40000000-0000-4000-8000-00000000000b"
+	ownershipForeignOrgBigFixture = "30000000-0000-4000-8000-0000000063ff"
+)
+
+var ownershipForeignOrgIDs = map[string]string{
+	ownershipForeignOrgProjectKey: "ambiguity guard other organization",
+	ownershipForeignOrgTeamRepo:   "team repo ownership other organization",
+	ownershipForeignOrgBigFixture: "ownership big fixture",
+}
+
+// ownershipOrgIDCollision reports the first organization id that two cases,
+// two foreign organizations, or a case and a foreign organization share. The
+// subtests run in parallel on one shared schema and the organization id is the
+// only thing keeping their rows apart, so a shared id would silently let one
+// read another's data.
+func ownershipOrgIDCollision(cases []ownershipCase, foreign map[string]string) error {
+	seen := make(map[string]string, len(cases)+len(foreign))
+	for _, testCase := range cases {
+		if other, dup := seen[testCase.orgID]; dup {
+			return fmt.Errorf("cases %q and %q share organization id %s; parallel subtests on one schema need distinct ids", other, testCase.name, testCase.orgID)
+		}
+		seen[testCase.orgID] = testCase.name
+	}
+	foreignIDs := make([]string, 0, len(foreign))
+	for id := range foreign {
+		foreignIDs = append(foreignIDs, id)
+	}
+	sort.Strings(foreignIDs)
+	for _, id := range foreignIDs {
+		if other, dup := seen[id]; dup {
+			return fmt.Errorf("foreign organization %q reuses organization id %s of %q; a different organization's rows would land in the same organization", foreign[id], id, other)
+		}
+		seen[id] = foreign[id]
+	}
+	return nil
+}
+
+func ownershipCases() []ownershipCase {
+	return []ownershipCase{
 		{"collapse does not merge across providers", "30000000-0000-4000-8000-000000000001", subOwnershipCollapseDoesNotMergeAcrossProviders},
 		{"window takes the latest assertion", "30000000-0000-4000-8000-000000000002", subOwnershipWindowTakesTheLatestAssertion},
 		{"ambiguous project key resolves an id and omits a key", "30000000-0000-4000-8000-000000000003", subAmbiguousProjectKeyResolvesAnIDAndOmitsAKey},
@@ -588,26 +649,6 @@ func TestOwnershipProducerAgainstRealClickHouse(t *testing.T) {
 		{"ownership source-row citation carries the stored group observed_at", "30000000-0000-4000-8000-0000000063a7", subOwnershipSourceRowCitesTheStoredGroupObservedAt},
 		{"ownership superseded log row writes nothing", "30000000-0000-4000-8000-0000000063a8", subOwnershipSupersededLogRowWritesNothing},
 		{"ownership log rows without a current row are progress rows", "30000000-0000-4000-8000-0000000063a9", subOwnershipLogRowsWithoutACurrentRowAreProgressRows},
-	}
-	// The subtests run in parallel on one shared schema; the organization id
-	// is the only thing keeping their rows apart, so two cases sharing one
-	// would silently read each other's data.
-	seenOrgs := make(map[string]string, len(cases))
-	for _, testCase := range cases {
-		if other, dup := seenOrgs[testCase.orgID]; dup {
-			t.Fatalf("cases %q and %q share organization id %s; parallel subtests on one schema need distinct ids", other, testCase.name, testCase.orgID)
-		}
-		seenOrgs[testCase.orgID] = testCase.name
-	}
-	for _, testCase := range cases {
-		t.Run(testCase.name, func(t *testing.T) {
-			t.Parallel()
-			fixture := newOwnershipFixture(t, ctx, query, direct, testCase.orgID)
-			testCase.run(t, ctx, fixture)
-			// Every case's end state is also an answer-equivalence case: the
-			// walk over the stored groups writes what the oracle writes.
-			assertOwnershipMatchesOracle(t, ctx, fixture)
-		})
 	}
 }
 
@@ -938,7 +979,7 @@ func subTiedOwnershipAssertionsResolveDeterministically(t *testing.T, ctx contex
 // the window counts across organizations, both keys look ambiguous, and both
 // valid edges silently vanish.
 func subAmbiguityGuardIsScopedToOneOrganization(t *testing.T, ctx context.Context, fixture *ownershipFixture) {
-	const otherOrg = "40000000-0000-4000-8000-000000000004"
+	const otherOrg = ownershipForeignOrgProjectKey
 	at := ownershipLaterAssertion
 
 	// The OTHER organization's project and ownership, sharing this
