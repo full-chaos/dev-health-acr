@@ -3591,7 +3591,7 @@ census through assembly and `chaos4636_budget_stage3.go` excludes tuple ranking
 on retries. Save, reuse, by-id and response-owner boundaries remain those in §13.
 
 
-## 15 — Graph edge admission: which edges fit the path budget (graph-walk.v2)
+## 15 — Graph edge admission: which edges fit the path budget (graph-walk.v3)
 
 ```mermaid
 flowchart TD
@@ -3599,7 +3599,7 @@ flowchart TD
   WALK --> ATTR["attributeEdgesByFewestHops<br/>breadth-first over every resolved edge;<br/>tie: the earlier origin; own = one hop"]
   WALK --> CUT["edge budget spent with candidates left on a read<br/>that is not a cohort read, or a node's edge read cut<br/>at its limit that a population floor does not show: degrading<br/>graph_hop_walk_truncated, status floored to partial (§3)"]
   TEXT --> ATTR
-  ATTR --> CLASS["committedEdgeClasses (committed subjects only)<br/>0 own + NamedByQuestion (fact kind in the question's<br/>fact_requirements, From kind the table names)<br/>1 gate edge: DriverSubject is the subject<br/>2 other own; 3 further out"]
+  ATTR --> CLASS["committedEdgeClasses (committed subjects only)<br/>0 own + NamedByQuestion (fact kind in the question's<br/>fact_requirements; for a type with From kinds,<br/>the origin is the From end, of a kind the table names)<br/>1 gate edge: DriverSubject is the subject<br/>2 other own; 3 further out"]
   CLASS --> RANK["RankEdgesByOrigin<br/>tier 1 committed (resolution order), tier 2 text matches<br/>per tier: runs of equal confidence; origins take turns per run<br/>per origin: class, then id"]
   RANK --> ADMIT["AdmitEdges: paths up to MaxRelationshipPaths<br/>drivers only for drives=true types (BLOCKS)"]
   ADMIT --> LOG["INFO context_fabric: shared edge budget<br/>(two or more origins, or a named edge)<br/>graph_walk_version, question_named_edges, counts only"]
@@ -3610,8 +3610,11 @@ One table decides both meanings of an edge type: `relationMeaningTable`
 `BLOCKS`; `TestOnlyTheListedRelationshipTypesMakeDrivers` pins the set), and
 `factKind` + `namedFrom` say which question names it: `BLOCKS` for a `blockers`
 requirement, `OWNED_BY_TEAM` for an `identity` requirement when its From end is
-a project or a repository (ownership; a work item's `OWNED_BY_TEAM` is a team
-attribution and is never named). Naming an edge moves it within its own
+a project or a repository and that end is the origin (ownership; a work item's
+`OWNED_BY_TEAM` is a team attribution and is never named). A committed team is
+the To end of its ownership edges, so its identity question names none of them:
+they do not crowd out the work-item attribution edges its identity facts are
+scoped by. Naming an edge moves it within its own
 subject's turns only; it makes no driver and does not change the commit gate.
 `contextfabric.GraphWalkVersion` fences answer reuse across these rules.
 

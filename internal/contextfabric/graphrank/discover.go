@@ -616,13 +616,17 @@ func edgeFact(edge ResolvedEdge) string {
 // RELATES_TO, and DUPLICATES.
 //
 // factKind is also the fact kind a question names when it asks about this
-// relationship (NamedByQuestion), for an edge whose From end is of a namedFrom
-// kind (any kind when namedFrom is empty). drives says whether the relationship
+// relationship (NamedByQuestion). With namedFrom empty, an edge of the type is
+// named at either end of the origin; else only for an origin at its From end,
+// of a namedFrom kind. drives says whether the relationship
 // makes a driver at all. OWNED_BY_TEAM answers the identity a question asks for
 // only as ownership, from a project or a repository (the owning team is part of
 // their identity, as the repository identity fact's owning_teams table is); a
 // work item's OWNED_BY_TEAM edge is a team attribution, not ownership
-// (directread OwnedByKinds). It is never a driver, so it changes neither
+// (directread OwnedByKinds). A team is the To end of its ownership edges, so a
+// team's identity question names none of them: its identity facts are scoped
+// by its work-item attributions (fact_scope.go), which the ownership edges
+// must not crowd out. It is never a driver, so it changes neither
 // drivers nor the commit gate.
 var relationMeaningTable = map[string]struct {
 	standing  contextfabric.DriverStanding
@@ -656,12 +660,13 @@ func relationMeaning(name string) (contextfabric.DriverStanding, string, context
 }
 
 // NamedByQuestion reports whether a question that requires these fact kinds
-// asks about an edge of this relationship type whose From end is of kind from:
-// its relationMeaningTable fact kind is one of them and from is a kind the entry
-// names.
-func NamedByQuestion(relationship string, from contextfabric.SubjectKind, requirements []contextfabric.FactRequirement) bool {
+// asks about an edge of this relationship type whose From end is of kind from,
+// for an origin at the edge's From end (originAtFrom) or its To end: its
+// relationMeaningTable fact kind is one of them and, when the entry names From
+// kinds, the origin is the From end and from is one of them.
+func NamedByQuestion(relationship string, from contextfabric.SubjectKind, originAtFrom bool, requirements []contextfabric.FactRequirement) bool {
 	entry, ok := relationMeaningTable[NormalizeRelation(relationship)]
-	if !ok || (len(entry.namedFrom) > 0 && !slices.Contains(entry.namedFrom, from)) {
+	if !ok || (len(entry.namedFrom) > 0 && (!originAtFrom || !slices.Contains(entry.namedFrom, from))) {
 		return false
 	}
 	for _, requirement := range requirements {

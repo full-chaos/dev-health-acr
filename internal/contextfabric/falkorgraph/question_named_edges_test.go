@@ -3,6 +3,7 @@ package falkorgraph
 import (
 	"bytes"
 	"context"
+	"fmt"
 	"log/slog"
 	"strings"
 	"testing"
@@ -155,5 +156,57 @@ func TestSingleOriginNamedEdgeDecisionIsLogged(t *testing.T) {
 	}
 	if !strings.Contains(buf.String(), `"msg":"context_fabric: shared edge budget"`) || !strings.Contains(buf.String(), `"question_named_edges":1`) {
 		t.Fatalf("no budget line with question_named_edges=1:\n%s", buf.String())
+	}
+}
+
+// An identity question names OWNED_BY_TEAM from the owned project or repository
+// only: a team is the To end of its ownership edges, so a committed team does
+// not get them named. With more ownership edges than the path budget, the
+// team's work-item attribution edges (the edges its identity facts are scoped
+// by) keep their ranked place and are admitted.
+func TestTeamIdentityQuestionDoesNotNameTheTeamsIncomingOwnershipEdges(t *testing.T) {
+	team := contextfabric.SubjectRef{Kind: contextfabric.SubjectTeam, CanonicalID: "team:core", Label: "core"}
+	one := func(rid, srcKind, srcID string) row {
+		return row{
+			"r":       &edge{Properties: map[string]interface{}{propRelationType: "OWNED_BY_TEAM", propRelationshipID: rid, propEvidenceRefs: []string{"evidence_" + rid}}},
+			"srcKind": srcKind, "srcId": srcID, "dstKind": "team", "dstId": "team:core",
+		}
+	}
+	fake := &fakeConn{queryFunc: func(ctx context.Context, graphKey, cypher string, params map[string]interface{}, readOnly bool) ([]row, error) {
+		switch {
+		case strings.Contains(cypher, "fulltext"):
+			return nil, nil
+		case strings.Contains(cypher, "UNION"):
+			if id, _ := params["id"].(string); id != "team:core" {
+				return nil, nil
+			}
+			rows := []row{
+				one("relationship.v2:a:attribution:0", "work_item", "work_item:checkout-0"),
+				one("relationship.v2:a:attribution:1", "work_item", "work_item:checkout-1"),
+			}
+			for i := 0; i < 3; i++ {
+				rows = append(rows, one(fmt.Sprintf("relationship.v2:z:project:%d", i), "project", fmt.Sprintf("project:checkout-%d", i)))
+				rows = append(rows, one(fmt.Sprintf("relationship.v2:z:repository:%d", i), "repository", fmt.Sprintf("repository:checkout-%d", i)))
+			}
+			return rows, nil
+		default:
+			kind, _ := params["kind"].(string)
+			id, _ := params["id"].(string)
+			if kind == "" || id == "" {
+				return nil, nil
+			}
+			return []row{fakeSubjectNodeRow(kind, id, id)}, nil
+		}
+	}}
+	request := committedRequest(3, team)
+	request.Interpretation.FactRequirements = []contextfabric.FactRequirement{{Kind: contextfabric.FactIdentity}}
+	result, err := newFakeAdapter(t, fake).DiscoverContext(context.Background(), storage.Principal{OrgID: "org-1"}, request)
+	if err != nil {
+		t.Fatalf("DiscoverContext() error = %v", err)
+	}
+	got := admittedRelationships(t, result)
+	want := []string{"relationship.v2:a:attribution:0", "relationship.v2:a:attribution:1", "relationship.v2:z:project:0"}
+	if strings.Join(got, ",") != strings.Join(want, ",") {
+		t.Fatalf("admitted %v, want %v: the team's incoming ownership edges are not named ahead of its attribution edges", got, want)
 	}
 }

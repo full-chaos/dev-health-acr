@@ -1278,7 +1278,7 @@ func sourceKind(edge graphrank.CandidateEdge) contextfabric.SubjectKind {
 func questionEdgesFirst(ranked []graphrank.CandidateEdge, originUUID string, requirements []contextfabric.FactRequirement) []graphrank.CandidateEdge {
 	group := func(edge graphrank.CandidateEdge) int {
 		switch {
-		case (edge.SourceNodeUUID == originUUID || edge.TargetNodeUUID == originUUID) && graphrank.NamedByQuestion(edge.Name, sourceKind(edge), requirements):
+		case (edge.SourceNodeUUID == originUUID || edge.TargetNodeUUID == originUUID) && graphrank.NamedByQuestion(edge.Name, sourceKind(edge), edge.SourceNodeUUID == originUUID, requirements):
 			return 0
 		case edge.SourceNodeUUID == originUUID && graphrank.MakesDriver(edge.Name):
 			return 1

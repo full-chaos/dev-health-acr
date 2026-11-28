@@ -25,4 +25,8 @@ package contextfabric
 // read goes to the subject nearest to it. Origins take turns within each run of
 // equal confidence, so a turn never puts a lower-confidence edge ahead of a
 // higher one.
-const GraphWalkVersion = "graph-walk.v2"
+//
+// v2 -> v3: OWNED_BY_TEAM is named only for the origin at its From end (the
+// owned project or repository). A committed team, at the To end, no longer gets
+// its incoming ownership edges named ahead of its work-item attribution edges.
+const GraphWalkVersion = "graph-walk.v3"
