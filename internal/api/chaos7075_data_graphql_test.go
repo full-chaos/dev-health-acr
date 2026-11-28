@@ -109,7 +109,7 @@ func TestChaos7075GraphQLRouteProtectionAndStates(t *testing.T) {
 		t.Fatalf("the client text reached the listener: %s", sent)
 	}
 	// pr2 r3 P2: the route never echoes a client alias.
-	if raw := h.post(ContextFabricDataGraphQLPath, unrestricted, graphqlBody(`{ PrivateMarker: catalog(dimension: TEAM) { values { value } } PrivateMarker: catalog(dimension: TEAM) { values { count } } }`, "")).Body.String(); strings.Contains(raw, "PrivateMarker") || !strings.Contains(raw, "repeated_root_key") {
+	if raw := h.post(ContextFabricDataGraphQLPath, unrestricted, graphqlBody(`{ PrivateMarker: catalog(dimension: TEAM) { values { value } } PrivateMarker: catalog(dimension: REPO) { values { count } } }`, "")).Body.String(); strings.Contains(raw, "PrivateMarker") || !strings.Contains(raw, "repeated_root_key") {
 		t.Fatalf("the route echoes a client alias: %s", raw)
 	}
 	refused := decodeC7072(t, h.post(ContextFabricDataGraphQLPath, unrestricted, graphqlBody(`mutation { deleteSavedReport(orgId: "o", id: "x") }`, "")))
