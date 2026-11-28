@@ -26,9 +26,9 @@ const (
 	graphCountToleranceDivisor = 50
 	// Each phase of a check has its own timeout: node reads 30 s, edge reads 30 s
 	// and the optional marker-absent probes 10 s (once an hour per source). The
-	// check runs under the org lock, which skips that organization's drain for
-	// those polls and holds the next poll of every organization, so a slow count
-	// read must not hold the tick longer.
+	// check runs after the organization's locks are released and outside the
+	// tick's wait, so it holds neither the organization's writes nor the next
+	// poll; the timeouts bound the read load and the wait at shutdown.
 	graphCountCheckTimeout = 30 * time.Second
 	// graphCountProbeTimeout bounds the marker-absent probes of one check.
 	graphCountProbeTimeout = 10 * time.Second
@@ -179,6 +179,54 @@ type graphCountState struct {
 	// lowerBoundSuspects holds lower-bound gaps seen once. Probes are an interval
 	// apart, so a gap confirms across two probes, outside the per-check bookkeeping.
 	lowerBoundSuspects map[string]bool
+	// running holds the organizations with a check in flight: a check runs off the
+	// organization lock, so this is what keeps it to one per organization.
+	running map[string]bool
+}
+
+// graphCountChecks runs count checks outside the tick that owes them, at most
+// as many at once as the tick runs organizations; wg joins them.
+type graphCountChecks struct {
+	wg  sync.WaitGroup
+	sem chan struct{}
+}
+
+func (c *Coordinator) newGraphCountChecks() *graphCountChecks {
+	return &graphCountChecks{sem: make(chan struct{}, max(c.concurrency, 1))}
+}
+
+func (g *graphCountChecks) start(ctx context.Context, check func(context.Context)) {
+	g.wg.Add(1)
+	go func() {
+		defer g.wg.Done()
+		select {
+		case g.sem <- struct{}{}:
+		case <-ctx.Done():
+			return
+		}
+		defer func() { <-g.sem }()
+		check(ctx)
+	}()
+}
+
+// claimRun marks a check of the organization in flight, unless one already is.
+func (g *graphCountState) claimRun(orgID string) bool {
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	if g.running[orgID] {
+		return false
+	}
+	if g.running == nil {
+		g.running = map[string]bool{}
+	}
+	g.running[orgID] = true
+	return true
+}
+
+func (g *graphCountState) releaseRun(orgID string) {
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	delete(g.running, orgID)
 }
 
 func (g *graphCountState) claimProbe(key string, now time.Time, interval time.Duration) bool {
@@ -386,10 +434,16 @@ func (c *Coordinator) checkGraphCounts(ctx context.Context, orgID string) {
 	if !hasNodeCounts && !hasEdgeCounts {
 		return
 	}
+	hash := orgIDHash(orgID)
+	if !c.graphCounts.claimRun(orgID) {
+		c.logger.InfoContext(ctx, "context_fabric: graph count check skipped", "check", "graph_count", "reason", "check_in_flight",
+			"org_id_hash", contextfabric.SanitizeLogAttr(hash))
+		return
+	}
+	defer c.graphCounts.releaseRun(orgID)
 	if !c.graphCounts.due(orgID, c.sourceNames, c.now(), c.graphCountInterval) {
 		return
 	}
-	hash := orgIDHash(orgID)
 	started := c.now()
 	result := GraphCountCheck{OrgID: orgID, Instance: c.graphCounts.instanceID(), Pass: c.graphCounts.nextPass(orgID), At: started}
 	c.graphCounts.beginPass(orgID)

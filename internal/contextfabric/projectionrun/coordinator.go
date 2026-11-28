@@ -1515,8 +1515,12 @@ const TickSpanName = "projection tick"
 func (c *Coordinator) RunTraced(ctx context.Context, tracer trace.Tracer) error {
 	ticker := time.NewTicker(c.poll)
 	defer ticker.Stop()
+	// Count checks outlive the tick that started them, so a slow one holds no
+	// poll; shutdown still waits for each to end.
+	checks := c.newGraphCountChecks()
+	defer checks.wg.Wait()
 	for {
-		c.tickTraced(ctx, tracer)
+		c.tickTraced(ctx, tracer, checks)
 		select {
 		case <-ctx.Done():
 			return ctx.Err()
@@ -1526,14 +1530,14 @@ func (c *Coordinator) RunTraced(ctx context.Context, tracer trace.Tracer) error 
 }
 
 // tickTraced runs one Tick, inside a span on tracer when tracer is set.
-func (c *Coordinator) tickTraced(ctx context.Context, tracer trace.Tracer) {
+func (c *Coordinator) tickTraced(ctx context.Context, tracer trace.Tracer, checks *graphCountChecks) {
 	if tracer == nil {
-		c.Tick(ctx)
+		c.tick(ctx, checks)
 		return
 	}
 	tickCtx, span := tracer.Start(ctx, TickSpanName, trace.WithSpanKind(trace.SpanKindInternal))
 	defer span.End()
-	c.Tick(tickCtx)
+	c.tick(tickCtx, checks)
 }
 
 // tickFreshnessStats is the CHAOS-3887 (H12) fleet aggregate: one Tick's
@@ -2221,8 +2225,16 @@ func (s *tickFreshnessStats) recordDivergenceRecovered() {
 
 // Tick runs one bounded-concurrency pass over every configured organization.
 // Exported so hosting composition (and tests) can drive ticks explicitly
-// instead of waiting on PollInterval.
+// instead of waiting on PollInterval. It returns once the graph count checks
+// it started have ended; they run after each organization's locks are
+// released.
 func (c *Coordinator) Tick(ctx context.Context) {
+	checks := c.newGraphCountChecks()
+	c.tick(ctx, checks)
+	checks.wg.Wait()
+}
+
+func (c *Coordinator) tick(ctx context.Context, checks *graphCountChecks) {
 	// CHAOS-6182: refresh BEFORE anything else this tick, so an
 	// organization that appeared since the last tick is projected on this
 	// one rather than the next. A failed refresh is logged loudly and the
@@ -2254,7 +2266,9 @@ func (c *Coordinator) Tick(ctx context.Context) {
 		go func(orgID string) {
 			defer wg.Done()
 			defer func() { <-sem }()
-			c.runOrg(ctx, orgID, stats)
+			if c.runOrg(ctx, orgID, stats) {
+				checks.start(ctx, func(ctx context.Context) { c.checkGraphCounts(ctx, orgID) })
+			}
 		}(orgID)
 	}
 	wg.Wait()
@@ -2417,7 +2431,11 @@ func (c *Coordinator) Tick(ctx context.Context) {
 // EXACT pre-CHAOS-3898 marker-based purge/reset behavior, byte-for-byte
 // unchanged, which every existing composition root and test that does not
 // configure Lifecycle continues to exercise.
-func (c *Coordinator) runOrg(ctx context.Context, orgID string, stats *tickFreshnessStats) {
+//
+// It reports whether the organization's graph count check is owed. The check
+// only reads, so the caller runs it after both locks are released: under them
+// it skipped the organization's writes for as long as it read.
+func (c *Coordinator) runOrg(ctx context.Context, orgID string, stats *tickFreshnessStats) bool {
 	// ONE scope per organization, committed on every exit below including the
 	// ones that return early. See orgScope's own doc comment for why this is
 	// a finalizer rather than a check at each return.
@@ -2430,7 +2448,7 @@ func (c *Coordinator) runOrg(ctx context.Context, orgID string, stats *tickFresh
 		// organization. Nothing cancellable happened, so there is nothing to
 		// observe and the scope stays untruncated.
 		scope.record(scope.stats.recordBackoff)
-		return
+		return false
 	}
 	defer mutex.Unlock()
 
@@ -2445,7 +2463,7 @@ func (c *Coordinator) runOrg(ctx context.Context, orgID string, stats *tickFresh
 		if !errors.Is(err, ErrOrgLocked) {
 			c.logger.WarnContext(ctx, "projection organization lock failed", "org_id", contextfabric.SanitizeLogAttr(orgID), "failure_class", contextfabric.SanitizeLogAttr(classifyOutcomeError(err)))
 		}
-		return
+		return false
 	}
 	defer func() {
 		if unlockErr := unlock(); unlockErr != nil {
@@ -2463,13 +2481,13 @@ func (c *Coordinator) runOrg(ctx context.Context, orgID string, stats *tickFresh
 		scope.record(scope.stats.recordBackoff)
 		scope.stats.recordPurgeFenced(orgIDHash(orgID))
 		c.logger.WarnContext(scope.logCtx(), "projection organization purge marker read failed; skipping tick", "org_id_hash", contextfabric.SanitizeLogAttr(orgIDHash(orgID)), "failure_class", contextfabric.SanitizeLogAttr(classifyOutcomeError(err)))
-		return
+		return false
 	}
 	if purged {
 		scope.record(scope.stats.recordBackoff)
 		scope.stats.recordPurgeFenced(orgIDHash(orgID))
 		c.logger.WarnContext(scope.logCtx(), "projection organization skipped: purge marker present", "org_id_hash", contextfabric.SanitizeLogAttr(orgIDHash(orgID)))
-		return
+		return false
 	}
 
 	c.graphCounts.resetOrg(orgID, c.sourceNames)
@@ -2478,12 +2496,7 @@ func (c *Coordinator) runOrg(ctx context.Context, orgID string, stats *tickFresh
 	} else {
 		c.runOrgLegacy(scope, orgID)
 	}
-	if !scope.done() {
-		_ = scope.run(func(ctx context.Context) error {
-			c.checkGraphCounts(ctx, orgID)
-			return nil
-		})
-	}
+	return !scope.done()
 }
 
 // runOrgLegacy is the pre-CHAOS-3898 per-org tick body, unchanged: marker-based
