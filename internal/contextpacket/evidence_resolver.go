@@ -83,6 +83,7 @@ func (r *EvidenceResolver) Expand(ctx context.Context, input EvidenceExpansionIn
 	evidence.Source.SafeURI = adapter.safeURI(evidence.Source.SafeURI)
 	evidence.Source.DisplayLabel = cleanEvidenceText(evidence.Source.DisplayLabel, 1_000)
 	evidence.Citation = cleanEvidenceText(evidence.Citation, 2_000)
+	evidence.Metadata = withoutRankingKeys(evidence.Metadata)
 
 	expanded = contractsv1.ExpandedEvidence{
 		SchemaVersion: contractsv1.ExpandedEvidenceSchema,
@@ -130,4 +131,21 @@ func validOpaqueEvidenceRefID(value string) bool {
 		return false
 	}
 	return strings.IndexFunc(value, unicode.IsControl) == -1
+}
+
+// withoutRankingKeys copies metadata without the keys only ranking reads.
+func withoutRankingKeys(metadata map[string]any) map[string]any {
+	if _, found := metadata[metadataSubjectKey]; !found {
+		return metadata
+	}
+	served := make(map[string]any, len(metadata))
+	for key, value := range metadata {
+		if key != metadataSubjectKey {
+			served[key] = value
+		}
+	}
+	if len(served) == 0 {
+		return nil
+	}
+	return served
 }
