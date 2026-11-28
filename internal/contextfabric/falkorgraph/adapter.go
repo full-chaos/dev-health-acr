@@ -126,6 +126,10 @@ type Adapter struct {
 	// EmbedFailureEscalateAfter doc comment).
 	embedFailureMu                sync.Mutex
 	consecutiveEmbedBatchFailures map[string]int
+
+	// ownedMarked holds the (graph key, source) pairs whose every owned node is
+	// known to carry the owned marker (markLegacyOwnedNodes).
+	ownedMarked sync.Map
 }
 
 // EmbedderOptions carries the optional vector-retrieval dependencies

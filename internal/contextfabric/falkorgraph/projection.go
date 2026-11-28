@@ -146,7 +146,8 @@ func (a *Adapter) ApplyProjectionBatch(ctx context.Context, batch contextfabric.
 		return contextfabric.ProjectionReceipt{}, err
 	}
 	watermark := projectionWatermark(batch)
-	if err := a.writeWatermark(ctx, key, batch, watermark); err != nil {
+	markOwned := batch.Cursor == "" || a.markLegacyOwnedNodes(ctx, key, batch)
+	if err := a.writeWatermark(ctx, key, batch, watermark, markOwned); err != nil {
 		return contextfabric.ProjectionReceipt{}, err
 	}
 	return contextfabric.ProjectionReceipt{
@@ -719,7 +720,7 @@ const chaos4298SentinelEpoch = "chaos4298-pre-epoch"
 // still run inside the ONE MERGE query FalkorDB executes atomically
 // against this key, so no separate read-then-write round trip exists for
 // a concurrent writer on the same (org, source) to race between.
-func (a *Adapter) writeWatermark(ctx context.Context, key string, batch contextfabric.ProjectionBatch, watermark string) error {
+func (a *Adapter) writeWatermark(ctx context.Context, key string, batch contextfabric.ProjectionBatch, watermark string, markOwned bool) error {
 	projectedAt := a.now().UTC()
 	cypher := fmt.Sprintf(
 		"MERGE (w:%s {%s:$org, source:$source}) "+
@@ -730,10 +731,10 @@ func (a *Adapter) writeWatermark(ctx context.Context, key string, batch contextf
 		"cursor": batch.NextCursor, propSourceVersion: batch.SourceVersion, "backend_watermark": watermark,
 		"projected_at": projectedAt.Format(time.RFC3339Nano), "projected_at_ns": projectedAt.UnixNano(),
 	}
-	// CHAOS-12649: the first batch of a walk from zero says every owned node of
-	// this source is written with the owned marker from here on. Later batches
-	// omit the key, so `w += $attrs` keeps it.
-	if batch.Cursor == "" {
+	// CHAOS-12649: markOwned says every owned node in this graph carries the owned
+	// marker: the first batch of a walk from zero, or a resumed batch after
+	// markLegacyOwnedNodes. Other batches omit the key, so `w += $attrs` keeps it.
+	if markOwned {
 		attrs[watermarkOwnedMarkedWalk] = true
 	}
 	_, err := a.api.query(ctx, key, cypher, map[string]interface{}{
@@ -1138,4 +1139,69 @@ func (a *Adapter) clearLinkedProjectMembership(ctx context.Context, key, orgID s
 		}
 	}
 	return nil
+}
+
+// ownedBackfillChunk bounds the nodes one owned-marker backfill statement marks.
+const ownedBackfillChunk = 10000
+
+// markLegacyOwnedNodes reports whether every owned node in the graph at key
+// carries propProjectionOwned, so a resumed batch of the source may mark its
+// watermark. A graph walked before the marker existed holds owned nodes without
+// it; they are marked here first. propAliases identifies them: the owned branch
+// of subjectMergeAttrs has written it on every owned node since the adapter's
+// first version, and no other writer has ever written it (a referenced stub and a
+// content or episode node never do). It marks owned nodes of every source in the
+// graph, which is what they are. A failed read or statement leaves the watermark
+// unmarked and the batch applied: the count check then reads unknown, as before.
+func (a *Adapter) markLegacyOwnedNodes(ctx context.Context, key string, batch contextfabric.ProjectionBatch) bool {
+	cacheKey := key + "\x00" + batch.Source
+	if _, ok := a.ownedMarked.Load(cacheKey); ok {
+		return true
+	}
+	cypher := fmt.Sprintf("MATCH (w:%s {%s:$org, source:$source}) WHERE w.%s = true RETURN count(w) AS total", labelWatermark, propOrgID, watermarkOwnedMarkedWalk)
+	rows, err := a.api.query(ctx, key, cypher, map[string]interface{}{"org": batch.OrgID, "source": batch.Source}, true)
+	total, ok := int64(0), false
+	if err == nil && len(rows) == 1 {
+		var n int
+		n, ok = intFromCount(rows[0]["total"])
+		total = int64(n)
+	}
+	if err != nil || !ok {
+		slog.WarnContext(ctx, "context_fabric: owned marker backfill skipped", "reason", "marker_read_failed",
+			"source", contextfabric.SanitizeLogAttr(batch.Source), "failure_class", ownedBackfillFailure(err))
+		return false
+	}
+	if total > 0 {
+		a.ownedMarked.Store(cacheKey, struct{}{})
+		return true
+	}
+	backfill := fmt.Sprintf("MATCH (n:%s {%s:$org}) WHERE n.%s IS NULL AND n.%s IS NOT NULL WITH n LIMIT %d SET n.%s = true RETURN count(n) AS marked",
+		labelSubject, propOrgID, propProjectionOwned, propAliases, ownedBackfillChunk, propProjectionOwned)
+	var marked int64
+	for {
+		rows, err := a.api.query(ctx, key, backfill, map[string]interface{}{"org": batch.OrgID}, false)
+		n, ok := 0, false
+		if err == nil && len(rows) == 1 {
+			n, ok = intFromCount(rows[0]["marked"])
+		}
+		if err != nil || !ok {
+			slog.WarnContext(ctx, "context_fabric: owned marker backfill skipped", "reason", "backfill_failed",
+				"source", contextfabric.SanitizeLogAttr(batch.Source), "nodes_marked", marked, "failure_class", ownedBackfillFailure(err))
+			return false
+		}
+		marked += int64(n)
+		if n < ownedBackfillChunk {
+			break
+		}
+	}
+	slog.InfoContext(ctx, "context_fabric: owned marker backfilled", "source", contextfabric.SanitizeLogAttr(batch.Source), "nodes_marked", marked)
+	a.ownedMarked.Store(cacheKey, struct{}{})
+	return true
+}
+
+func ownedBackfillFailure(err error) string {
+	if err != nil {
+		return "graph_query"
+	}
+	return "unexpected_result"
 }

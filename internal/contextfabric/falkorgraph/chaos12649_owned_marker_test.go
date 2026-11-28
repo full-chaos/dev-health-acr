@@ -45,7 +45,7 @@ func TestTheFirstBatchOfAWalkFromZeroMarksTheWatermark(t *testing.T) {
 	for cursor, want := range map[string]bool{"": true, "c1": false} {
 		adapter, writes := capturingAdapter(t)
 		batch := contextfabric.ProjectionBatch{OrgID: "org-1", Source: "source-a", SourceVersion: "v1", Cursor: cursor, NextCursor: "c2"}
-		if err := adapter.writeWatermark(ctx, "key", batch, "falkordb:w"); err != nil {
+		if err := adapter.writeWatermark(ctx, "key", batch, "falkordb:w", cursor == ""); err != nil {
 			t.Fatal(err)
 		}
 		w := (*writes)[len(*writes)-1]

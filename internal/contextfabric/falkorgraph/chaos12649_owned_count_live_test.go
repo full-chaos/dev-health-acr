@@ -35,8 +35,8 @@ func ownedCountLiveAdapter(t *testing.T, ctx context.Context) *Adapter {
 // CHAOS-12649 on a real FalkorDB through the real adapter: a repository a
 // relationship only references is a stub, and the count of projected repositories
 // does not include it. The first batch of a walk from zero marks the source, and a
-// later batch keeps the mark; a source whose walk did not start from zero is not
-// marked.
+// later batch keeps the mark. A resumed batch on a graph whose owned nodes predate
+// the marker marks them first, then the source.
 func TestLiveCountKindCountsOwnedNodesNotStubs(t *testing.T) {
 	ctx := context.Background()
 	adapter := ownedCountLiveAdapter(t, ctx)
@@ -74,11 +74,32 @@ func TestLiveCountKindCountsOwnedNodesNotStubs(t *testing.T) {
 	require.NoError(t, err)
 	require.True(t, known, "a later batch dropped the walk's mark")
 
-	midWalk := "live-12649-mid-" + stamp
-	t.Cleanup(func() { _ = adapter.PurgeOrganization(context.Background(), midWalk) })
-	_, err = adapter.ApplyProjectionBatch(ctx, batch(midWalk, "cursor-7", "cursor-8", false))
+	// A graph written before the owned marker: the walk from zero ran, then every
+	// owned node and the watermark lose the marker, as on a graph built before it.
+	legacy := "live-12649-legacy-" + stamp
+	t.Cleanup(func() { _ = adapter.PurgeOrganization(context.Background(), legacy) })
+	_, err = adapter.ApplyProjectionBatch(ctx, batch(legacy, "", "cursor-1", true))
 	require.NoError(t, err)
-	known, err = adapter.OwnedCountsKnown(ctx, midWalk, "owned-count-live")
+	key, err := adapter.resolveWriteKey(ctx, legacy)
 	require.NoError(t, err)
-	require.False(t, known, "a source whose walk did not start from zero was read as marked")
+	_, err = adapter.api.query(ctx, key, "MATCH (n:"+labelSubject+" {"+propOrgID+":$org}) SET n."+propProjectionOwned+" = NULL", map[string]interface{}{"org": legacy}, false)
+	require.NoError(t, err)
+	_, err = adapter.api.query(ctx, key, "MATCH (w:"+labelWatermark+" {"+propOrgID+":$org}) SET w."+watermarkOwnedMarkedWalk+" = NULL", map[string]interface{}{"org": legacy}, false)
+	require.NoError(t, err)
+	known, err = adapter.OwnedCountsKnown(ctx, legacy, "owned-count-live")
+	require.NoError(t, err)
+	require.False(t, known, "premise: the legacy graph still reads marked")
+	resumed := batch(legacy, "cursor-1", "cursor-2", false)
+	resumed.Entities = []contextfabric.EntityProjection{resumed.Entities[3]}
+	resumed.Entities[0].Subject = contextfabric.SubjectRef{Kind: contextfabric.SubjectRepository, CanonicalID: "repository:b", Label: "acme/web"}
+	_, err = adapter.ApplyProjectionBatch(ctx, resumed)
+	require.NoError(t, err)
+	known, err = adapter.OwnedCountsKnown(ctx, legacy, "owned-count-live")
+	require.NoError(t, err)
+	require.True(t, known, "a resumed batch on a legacy graph did not mark the source")
+	for kind, want := range map[contextfabric.SubjectKind]int64{contextfabric.SubjectRepository: 2, contextfabric.SubjectTeam: 1, contextfabric.SubjectProject: 3} {
+		got, err := adapter.CountKind(ctx, legacy, kind)
+		require.NoError(t, err)
+		require.Equal(t, want, got, "owned %s nodes after the backfill (legacy nodes with empty aliases included, the stub excluded)", kind)
+	}
 }
