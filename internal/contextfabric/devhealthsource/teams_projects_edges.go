@@ -1643,7 +1643,7 @@ func queryRepositoryTeams(ctx context.Context, client contextpacket.ClickHouseQu
 			// would widen the v1 contract.
 			EvidenceRefIDs: []string{
 				contractsv1.EvidenceRefID(contractsv1.ContextFabricEvidenceEntityRepository, repoKey),
-				contractsv1.EvidenceRefID(contractsv1.ContextFabricEvidenceEntityTeam, teamID),
+				contractsv1.EvidenceRefID(contractsv1.ContextFabricEvidenceEntityTeam, strings.TrimSpace(teamID)),
 			},
 			ObservedAt:    observedAt,
 			SourceVersion: TeamsProjectsSourceVersion,

@@ -624,6 +624,11 @@ type teamAuthorizationLedger struct {
 	mu       sync.Mutex
 	admitted int
 	denied   int
+	// trimmed and quarantined count team ids minted with surrounding
+	// whitespace: trimmed ones are projected under the trimmed id, a blank id
+	// is dropped.
+	trimmed     int
+	quarantined int
 	// large (CHAOS-7139) holds teams whose owned-repository list is above the
 	// generic 200 bound (team id -> count), so an operator can see a big team
 	// is being projected under the widened entity bound, or (count above
@@ -681,6 +686,29 @@ func (l *teamAuthorizationLedger) record(hasOwnedRepositories bool) {
 	}
 }
 
+func (l *teamAuthorizationLedger) recordIDHygiene(trimmed, quarantined bool) {
+	if l == nil {
+		return
+	}
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	if trimmed {
+		l.trimmed++
+	}
+	if quarantined {
+		l.quarantined++
+	}
+}
+
+func (l *teamAuthorizationLedger) idHygieneCounts() (trimmed, quarantined int) {
+	if l == nil {
+		return 0, 0
+	}
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	return l.trimmed, l.quarantined
+}
+
 func (l *teamAuthorizationLedger) counts() (admitted, denied int) {
 	if l == nil {
 		return 0, 0
@@ -719,10 +747,18 @@ func logTeamAuthorizationTelemetry(ctx context.Context, logger *slog.Logger, org
 	// rows at all, e.g. an org with no teams, or a page with none) is
 	// itself informative and must not read as "telemetry never ran".
 	admitted, denied := ledger.counts()
+	trimmed, quarantined := ledger.idHygieneCounts()
 	logger.InfoContext(ctx, "devhealthsource team authorization scoped by ownership",
 		"org_id", contextfabric.SanitizeLogAttr(redactOrg(orgID)), "source", TeamsProjectsSourceName,
 		"teams_admitted_by_ownership", admitted,
-		"teams_denied_no_ownership_data", denied)
+		"teams_denied_no_ownership_data", denied,
+		"teams_id_trimmed", trimmed,
+		"teams_id_quarantined", quarantined)
+	if trimmed > 0 || quarantined > 0 {
+		logger.WarnContext(ctx, "devhealthsource team ids with surrounding whitespace were trimmed or quarantined at the producer",
+			"org_id", contextfabric.SanitizeLogAttr(redactOrg(orgID)), "source", TeamsProjectsSourceName,
+			"teams_id_trimmed", trimmed, "teams_id_quarantined", quarantined)
+	}
 	// CHAOS-7139: one Warn per team above the generic 200 bound. Team id and
 	// counts only (ids are canonical, never names). Sorted for stable output.
 	large := ledger.unwarnedLargeTeams()
@@ -1578,12 +1614,20 @@ ORDER BY toString(tm.id) ASC LIMIT {row_limit:UInt32}`
 
 func fetchTeams(ctx context.Context, client contextpacket.ClickHouseQueryClient, statement string, bindings []contextpacket.ClickHouseBinding, limit int, teamAuth *teamAuthorizationLedger) ([]candidate, bool, error) {
 	return fetchIngest(ctx, client, statement, bindings, limit, func(r contextpacket.ClickHouseRowScanner) ([]candidate, error) {
-		var id, name, description, provider, nativeKey, goneAt string
+		var rowID, name, description, provider, nativeKey, goneAt string
 		var projectKeys, ownedRepos []string
 		var isActive uint8
 		var observedAt time.Time
-		if err := r.Scan(&id, &name, &description, &provider, &nativeKey, &isActive, &goneAt, &observedAt, &projectKeys, &ownedRepos); err != nil {
+		if err := r.Scan(&rowID, &name, &description, &provider, &nativeKey, &isActive, &goneAt, &observedAt, &projectKeys, &ownedRepos); err != nil {
 			return nil, err
+		}
+		// The hosted evidence route refuses a ref with surrounding
+		// whitespace, so the producer mints the trimmed id; the paging key
+		// stays the row's own id. A blank id has nothing to mint.
+		id := strings.TrimSpace(rowID)
+		teamAuth.recordIDHygiene(id != rowID && id != "", id == "")
+		if id == "" {
+			return nil, nil
 		}
 		observedAt = observedAt.UTC()
 		hasOwnedRepositories := len(ownedRepos) > 0
@@ -1654,7 +1698,7 @@ func fetchTeams(ctx context.Context, client contextpacket.ClickHouseQueryClient,
 			SourceVersion:  TeamsProjectsSourceVersion,
 		}
 		applyActiveValidity(&entity, isActive, observedAt)
-		return []candidate{{observedAt: observedAt, sortKey: id, entity: &entity}}, nil
+		return []candidate{{observedAt: observedAt, sortKey: rowID, entity: &entity}}, nil
 	})
 }
 
@@ -1767,7 +1811,9 @@ WHERE org_id = {org_id:String}` + sincePredicate(cursor, "last_synced", rowKey) 
 // space ({CHAOS} and {gl:full.chaos, CHAOS} respectively, both subsets of
 // teams.id). Any other shape leaves all five existing team fact providers
 // dark while still looking like a working projection.
-func teamCanonicalID(teamID string) string { return contextfabric.TeamCanonicalID(teamID) }
+func teamCanonicalID(teamID string) string {
+	return contextfabric.TeamCanonicalID(strings.TrimSpace(teamID))
+}
 
 // projectAuthorizationScope builds a project's authorization scope and is the
 // producer-side half of the reserved-namespace obligation
