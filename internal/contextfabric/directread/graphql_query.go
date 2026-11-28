@@ -59,9 +59,9 @@ import (
 	"github.com/full-chaos/dev-health-acr/internal/storage"
 )
 
-// GraphQLRepeatedRootKeyReason is the refusal reason of a query that uses
-// one root response key twice.
-const GraphQLRepeatedRootKeyReason = "repeated_root_key: select each root once; put all fields in one selection"
+// GraphQLRepeatedRootKeyReason is the refusal reason of a query that uses one
+// root response key twice for a different field or different arguments.
+const GraphQLRepeatedRootKeyReason = "repeated_root_key: a root response key may repeat only with the same field and arguments"
 
 // graphql_query refusal codes, in addition to run_operation's.
 const (
@@ -407,6 +407,7 @@ type rootSel struct {
 	field  string
 	policy *GraphQLRootPolicy
 	args   map[string]*ast.Value
+	fields []*ast.Field // every occurrence of the response key, in query order
 	node   *selNode
 }
 
@@ -462,13 +463,15 @@ func (x *gqlRun) execute(ctx context.Context, req GraphQLRequest) (GraphQLRespon
 	// V2: the syntax walk and the root allowlist, before any schema work.
 	var syn syntax
 	roots := make([]rootSel, 0, len(opDef.SelectionSet))
-	rootKeys := map[string]bool{}
+	rootIndex := map[string]int{}
 	for _, sel := range opDef.SelectionSet {
 		f, ok := sel.(*ast.Field)
 		if !ok {
 			return x.refuse(RefusalFragmentNotAllowed, "fragments are not served; select fields directly", ""), nil
 		}
-		x.read.RootFields = append(x.read.RootFields, x.rootFieldName(f.Name))
+		if _, repeated := rootIndex[f.Alias]; !repeated {
+			x.read.RootFields = append(x.read.RootFields, x.rootFieldName(f.Name))
+		}
 		if strings.HasPrefix(f.Name, "__") {
 			return x.refuse(RefusalRootFieldNotAllowed, "introspection is not served; data_catalog section schema describes the allowed schema", ""), nil
 		}
@@ -476,14 +479,6 @@ func (x *gqlRun) execute(ctx context.Context, req GraphQLRequest) (GraphQLRespon
 		if !ok {
 			return x.refuse(RefusalRootFieldNotAllowed, "root field is not on the allowlist; data_catalog section schema lists the allowed root fields", ""), nil
 		}
-		// A root response key that appears twice is refused (r3 P2, lead
-		// ruling): select each root once and put all its fields in one
-		// selection. Root-level merging is a follow-up.
-		if rootKeys[f.Alias] {
-			// No path: the key is a client-chosen alias, never echoed (pr2 r3).
-			return x.refuse(RefusalQueryInvalid, GraphQLRepeatedRootKeyReason, ""), nil
-		}
-		rootKeys[f.Alias] = true
 		if len(f.Directives) > 0 {
 			return x.refuse(RefusalDirectiveNotAllowed, "directives are not served", ""), nil
 		}
@@ -499,7 +494,20 @@ func (x *gqlRun) execute(ctx context.Context, req GraphQLRequest) (GraphQLRespon
 		for _, a := range f.Arguments {
 			args[a.Name] = a.Value
 		}
-		roots = append(roots, rootSel{key: f.Alias, field: f.Name, policy: policy, args: args})
+		// A repeated root response key with the same field and arguments is
+		// valid GraphQL field merging: its selection joins the first
+		// occurrence's (the same merge as every nested level). A different
+		// field or different arguments under one key is refused.
+		if at, seen := rootIndex[f.Alias]; seen {
+			if roots[at].field != f.Name || !sameRootArgs(roots[at].args, args) {
+				// No path: the key is a client-chosen alias, never echoed (pr2 r3).
+				return x.refuse(RefusalQueryInvalid, GraphQLRepeatedRootKeyReason, ""), nil
+			}
+			roots[at].fields = append(roots[at].fields, f)
+			continue
+		}
+		rootIndex[f.Alias] = len(roots)
+		roots = append(roots, rootSel{key: f.Alias, field: f.Name, policy: policy, args: args, fields: []*ast.Field{f}})
 	}
 	x.read.RootCount, x.read.AliasCount, x.read.Depth, x.read.FieldCount = len(roots), syn.aliases, syn.depth, syn.fields
 	complexity, compute := 0, 0
@@ -541,7 +549,7 @@ func (x *gqlRun) execute(ctx context.Context, req GraphQLRequest) (GraphQLRespon
 		return x.refuse(RefusalQueryInvalid, "a literal does not match the type of its argument", ""), nil
 	}
 	for i := range roots {
-		roots[i].node = buildSelTree(roots[i].field, opDef.SelectionSet[i].(*ast.Field))
+		roots[i].node = buildRootTree(roots[i])
 	}
 
 	// Variables: typed by the definitions; a name the query does not define
@@ -800,6 +808,31 @@ func buildSelTree(name string, f *ast.Field) *selNode {
 		n.merge(buildSelTree(child.Name, child))
 	}
 	return n
+}
+
+// buildRootTree builds a root's selection tree, merging a repeated response
+// key's occurrences through selNode.merge: the root is a synthetic parent.
+func buildRootTree(root rootSel) *selNode {
+	node := buildSelTree(root.field, root.fields[0])
+	for _, f := range root.fields[1:] {
+		for _, child := range buildSelTree(root.field, f).children {
+			node.merge(child)
+		}
+	}
+	return node
+}
+
+func sameRootArgs(a, b map[string]*ast.Value) bool {
+	if len(a) != len(b) {
+		return false
+	}
+	for name, av := range a {
+		bv, ok := b[name]
+		if !ok || av.String() != bv.String() {
+			return false
+		}
+	}
+	return true
 }
 
 // merge adds a child selection, merging a repeated field's sub-selections
