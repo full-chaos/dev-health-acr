@@ -15,6 +15,9 @@ import (
 func roleRow(id, entityType, entityID, label, citation string, at time.Time) contractsv1.EvidenceRef {
 	ref := testEvidence(id, "dev_health", at)
 	ref.Source.EntityType, ref.Source.EntityID, ref.Source.DisplayLabel, ref.Citation = entityType, entityID, label, citation
+	if entityType == "commit" {
+		ref.SourceVersion = "git_commits.v1"
+	}
 	return ref
 }
 
@@ -912,5 +915,77 @@ func TestAPromotedCauseSurvivesWhenGoalMatchesFillHalfTheBudgetAndStateAndPressu
 	}
 	if !slices.Contains(itemEvidenceIDs(packet), "ev-pr-promo-revert") {
 		t.Fatalf("the promoted cause is not in %v (warnings %v)", itemEvidenceIDs(packet), packet.Warnings)
+	}
+}
+
+func TestOnlyANonHeuristicGitCommitRowIsARevertSourceOrTarget(t *testing.T) {
+	at := time.Date(2026, 10, 1, 12, 0, 0, 0, time.UTC)
+	const target = "1234567aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+	foreign := roleRow("ev-c-foreign", "commit", "9999999fffffffffffffffffffffffffffffffff", "foreign", "This reverts commit 1234567.", at)
+	foreign.SourceVersion = "other_commits.v1"
+	heuristic := roleRow("ev-c-heur", "commit", "8888888fffffffffffffffffffffffffffffffff", "heuristic", "This reverts commit 1234567.", at)
+	heuristic.Provenance = contractsv1.EvidenceProvenanceHeuristic
+	roles, _ := servedRoles(t, []contractsv1.EvidenceRef{roleRow("ev-c-target", "commit", target, "target", "target", at), foreign, heuristic})
+	if roles["ev-c-target"] == contractsv1.CategoryCause {
+		t.Errorf("a non-git or heuristic commit row sourced a revert: %v", roles)
+	}
+	good := roleRow("ev-c-good", "commit", "7777777fffffffffffffffffffffffffffffffff", "good", "This reverts commit 3333333.", at)
+	foreignTarget := roleRow("ev-c-ftarget", "commit", "3333333aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "ftarget", "ftarget", at)
+	foreignTarget.SourceVersion = "other_commits.v1"
+	heurTarget := roleRow("ev-c-htarget", "commit", "4444444aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "htarget", "htarget", at)
+	heurTarget.Provenance = contractsv1.EvidenceProvenanceHeuristic
+	good2 := roleRow("ev-c-good2", "commit", "6666666fffffffffffffffffffffffffffffffff", "good2", "This reverts commit 4444444.", at)
+	roles, _ = servedRoles(t, []contractsv1.EvidenceRef{good, foreignTarget, heurTarget, good2})
+	if roles["ev-c-ftarget"] == contractsv1.CategoryCause || roles["ev-c-htarget"] == contractsv1.CategoryCause {
+		t.Errorf("a non-git or heuristic commit row was a revert target: %v", roles)
+	}
+}
+
+func TestRevertCauseCitationsAreSortedWhenTwoRevertsNameOneTargetByShortAndFullHash(t *testing.T) {
+	at := time.Date(2026, 10, 1, 12, 0, 0, 0, time.UTC)
+	const target = "1234567aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+	evidence := []contractsv1.EvidenceRef{
+		roleRow("ev-c-target", "commit", target, "target", "target", at),
+		roleRow("ev-c-rev-b", "commit", "bbbbbbbfffffffffffffffffffffffffffffffff", "rev b", "This reverts commit "+target+".", at),
+		roleRow("ev-c-rev-a", "commit", "aaaaaaafffffffffffffffffffffffffffffffff", "rev a", "This reverts commit 1234567.", at),
+	}
+	for i := 0; i < 40; i++ {
+		_, packet := servedRoles(t, evidence)
+		var cites []string
+		for _, item := range packet.Items {
+			if item.EvidenceRefIDs[0] == "ev-c-target" {
+				cites = item.EvidenceRefIDs
+			}
+		}
+		if len(cites) < 3 || !slices.IsSorted(cites[1:]) {
+			t.Fatalf("run %d: reverter citations are not sorted: %v", i, cites)
+		}
+	}
+}
+
+func TestEarlyDegradedPacketNamesTheActionSourceWhenTheRequestAsksForAction(t *testing.T) {
+	request := fixtureRequest("req-degraded-action", "main", "")
+	request.Options.RequestedCategories = []contractsv1.PacketCategory{contractsv1.CategoryAction}
+	ctx, cancel := context.WithTimeout(context.Background(), time.Millisecond)
+	defer cancel()
+	packet, err := contextpacket.NewAssembler(timeoutEvidenceStore{}, fixedOptions()).Assemble(ctx, fixturePrincipal(), request)
+	if err != nil || packet.Status != contractsv1.PacketDegraded {
+		t.Fatalf("packet/error = (%v, %v), want degraded", packet.Status, err)
+	}
+	found := false
+	for _, source := range packet.Coverage.SourcesUnavailable {
+		found = found || source.Source == "action_findings.v1"
+	}
+	if !found {
+		t.Errorf("action_findings.v1 missing from sources_unavailable: %#v", packet.Coverage.SourcesUnavailable)
+	}
+	plain := fixtureRequest("req-degraded-plain", "main", "")
+	ctx2, cancel2 := context.WithTimeout(context.Background(), time.Millisecond)
+	defer cancel2()
+	other, _ := contextpacket.NewAssembler(timeoutEvidenceStore{}, fixedOptions()).Assemble(ctx2, fixturePrincipal(), plain)
+	for _, source := range other.Coverage.SourcesUnavailable {
+		if source.Source == "action_findings.v1" {
+			t.Errorf("a request that does not name Action got the action source: %#v", other.Coverage.SourcesUnavailable)
+		}
 	}
 }
