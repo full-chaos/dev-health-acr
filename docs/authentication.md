@@ -489,6 +489,14 @@ statement:
 - Client ID metadata document clients are never stored, so they are never
   purged. Credentials are not touched: a live credential never depends on its
   client row.
+- The expired `device_authorizations` rows of the plain CLI device flow are
+  purged on their own tick (every five minutes), whether or not the OAuth login
+  is configured. It needs only the runtime role's DELETE on
+  `acr.device_authorizations`, which the runtime ACL grants in every
+  deployment. Each tick logs one `device authorization purge` line at Info:
+  `device_authorizations` (deleted) and `device_authorizations_remaining`
+  (still eligible, counted up to one batch plus one). A missing DELETE grant
+  fails startup.
 - Every tick logs one `oauth purge` line at Info, zeros included (the loop's
   heartbeat: a missing line means the loop stopped): `requests`, `clients` and
   `device_authorizations` are the rows the tick deleted, and
