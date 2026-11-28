@@ -3,6 +3,7 @@ package devhealthsource_test
 import (
 	"bytes"
 	"context"
+	"fmt"
 	"log/slog"
 	"strings"
 	"testing"
@@ -132,4 +133,34 @@ func keysOf[V any](m map[string]V) []string {
 		out = append(out, k)
 	}
 	return out
+}
+
+func manyPaddedTeamRows(padded int) [][]any {
+	at := time.Date(2026, 3, 1, 10, 0, 0, 0, time.UTC)
+	rows := make([][]any, 0, padded+1)
+	for i := 0; i < padded; i++ {
+		rows = append(rows, teamRow(fmt.Sprintf(" pad-%d", i), "Padded", "", "linear", "pad", 1, at.Add(-time.Duration(i)*time.Second), nil, nil))
+	}
+	return append(rows, teamRow("good", "Good", "", "linear", "good", 1, at.Add(-time.Hour), nil, nil))
+}
+
+// A quarantined row must still advance the cursor: with more of them than one
+// page holds, the read must not be rejected as one cursor position holding more
+// rows than a page.
+func TestManyPaddedTeamRowsDoNotFailTheTeamsRead(t *testing.T) {
+	t.Parallel()
+	for _, padded := range []int{150, 201} {
+		client := liveShapedTeamsProjectsClient()
+		client.tables[0].rows = manyPaddedTeamRows(padded)
+		source := enabledTeamsProjectsSource(t, client)
+		batch, available, err := source.NextProjectionBatch(context.Background(), contextfabric.ProjectionCheckpoint{OrgID: liveOrgID, Source: devhealthsource.TeamsProjectsSourceName})
+		if err != nil {
+			t.Fatalf("%d padded rows: NextProjectionBatch: %v", padded, err)
+		}
+		if padded == 150 {
+			if _, ok := teamCanonicalIDs(batch)["team:good"]; !available || !ok {
+				t.Fatalf("%d padded rows: available=%t team entities = %v, want team:good", padded, available, keysOf(teamCanonicalIDs(batch)))
+			}
+		}
+	}
 }

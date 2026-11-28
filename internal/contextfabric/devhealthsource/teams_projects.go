@@ -1628,7 +1628,7 @@ func fetchTeams(ctx context.Context, client contextpacket.ClickHouseQueryClient,
 		}
 		if teamIDQuarantined(id) {
 			teamAuth.recordQuarantinedID()
-			return nil, nil
+			return []candidate{progressCandidate(observedAt.UTC(), id)}, nil
 		}
 		observedAt = observedAt.UTC()
 		hasOwnedRepositories := len(ownedRepos) > 0
