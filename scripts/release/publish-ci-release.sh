@@ -286,7 +286,8 @@ jq -e --arg version "$version" --arg commit "$commit" '
     "acr-mcp_" + $version + "_linux_arm64.tar.gz",
     "acr-mcp_" + $version + "_darwin_amd64.tar.gz",
     "acr-mcp_" + $version + "_darwin_arm64.tar.gz",
-    "acr-mcp_" + $version + "_windows_amd64.zip"
+    "acr-mcp_" + $version + "_windows_amd64.zip",
+    "acr-mcp_" + $version + "_windows_arm64.zip"
   ] | sort) and
   all(.artifacts[]; (.sha256 | test("^[0-9a-f]{64}$")))
 ' "$release_dir/release-manifest.json" >/dev/null \

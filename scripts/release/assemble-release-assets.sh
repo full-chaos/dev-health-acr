@@ -52,7 +52,7 @@ check_sums() {
 check_sums "$binary_dir" SHA256SUMS
 check_sums "$container_dir" CONTAINER-SHA256SUMS
 jq -e --arg version "$version" --arg commit "$commit" \
-  '.schema_version == "release_manifest.v1" and .version == $version and .commit == $commit and (.artifacts | length == 10)' \
+  '.schema_version == "release_manifest.v1" and .version == $version and .commit == $commit and (.artifacts | length == 11)' \
   "$binary_dir/release-manifest.json" >/dev/null
 jq -e --arg tag "$tag" --arg version "$version" --arg commit "$commit" \
   '.schema_version == "container_release_manifest.v1" and .tag == $tag and .version == $version and .commit == $commit and ([.images[].product] | sort == ["acr-api", "acr-mcp"])' \

@@ -72,7 +72,7 @@ git -C "$tmp/repo" merge-base --is-ancestor "$commit" origin/main
 test "$(gh api "repos/$repo/actions/runs/$run_id" --jq '[.name, .event, .conclusion, .head_branch, .head_sha, (.path | split("@")[0])] | @tsv')" = "Release	push	success	$tag	$commit	.github/workflows/release.yml"
 gh run download "$run_id" --repo "$repo" --name release --dir "$tmp/release"
 cd "$tmp/release"
-jq -e --arg version "$version" --arg commit "$commit" '.schema_version == "release_manifest.v1" and .version == $version and .commit == $commit and (.artifacts | length == 10)' release-manifest.json >/dev/null
+jq -e --arg version "$version" --arg commit "$commit" '.schema_version == "release_manifest.v1" and .version == $version and .commit == $commit and (.artifacts | length == 11)' release-manifest.json >/dev/null
 jq -e --arg tag "$tag" --arg version "$version" --arg commit "$commit" '
   .schema_version == "container_release_manifest.v1" and
   .tag == $tag and
