@@ -184,3 +184,23 @@ func resolverEvidence(system, entityType string, availability contractsv1.Eviden
 		Availability: availability,
 	}
 }
+
+func TestEvidenceResolver_serves_no_subject_key_in_metadata(t *testing.T) {
+	resolver := contextpacket.NewEvidenceResolver(contextpacket.EvidenceResolverOptions{})
+	evidence := resolverEvidence("github_pr", "pull_request", contractsv1.EvidenceAvailable)
+	evidence.Metadata = map[string]any{"subject_key": "pull_request:repo:2", "focus_key": "keep"}
+
+	expanded, err := resolver.Expand(context.Background(), contextpacket.EvidenceExpansionInput{Evidence: evidence})
+	if err != nil {
+		t.Fatalf("expand: %v", err)
+	}
+	if _, found := expanded.Evidence.Metadata["subject_key"]; found {
+		t.Fatalf("served metadata carries subject_key: %#v", expanded.Evidence.Metadata)
+	}
+	if expanded.Evidence.Metadata["focus_key"] != "keep" {
+		t.Fatalf("other metadata dropped: %#v", expanded.Evidence.Metadata)
+	}
+	if _, found := evidence.Metadata["subject_key"]; !found {
+		t.Fatalf("input metadata was mutated: %#v", evidence.Metadata)
+	}
+}
