@@ -20,12 +20,12 @@ mcp_artifacts="$(jq -cSe --arg version "$version" '
     select(.product == "acr-mcp") |
     {name, product, goos, goarch, sha256}] |
   sort_by(.name) |
-  select(length == 5) |
+  select(length == 6) |
   select(all(.[];
     (.name | type == "string") and
     (.sha256 | test("^[0-9a-f]{64}$")))) |
   select(([.[] | .goos + "/" + .goarch] | sort) ==
-    ["darwin/amd64", "darwin/arm64", "linux/amd64", "linux/arm64", "windows/amd64"])
+    ["darwin/amd64", "darwin/arm64", "linux/amd64", "linux/arm64", "windows/amd64", "windows/arm64"])
 ' "$manifest")"
 if command -v sha256sum >/dev/null; then
   mcp_digest="sha256:$(printf '%s' "$mcp_artifacts" | sha256sum | awk '{print $1}')"

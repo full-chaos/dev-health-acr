@@ -37,7 +37,8 @@ jq -cn '{schema_version:"release_manifest.v1",version:"0.0.0-dev.1",commit:"aaaa
   {name:"acr-mcp_0.0.0-dev.1_darwin_arm64.tar.gz",product:"acr-mcp",goos:"darwin",goarch:"arm64",sha256:"2222222222222222222222222222222222222222222222222222222222222222"},
   {name:"acr-mcp_0.0.0-dev.1_linux_amd64.tar.gz",product:"acr-mcp",goos:"linux",goarch:"amd64",sha256:"3333333333333333333333333333333333333333333333333333333333333333"},
   {name:"acr-mcp_0.0.0-dev.1_linux_arm64.tar.gz",product:"acr-mcp",goos:"linux",goarch:"arm64",sha256:"4444444444444444444444444444444444444444444444444444444444444444"},
-  {name:"acr-mcp_0.0.0-dev.1_windows_amd64.zip",product:"acr-mcp",goos:"windows",goarch:"amd64",sha256:"5555555555555555555555555555555555555555555555555555555555555555"}
+  {name:"acr-mcp_0.0.0-dev.1_windows_amd64.zip",product:"acr-mcp",goos:"windows",goarch:"amd64",sha256:"5555555555555555555555555555555555555555555555555555555555555555"},
+  {name:"acr-mcp_0.0.0-dev.1_windows_arm64.zip",product:"acr-mcp",goos:"windows",goarch:"arm64",sha256:"6666666666666666666666666666666666666666666666666666666666666666"}
 ]}' >"$tmp/release-manifest.json"
 mcp_artifacts="$(jq -cS '[.artifacts[] | select(.product == "acr-mcp") | {name, product, goos, goarch, sha256}] | sort_by(.name)' "$tmp/release-manifest.json")"
 if command -v sha256sum >/dev/null; then

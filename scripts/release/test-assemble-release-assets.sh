@@ -8,7 +8,7 @@ mkdir -p "$tmp/binary" "$tmp/container" "$tmp/output"
 commit=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
 
 artifacts=()
-for number in 1 2 3 4 5 6 7 8 9 10; do
+for number in 1 2 3 4 5 6 7 8 9 10 11; do
   name="binary-$number.tar.gz"
   printf 'binary %s\n' "$number" >"$tmp/binary/$name"
   artifacts+=("$name")
@@ -46,7 +46,7 @@ mv "$tmp/CONTAINER-SHA256SUMS" "$tmp/container/CONTAINER-SHA256SUMS"
 test -f "$tmp/output/SHA256SUMS"
 if grep -F '  SHA256SUMS' "$tmp/output/SHA256SUMS"; then exit 1; fi
 (cd "$tmp/output" && shasum -a 256 --check SHA256SUMS)
-test "$(find "$tmp/output" -maxdepth 1 -type f | wc -l | tr -d ' ')" -eq 19
+test "$(find "$tmp/output" -maxdepth 1 -type f | wc -l | tr -d ' ')" -eq 20
 
 # CHAOS-6236: per-product manifests. The fixture only has product-named OCI
 # archives, so each manifest is exactly that one line: names, sums and
@@ -141,6 +141,10 @@ v=0.1.1-main.$commit
       printf '%064d  %s_%s_%s\n' 1 "$p" "$v" "$t"
       printf '%064d  %s_%s_%s.spdx.json\n' 2 "$p" "$v" "$t"
     done
+    if [[ "$p" == acr-mcp ]]; then
+      printf '%064d  %s_%s_windows_arm64.zip\n' 1 "$p" "$v"
+      printf '%064d  %s_%s_windows_arm64.zip.spdx.json\n' 2 "$p" "$v"
+    fi
     printf '%064d  %s_%s_linux_multiarch.oci.tar\n' 3 "$p" "$v"
     for a in amd64 arm64; do
       printf '%064d  %s-%s.spdx.json\n' 4 "$p" "$a"
@@ -153,7 +157,7 @@ v=0.1.1-main.$commit
   printf '%064d  trivy-db-metadata.json\n' 9
 } | LC_ALL=C sort -k2 >"$tmp/prod-SHA256SUMS"
 "$pm" acr-mcp "$tmp/prod-SHA256SUMS" >"$tmp/prod-mcp"
-test "$(wc -l <"$tmp/prod-mcp" | tr -d ' ')" -eq 15
+test "$(wc -l <"$tmp/prod-mcp" | tr -d ' ')" -eq 17
 if grep -E 'acr-api|acr-mcpx|manifest|trivy-db' "$tmp/prod-mcp"; then exit 1; fi
 "$pm" acr-api "$tmp/prod-SHA256SUMS" >"$tmp/prod-api"
 test "$(wc -l <"$tmp/prod-api" | tr -d ' ')" -eq 15
