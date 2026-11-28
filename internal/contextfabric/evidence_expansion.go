@@ -546,6 +546,9 @@ func EvidenceExpansionLogArgs(principal storage.Principal, decision EvidenceExpa
 			args = append(args, "source_grammar", SanitizeLogAttr(source.Grammar))
 		}
 		args = append(args, "source_repositories", source.Repositories, "source_admitted", source.Admitted, "source_rows", source.Rows)
+		if source.ParentKeyNotUnique {
+			args = append(args, "source_parent_key_not_unique", true)
+		}
 	}
 	if decision.Err != nil {
 		args = append(args, "error_class", SanitizeLogAttr(evidenceExpansionErrorClass(decision.Err)))

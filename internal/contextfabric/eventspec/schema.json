@@ -4195,6 +4195,12 @@
         "applicability": "written when the source-row resolver read the source"
       },
       {
+        "key": "source_parent_key_not_unique",
+        "type": "bool",
+        "presence": "conditional",
+        "applicability": "written (true) when the source-row resolver refused a work item hierarchy ref whose qualified parent key two or more work items of the organization hold"
+      },
+      {
         "key": "error_class",
         "type": "string",
         "presence": "conditional",

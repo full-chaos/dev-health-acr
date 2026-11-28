@@ -246,7 +246,12 @@ type SourceRowDecision struct {
 	// columns differs). Reason is then SourceRowNoRow; the route logs
 	// SourceRowSubjectMismatchLogMessage once.
 	SubjectMismatch bool
-	Err             error
+	// ParentKeyNotUnique: a hierarchy ref names a qualified parent key two or
+	// more work items of the organization hold. The graph producer gives such
+	// a key no parent, so the row is refused like an absent parent (Reason
+	// SourceRowNoRow).
+	ParentKeyNotUnique bool
+	Err                error
 }
 
 // Read reports whether the resolver ran any read.

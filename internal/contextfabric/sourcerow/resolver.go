@@ -40,6 +40,7 @@ import (
 
 	"github.com/full-chaos/dev-health-acr/internal/auth"
 	"github.com/full-chaos/dev-health-acr/internal/contextfabric"
+	"github.com/full-chaos/dev-health-acr/internal/contextfabric/devhealthschema"
 	"github.com/full-chaos/dev-health-acr/internal/contextfabric/directread"
 	"github.com/full-chaos/dev-health-acr/internal/contextfabric/evidenceref"
 	"github.com/full-chaos/dev-health-acr/internal/contextfabric/graphrank"
@@ -724,6 +725,13 @@ type endpoint struct {
 	// stubs a target with no work item row and authorizes the edge by its
 	// source alone (devhealthsource queryWorkItemDependencies, §1.5).
 	optional bool
+	// parentKey: the endpoint is a hierarchy parent. A qualified key
+	// (devhealthschema.QualifiedParentKey) held by two or more work items of
+	// the organization names no parent in the graph producer
+	// (devhealthsource queryWorkItemHierarchy, part_of_parent_key_not_unique),
+	// so the row is refused for every caller, like a parent that does not
+	// exist.
+	parentKey bool
 }
 
 // encodedSpec is how one ".v2" kind's row is authorized and located
@@ -760,7 +768,7 @@ var encodedSpecs = map[contractsv1.ContextFabricEvidenceEntityType]encodedSpec{
 	// the parent must be a readable work item.
 	contractsv1.ContextFabricEvidenceEntityWorkItemHierarchyV2: {
 		anchorByID: true, anchorSegment: 0,
-		endpoints: []endpoint{{discovery: contextpacket.SourceRowDiscoveryWorkItem, segment: 2}},
+		endpoints: []endpoint{{discovery: contextpacket.SourceRowDiscoveryWorkItem, segment: 2, parentKey: true}},
 	},
 	// (attribution repo_id, work item, team, source): read where the work
 	// item lives (the attribution's own repo_id is mostly the zero UUID);
@@ -859,6 +867,10 @@ func (r *Resolver) encodedTargets(ctx context.Context, principal storage.Princip
 			// pass for a project-only caller; both ends must pass.
 			allowed = allowed && end.optional && auth.ClassifyGrant(principal) != auth.GrantProjectOnly
 			continue
+		}
+		if end.parentKey && len(found[index]) > 1 && devhealthschema.QualifiedParentKey(values[end.segment]) {
+			decision.ParentKeyNotUnique = true
+			allowed = false
 		}
 		allowed = allowed && len(admittedEnds) > 0
 	}
