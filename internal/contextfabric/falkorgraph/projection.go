@@ -1013,7 +1013,7 @@ func (a *Adapter) retractOpenEdges(ctx context.Context, key string, batch contex
 			deleted, counted = intFromCount(reply[0]["deleted"])
 		}
 		slog.InfoContext(ctx, "context fabric: retracted open edges",
-			"relationship", string(rule.relationship), "arm", arm.name, "work_items", len(arm.rows), "deleted_edges", deleted, "deleted_counted", counted)
+			"relationship", contextfabric.SanitizeLogAttr(string(rule.relationship)), "arm", contextfabric.SanitizeLogAttr(arm.name), "work_items", len(arm.rows), "deleted_edges", deleted, "deleted_counted", counted)
 	}
 	return nil
 }
