@@ -151,6 +151,9 @@ func (p Plan) contextArguments() map[string]any {
 	args := map[string]any{
 		"goal":       p.Goal,
 		"repository": map[string]any{"slug": p.RepositorySlug},
+		// Same options as the direct HTTP request in scripts/e2e/fullstack-opencode.sh.
+		"budget":                 map[string]any{"max_items": 30, "max_output_tokens": 4000, "max_serialized_bytes": 262144},
+		"include_low_confidence": true,
 	}
 	scope := map[string]any{}
 	if p.Scope.Branch != "" {

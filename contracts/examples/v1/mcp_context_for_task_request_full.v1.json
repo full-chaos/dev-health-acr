@@ -19,6 +19,7 @@
     "max_output_tokens": 4000,
     "max_serialized_bytes": 262144
   },
+  "include_low_confidence": true,
   "requested_categories": [
     "state",
     "action"

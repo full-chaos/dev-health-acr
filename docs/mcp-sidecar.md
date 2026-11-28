@@ -794,7 +794,7 @@ acr keeps only the server-side contract on this page (endpoint, protocol, auth s
 
 ### What each tool needs remotely
 
-- `context_for_task`: **a hosted server cannot see your workspace**, so it needs explicit scope. Pass `repository.slug` (`owner/name`); optionally `scope.branch`, `scope.commit_sha` or `scope.files`. It does not read MCP roots, the working directory, local Git or a local CodeGraph index, and `scope.include_changed_files=true` is refused. A call without a repository is a typed `validation` refusal that names the input to pass. Everything else works as in STDIO mode.
+- `context_for_task`: **a hosted server cannot see your workspace**, so it needs explicit scope. Pass `repository.slug` (`owner/name`); optionally `scope.branch`, `scope.commit_sha`, `scope.files` or `include_low_confidence` (default false; true makes evidence below the default confidence cutoff eligible, still bounded by `budget`). It does not read MCP roots, the working directory, local Git or a local CodeGraph index, and `scope.include_changed_files=true` is refused. A call without a repository is a typed `validation` refusal that names the input to pass. Everything else works as in STDIO mode.
 - `investigate_question`, `investigate_with_interpretation`, `investigation_result`, `source_evidence` and the data tools (`read_facts`, `read_relationships`, `data_catalog`, `find_subjects`, `run_operation`, `graphql_query`): no workspace is involved. They need only the bearer. Each is listed only when the hosted API advertises it for that credential.
 
 ### Discover before you call
