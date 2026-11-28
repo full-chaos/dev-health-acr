@@ -1160,21 +1160,55 @@ func TestGraphQLEveryListenerRefusalReasonIsMapped(t *testing.T) {
 	}
 }
 
-// r3 P2 (lead ruling): a root response key used twice is refused before
-// any planning, with the closed repeated_root_key reason and zero requests
-// -- not the late rebuilt-query query_invalid.
-func TestGraphQLRepeatedRootKeyIsRefusedWithItsOwnReason(t *testing.T) {
+// A root response key used twice with the same field and arguments is valid
+// GraphQL field merging: the selections join through the one merge path, one
+// root goes on the wire, and the answer holds the union.
+func TestGraphQLRepeatedRootKeysAreMerged(t *testing.T) {
 	h := newGQLHarness(t, gqlHarnessOptions{})
 	for _, q := range []string{
 		`{ a: catalog(dimension: TEAM) { values { value } } a: catalog(dimension: TEAM) { values { count } } }`,
 		`{ catalog(dimension: TEAM) { values { value } } catalog(dimension: TEAM) { values { count } } }`,
+	} {
+		h.listener.reset()
+		resp := h.run(t, opUnrestricted(opOrgA), q, nil)
+		h.wantServed(t, resp)
+		reqs := h.listener.requests()
+		if len(reqs) != 1 || strings.Count(reqs[0].Query, "values") != 1 || !strings.Contains(reqs[0].Query, "value") || !strings.Contains(reqs[0].Query, "count") {
+			t.Fatalf("want one merged root on the wire, got %+v", reqs)
+		}
+		if len(resp.RootFields) != 1 {
+			t.Fatalf("root results %v, want one", resp.RootFields)
+		}
+	}
+}
+
+// The checks run on the merged tree: a withheld field hidden in a repeated
+// root is refused before the wire.
+func TestGraphQLRepeatedRootChecksSeeTheMergedTree(t *testing.T) {
+	h := newGQLHarness(t, gqlHarnessOptions{})
+	resp := h.run(t, opUnrestricted(opOrgA), `{ g: workGraphEdges(filters: {limit: 5}) { edges { edgeId } } g: workGraphEdges(filters: {limit: 5}) { edges { evidence } } }`, nil)
+	h.wantRefused(t, resp, directread.RefusalFieldNotAllowed)
+	if n := len(h.listener.requests()); n != 0 {
+		t.Fatalf("%d requests sent for a refused merged root", n)
+	}
+}
+
+// One response key for a different field or different arguments is refused
+// with the closed repeated_root_key reason and zero requests.
+func TestGraphQLRepeatedRootKeyWithOtherArgumentsIsRefused(t *testing.T) {
+	h := newGQLHarness(t, gqlHarnessOptions{})
+	for _, q := range []string{
 		`{ a: catalog(dimension: TEAM) { values { value } } a: catalog(dimension: REPO) { values { value } } }`,
+		`{ a: catalog(dimension: TEAM) { values { value } } a: securityOverview { topRepos { repoId } } }`,
 	} {
 		h.listener.reset()
 		resp := h.run(t, opUnrestricted(opOrgA), q, nil)
 		h.wantRefused(t, resp, directread.RefusalQueryInvalid)
 		if resp.Refusal.Reason != directread.GraphQLRepeatedRootKeyReason {
 			t.Fatalf("reason %q, want the repeated_root_key reason", resp.Refusal.Reason)
+		}
+		if n := len(h.listener.requests()); n != 0 {
+			t.Fatalf("%d requests sent", n)
 		}
 	}
 }
@@ -1183,7 +1217,7 @@ func TestGraphQLRepeatedRootKeyIsRefusedWithItsOwnReason(t *testing.T) {
 // is named only by the fixed reason, not by its alias).
 func TestGraphQLRefusalsNeverEchoAClientAlias(t *testing.T) {
 	h := newGQLHarness(t, gqlHarnessOptions{})
-	resp := h.run(t, opUnrestricted(opOrgA), `{ PrivateMarker: catalog(dimension: TEAM) { values { value } } PrivateMarker: catalog(dimension: TEAM) { values { count } } }`, nil)
+	resp := h.run(t, opUnrestricted(opOrgA), `{ PrivateMarker: catalog(dimension: TEAM) { values { value } } PrivateMarker: catalog(dimension: REPO) { values { count } } }`, nil)
 	h.wantRefused(t, resp, directread.RefusalQueryInvalid)
 	raw, _ := json.Marshal(resp)
 	if strings.Contains(string(raw), "PrivateMarker") {
