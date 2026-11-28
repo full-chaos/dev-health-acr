@@ -731,7 +731,7 @@ func (a *Adapter) writeWatermark(ctx context.Context, key string, batch contextf
 		"cursor": batch.NextCursor, propSourceVersion: batch.SourceVersion, "backend_watermark": watermark,
 		"projected_at": projectedAt.Format(time.RFC3339Nano), "projected_at_ns": projectedAt.UnixNano(),
 	}
-	// CHAOS-12649: markOwned says every owned node in this graph carries the owned
+	// markOwned says every owned node in this graph carries the owned
 	// marker: the first batch of a walk from zero, or a resumed batch after
 	// markLegacyOwnedNodes. Other batches omit the key, so `w += $attrs` keeps it.
 	if markOwned {
