@@ -993,6 +993,21 @@ type flowWindowTotals struct {
 var flowWindowTotalsDedupe = `SELECT team_id, provider, work_scope_id, day, items_started, items_completed,
 		row_number() OVER (PARTITION BY team_id, provider, work_scope_id, day ORDER BY ` + devhealthschema.WorkItemMetricsViewOrder("org") + `, computed_at DESC, cityHash64(tuple(items_started, items_completed, wip_count_end_of_day, bug_completed_ratio, story_points_completed)) DESC) AS rn`
 
+// calendarDaysBetween counts whole UTC calendar days from a to b. It works on
+// epoch days, not Duration.Sub, which saturates past about 292 years.
+func calendarDaysBetween(a, b time.Time) int64 {
+	return epochDay(b) - epochDay(a)
+}
+
+func epochDay(t time.Time) int64 {
+	s := t.UTC().Unix()
+	d := s / 86400
+	if s%86400 < 0 {
+		d--
+	}
+	return d
+}
+
 // addFlowWindowFields names the window every headline value covers. A range
 // request gets window totals; a point-in-time or current request has no window,
 // so only the latest-day values exist and no total is fabricated.
@@ -1008,9 +1023,7 @@ func addFlowWindowFields(fields map[string]contextfabric.FactValue, b factTimeBo
 		fields["window_mode"] = contextfabric.StringFactValue("range")
 		fields["window_start"] = contextfabric.StringFactValue(b.start.UTC().Format(time.DateOnly))
 		fields["window_end"] = contextfabric.StringFactValue(lastDay.Format(time.DateOnly))
-		startDay := b.start.UTC().Truncate(24 * time.Hour)
-		endDay := lastDay.Truncate(24 * time.Hour)
-		fields["window_days"] = contextfabric.IntegerFactValue(int64(endDay.Sub(startDay)/(24*time.Hour)) + 1)
+		fields["window_days"] = contextfabric.IntegerFactValue(calendarDaysBetween(b.start.UTC(), lastDay) + 1)
 		if w.present {
 			fields["items_started_window"] = contextfabric.IntegerFactValue(w.itemsStarted)
 			fields["items_completed_window"] = contextfabric.IntegerFactValue(w.itemsCompleted)
