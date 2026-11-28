@@ -11,8 +11,8 @@ import (
 
 // TestEveryRecognizedRelationshipTypeHasAProducer is AC-3779-9's first
 // direction (CHAOS-3779, closing drift item D12 permanently): every type
-// graphrank.RecognizedRelationshipTypes lists as driver-admission-worthy
-// must actually be written by a real projection producer. Before
+// graphrank.RecognizedRelationshipTypes lists (the relationship types the
+// table classifies) must actually be written by a real projection producer. Before
 // CHAOS-3779, graphrank recognized nine types but only BLOCKS had a
 // producer -- the other eight were dead code, silently falling to the
 // default context standing forever because nothing ever wrote them. A
@@ -39,7 +39,7 @@ func TestEveryRecognizedRelationshipTypeHasAProducer(t *testing.T) {
 	}
 	for _, name := range recognized {
 		if !produced[contractsv1.ContextFabricRelationshipType(name)] {
-			t.Fatalf("graphrank recognizes relationship type %q for driver admission, but no projection producer writes it -- a recognizer entry with no producer is a defect, not a placeholder (TRD §19.5.5/AC-3779-9)", name)
+			t.Fatalf("graphrank classifies relationship type %q, but no projection producer writes it -- a recognizer entry with no producer is a defect, not a placeholder (TRD §19.5.5/AC-3779-9)", name)
 		}
 	}
 }

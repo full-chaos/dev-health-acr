@@ -2480,7 +2480,7 @@ func committedEdgeClasses(edges []graphrank.ResolvedEdge, origin map[string]stri
 			continue
 		}
 		switch about, drives := graphrank.DriverSubject(e); {
-		case own[e.UUID] && graphrank.NamedByQuestion(e.Name, e.From.Kind, requirements):
+		case own[e.UUID] && graphrank.NamedByQuestion(e.Name, e.From.Kind, graphrank.SubjectKey(e.From) == key, requirements):
 			class[e.UUID] = 0
 		case drives && graphrank.SubjectKey(about) == key:
 			class[e.UUID] = 1

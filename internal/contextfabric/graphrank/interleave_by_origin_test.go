@@ -76,15 +76,19 @@ func TestOwnedByTeamIsNamedByAnIdentityQuestionAndMakesNoDriver(t *testing.T) {
 	identity := []contextfabric.FactRequirement{{Kind: contextfabric.FactIdentity}}
 	blockers := []contextfabric.FactRequirement{{Kind: contextfabric.FactBlockers}}
 	project, repository, workItem := contextfabric.SubjectProject, contextfabric.SubjectRepository, contextfabric.SubjectWorkItem
-	if !NamedByQuestion("OWNED_BY_TEAM", project, identity) || !NamedByQuestion("OWNED_BY_TEAM", repository, identity) ||
-		NamedByQuestion("OWNED_BY_TEAM", project, blockers) || NamedByQuestion("OWNED_BY_TEAM", project, nil) {
+	if !NamedByQuestion("OWNED_BY_TEAM", project, true, identity) || !NamedByQuestion("OWNED_BY_TEAM", repository, true, identity) ||
+		NamedByQuestion("OWNED_BY_TEAM", project, true, blockers) || NamedByQuestion("OWNED_BY_TEAM", project, true, nil) {
 		t.Fatal("a project's or repository's OWNED_BY_TEAM must be named by an identity question only")
 	}
-	if NamedByQuestion("OWNED_BY_TEAM", workItem, identity) {
+	if NamedByQuestion("OWNED_BY_TEAM", project, false, identity) || NamedByQuestion("OWNED_BY_TEAM", repository, false, identity) {
+		t.Fatal("OWNED_BY_TEAM is named for the owned project or repository only, never for the team at its To end")
+	}
+	if NamedByQuestion("OWNED_BY_TEAM", workItem, true, identity) || NamedByQuestion("OWNED_BY_TEAM", workItem, false, identity) {
 		t.Fatal("a work item's OWNED_BY_TEAM is a team attribution, not ownership: never named")
 	}
-	if !NamedByQuestion("BLOCKS", workItem, blockers) || NamedByQuestion("BLOCKS", workItem, identity) || NamedByQuestion("BELONGS_TO_PROJECT", workItem, identity) {
-		t.Fatal("BLOCKS is named by a blockers question; an unlisted type by none")
+	if !NamedByQuestion("BLOCKS", workItem, true, blockers) || !NamedByQuestion("BLOCKS", workItem, false, blockers) ||
+		NamedByQuestion("BLOCKS", workItem, true, identity) || NamedByQuestion("BELONGS_TO_PROJECT", workItem, true, identity) {
+		t.Fatal("BLOCKS is named by a blockers question at either end; an unlisted type by none")
 	}
 	if MakesDriver("OWNED_BY_TEAM") || !MakesDriver("BLOCKS") {
 		t.Fatal("only BLOCKS makes a driver")
