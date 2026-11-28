@@ -37,6 +37,7 @@ func Matrix() []Target {
 		{Product: "acr-mcp", GOOS: "linux", GOARCH: "amd64"},
 		{Product: "acr-mcp", GOOS: "linux", GOARCH: "arm64"},
 		{Product: "acr-mcp", GOOS: "windows", GOARCH: "amd64"},
+		{Product: "acr-mcp", GOOS: "windows", GOARCH: "arm64"},
 	}
 }
 

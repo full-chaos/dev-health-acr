@@ -423,7 +423,7 @@ jobs:
           - {leg: linux-amd64, runner: ubuntu-24.04, platform: linux/amd64}
           - {leg: linux-arm64, runner: ubuntu-24.04-arm, platform: linux/arm64}
           - {leg: darwin, runner: macos-15, platform: "darwin/amd64,darwin/arm64"}
-          - {leg: windows, runner: ubuntu-24.04, platform: windows/amd64}
+          - {leg: windows, runner: ubuntu-24.04, platform: "windows/amd64,windows/arm64"}
     name: build-leg (${{ matrix.leg }})
     runs-on: ${{ matrix.runner }}
     permissions:

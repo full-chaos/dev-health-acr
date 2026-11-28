@@ -134,7 +134,7 @@ Every publication must pass all of the following before the final publish step:
 6. Final checksum and manifest reconciliation across binary and container
    outputs.
 
-The release matrix contains five archives per binary:
+The release matrix contains five archives for `acr-api` and six for `acr-mcp`:
 
 - Linux AMD64
 - Linux ARM64
@@ -142,8 +142,9 @@ The release matrix contains five archives per binary:
 - macOS ARM64
 - Windows AMD64
 
-Windows ARM64 remains deferred until builder, native-runner, and compatibility
-coverage are added together.
+`acr-mcp` also ships a Windows ARM64 archive. It is cross-built on the Windows
+build leg and has no native smoke test yet. `acr-api` has no Windows ARM64
+archive.
 
 ## Published artifacts and references
 

@@ -22,7 +22,7 @@ func buildLeg(t *testing.T, source, platform string) string {
 }
 
 func allLegs(t *testing.T, source string) []string {
-	return []string{buildLeg(t, source, "linux/amd64"), buildLeg(t, source, "linux/arm64"), buildLeg(t, source, "darwin/amd64,darwin/arm64"), buildLeg(t, source, "windows/amd64")}
+	return []string{buildLeg(t, source, "linux/amd64"), buildLeg(t, source, "linux/arm64"), buildLeg(t, source, "darwin/amd64,darwin/arm64"), buildLeg(t, source, "windows/amd64,windows/arm64")}
 }
 
 // The determinism proof: per-platform legs merged must equal one full build

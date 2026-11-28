@@ -111,7 +111,7 @@ func TestBuild_declares_full_supported_matrix_and_injected_identity(t *testing.T
 	}
 
 	// Then
-	if got, want := len(manifest.Artifacts), 10; got != want {
+	if got, want := len(manifest.Artifacts), 11; got != want {
 		t.Fatalf("artifact count = %d, want %d", got, want)
 	}
 	for _, target := range Matrix() {
@@ -212,4 +212,18 @@ func zipHeader(t *testing.T, path string) *zip.File {
 		t.Fatalf("zip entry count = %d, want 1", len(archive.File))
 	}
 	return archive.File[0]
+}
+
+func TestMatrix_lists_expected_targets(t *testing.T) {
+	want := []string{
+		"acr-api_darwin_amd64", "acr-api_darwin_arm64", "acr-api_linux_amd64", "acr-api_linux_arm64", "acr-api_windows_amd64",
+		"acr-mcp_darwin_amd64", "acr-mcp_darwin_arm64", "acr-mcp_linux_amd64", "acr-mcp_linux_arm64", "acr-mcp_windows_amd64", "acr-mcp_windows_arm64",
+	}
+	var got []string
+	for _, target := range Matrix() {
+		got = append(got, target.String())
+	}
+	if strings.Join(got, ",") != strings.Join(want, ",") {
+		t.Fatalf("matrix = %v, want %v", got, want)
+	}
 }
