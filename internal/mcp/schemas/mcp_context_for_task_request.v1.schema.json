@@ -139,6 +139,10 @@
         }
       }
     },
+    "include_low_confidence": {
+      "type": "boolean",
+      "description": "Optional. Whether evidence below the default confidence cutoff may appear in the packet. Omitted or false: the default cutoff applies. true: lower-confidence evidence is eligible, still bounded by budget.max_items and the other budget limits."
+    },
     "requested_categories": {
       "type": "array",
       "description": "Optional. Kinds of context to prioritize: state (where things stand today), pressure (what is under strain), cause (why), evidence (the supporting records), action (suggested next steps). Omit for all.",

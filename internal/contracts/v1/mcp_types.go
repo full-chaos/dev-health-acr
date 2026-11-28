@@ -29,11 +29,12 @@ const (
 // the sidecar fills fixed safe defaults before mapping to
 // ContextPacketRequest.
 type MCPContextForTaskRequest struct {
-	Goal                string             `json:"goal"`
-	Repository          *MCPRepositoryRef  `json:"repository,omitempty"`
-	Scope               *MCPRequestedScope `json:"scope,omitempty"`
-	Budget              *MCPBudget         `json:"budget,omitempty"`
-	RequestedCategories []PacketCategory   `json:"requested_categories,omitempty"`
+	Goal                 string             `json:"goal"`
+	Repository           *MCPRepositoryRef  `json:"repository,omitempty"`
+	Scope                *MCPRequestedScope `json:"scope,omitempty"`
+	Budget               *MCPBudget         `json:"budget,omitempty"`
+	RequestedCategories  []PacketCategory   `json:"requested_categories,omitempty"`
+	IncludeLowConfidence bool               `json:"include_low_confidence,omitempty"`
 }
 
 // MCPRepositoryRef accepts only an explicit "owner/repo" slug. Unlike the

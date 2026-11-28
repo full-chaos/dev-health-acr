@@ -78,6 +78,7 @@ func handleContextForTask(ctx context.Context, cfg *ProcessConfig, req *mcpsdk.C
 	}
 
 	options := budgetOptions(input.Budget, input.RequestedCategories, caller.Capabilities().Limits)
+	options.IncludeLowConfidence = input.IncludeLowConfidence
 	hostedOptions := options
 	var local mappedLocalBundle
 	var bundle sidecar.LocalEvidenceBundle
