@@ -521,7 +521,8 @@ type Coordinator struct {
 	backoff   map[string]*pairBackoff // "orgID\x00source" -> state
 
 	// refusedBuilds counts consecutive refused-then-aborted builds per org.
-	// In-process: a restart gives an organization a fresh budget.
+	// A lifecycle store implementing contextfabric.RefusedBuildCounter holds
+	// the authoritative count; this map answers only when that store fails.
 	refusedMu     sync.Mutex
 	refusedBuilds map[string]*refusedBuildState
 
@@ -560,10 +561,36 @@ func (c *Coordinator) sourceVersionsKey() string {
 	return strings.Join(parts, ";")
 }
 
+// refusedVersionsDigest is the bounded, opaque form of sourceVersionsKey the
+// lifecycle row stores.
+func refusedVersionsDigest(key string) string {
+	sum := sha256.Sum256([]byte(key))
+	return hex.EncodeToString(sum[:])
+}
+
 // noteRefusedBuild counts one more refused build and reports the count and
-// whether the cap is reached. A changed version set restarts the count.
-func (c *Coordinator) noteRefusedBuild(orgID string) (count int, capped, versionsChanged bool) {
+// whether the cap is reached. A changed version set restarts the count. A
+// lifecycle store that keeps the count durably is the authority; the
+// in-process count is used only when that write fails.
+func (c *Coordinator) noteRefusedBuild(scope *orgScope, orgID string) (count int, capped, versionsChanged bool) {
 	key := c.sourceVersionsKey()
+	if counter, ok := c.lifecycle.(contextfabric.RefusedBuildCounter); ok {
+		var durable int
+		var changed bool
+		err := scope.run(func(ctx context.Context) error {
+			var e error
+			durable, changed, e = counter.NoteRefusedBuild(ctx, orgID, refusedVersionsDigest(key))
+			return e
+		})
+		if err == nil {
+			c.refusedMu.Lock()
+			c.refusedBuilds[orgID] = &refusedBuildState{versions: key, count: durable}
+			c.refusedMu.Unlock()
+			return durable, c.maxRefusedBuilds > 0 && durable >= c.maxRefusedBuilds, changed
+		}
+		c.logger.WarnContext(scope.logCtx(), "context_fabric: refused build count not persisted; this process counts it alone until the store answers",
+			"org_id", contextfabric.SanitizeLogAttr(orgID), "failure_class", contextfabric.SanitizeLogAttr(classifyOutcomeError(err)))
+	}
 	c.refusedMu.Lock()
 	defer c.refusedMu.Unlock()
 	st := c.refusedBuilds[orgID]
@@ -580,12 +607,28 @@ func (c *Coordinator) noteRefusedBuild(orgID string) (count int, capped, version
 // the cap was reached under the version set this binary reports now. When the
 // stored state belongs to a different version set it is dropped here, at the
 // observation, so a later return to the old set starts from zero; released
-// reports that drop so the caller can say why recovery proceeds.
-func (c *Coordinator) refusedBuildsCapped(orgID string) (capped, released bool) {
+// reports that drop so the caller can say why recovery proceeds. A durable
+// count is re-read on every call, so a restart or another replica's count is
+// seen; the in-process count answers only when that read fails.
+func (c *Coordinator) refusedBuildsCapped(scope *orgScope, orgID string) (capped, released bool) {
 	if c.maxRefusedBuilds <= 0 {
 		return false, false
 	}
 	key := c.sourceVersionsKey()
+	if counter, ok := c.lifecycle.(contextfabric.RefusedBuildCounter); ok {
+		var stored string
+		var count int
+		err := scope.run(func(ctx context.Context) error {
+			var e error
+			stored, count, e = counter.RefusedBuilds(ctx, orgID)
+			return e
+		})
+		if err == nil {
+			return c.durableRefusedBuildsCapped(scope, counter, orgID, key, stored, count)
+		}
+		c.logger.WarnContext(scope.logCtx(), "context_fabric: refused build count unreadable; this process answers from its own count",
+			"org_id", contextfabric.SanitizeLogAttr(orgID), "failure_class", contextfabric.SanitizeLogAttr(classifyOutcomeError(err)))
+	}
 	c.refusedMu.Lock()
 	defer c.refusedMu.Unlock()
 	st := c.refusedBuilds[orgID]
@@ -597,6 +640,32 @@ func (c *Coordinator) refusedBuildsCapped(orgID string) (capped, released bool) 
 		return false, true
 	}
 	return st.count >= c.maxRefusedBuilds, false
+}
+
+// durableRefusedBuildsCapped judges the count the lifecycle row holds. A count
+// under another version set is released with a compare-and-set on that set, so
+// a count another process took meanwhile under a newer set stays.
+func (c *Coordinator) durableRefusedBuildsCapped(scope *orgScope, counter contextfabric.RefusedBuildCounter, orgID, key, stored string, count int) (capped, released bool) {
+	digest := refusedVersionsDigest(key)
+	c.refusedMu.Lock()
+	if count == 0 {
+		delete(c.refusedBuilds, orgID)
+	} else if stored == digest {
+		c.refusedBuilds[orgID] = &refusedBuildState{versions: key, count: count}
+	}
+	c.refusedMu.Unlock()
+	if count == 0 {
+		return false, false
+	}
+	if stored == digest {
+		return count >= c.maxRefusedBuilds, false
+	}
+	c.clearRefusedBuilds(orgID)
+	if err := scope.run(func(ctx context.Context) error { return counter.ReleaseRefusedBuilds(ctx, orgID, stored) }); err != nil {
+		c.logger.WarnContext(scope.logCtx(), "context_fabric: refused build count under an old source version set not released; the next read tries again",
+			"org_id", contextfabric.SanitizeLogAttr(orgID), "failure_class", contextfabric.SanitizeLogAttr(classifyOutcomeError(err)))
+	}
+	return false, true
 }
 
 func (c *Coordinator) clearRefusedBuilds(orgID string) {
@@ -3006,7 +3075,7 @@ func (c *Coordinator) abortRefusedBuild(scope *orgScope, orgID string, targetEpo
 			"recorded_source_version", contextfabric.SanitizeLogAttr(refusal.RecordedSourceVersion),
 			"current_source_version", contextfabric.SanitizeLogAttr(refusal.CurrentSourceVersion))
 	}
-	count, capped, versionsChanged := c.noteRefusedBuild(orgID)
+	count, capped, versionsChanged := c.noteRefusedBuild(scope, orgID)
 	if versionsChanged {
 		c.logger.WarnContext(scope.logCtx(), "context_fabric: refused build count restarted because the source version set changed",
 			"org_id", contextfabric.SanitizeLogAttr(orgID))
@@ -3014,7 +3083,7 @@ func (c *Coordinator) abortRefusedBuild(scope *orgScope, orgID string, targetEpo
 	c.logger.WarnContext(scope.logCtx(), "context_fabric: refused build count for organization",
 		"org_id", contextfabric.SanitizeLogAttr(orgID), "refused_builds", count, "max_refused_builds", c.maxRefusedBuilds)
 	if capped {
-		c.logger.WarnContext(scope.logCtx(), "context_fabric: refused build cap reached; divergence recovery opens no more builds for this organization until a source version changes or the process restarts",
+		c.logger.WarnContext(scope.logCtx(), "context_fabric: refused build cap reached; divergence recovery opens no more builds for this organization until a source version changes or another epoch becomes active",
 			"org_id", contextfabric.SanitizeLogAttr(orgID), "refused_builds", count, "max_refused_builds", c.maxRefusedBuilds)
 	}
 	_ = scope.run(func(ctx context.Context) error {
@@ -3503,7 +3572,7 @@ func (c *Coordinator) recoverFromDivergenceLifecycle(scope *orgScope, orgID stri
 		return
 	}
 	hash := orgIDHash(orgID)
-	capped, released := c.refusedBuildsCapped(orgID)
+	capped, released := c.refusedBuildsCapped(scope, orgID)
 	if released {
 		c.logger.WarnContext(scope.logCtx(), "context_fabric: refused build count released because the source version set changed; automatic recovery proceeds",
 			"org_id_hash", contextfabric.SanitizeLogAttr(hash))

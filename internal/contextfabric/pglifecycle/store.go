@@ -390,6 +390,96 @@ ON CONFLICT (org_id, epoch) DO NOTHING`, orgID, expectedTargetEpoch, now); err !
 	return result, nil
 }
 
+var _ contextfabric.RefusedBuildCounter = (*Store)(nil)
+
+// NoteRefusedBuild counts one more refused build under the row lock. The
+// stored count carries on only when it was taken at the active epoch under
+// the same versions; otherwise it restarts at 1.
+func (s *Store) NoteRefusedBuild(ctx context.Context, orgID, versions string) (int, bool, error) {
+	orgID = strings.TrimSpace(orgID)
+	if orgID == "" || versions == "" {
+		return 0, false, errors.New("pglifecycle: organization and source versions are required")
+	}
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		return 0, false, fmt.Errorf("pglifecycle: begin refused build transaction: %w", sanitize(err))
+	}
+	defer func() { _ = tx.Rollback() }()
+	var (
+		activeEpoch    int64
+		count          int
+		countedEpoch   sql.NullInt64
+		countedVersion sql.NullString
+	)
+	err = tx.QueryRowContext(ctx, `
+SELECT active_epoch, refused_builds, refused_builds_epoch, refused_builds_versions
+FROM acr.context_fabric_graph_lifecycle
+WHERE org_id = $1
+FOR UPDATE`, orgID).Scan(&activeEpoch, &count, &countedEpoch, &countedVersion)
+	if errors.Is(err, sql.ErrNoRows) {
+		return 0, false, fmt.Errorf("%w: refused build: no lifecycle row", contextfabric.ErrLifecycleConflict)
+	}
+	if err != nil {
+		return 0, false, fmt.Errorf("pglifecycle: refused build: %w", sanitize(err))
+	}
+	sameEpoch := countedEpoch.Valid && countedEpoch.Int64 == activeEpoch && count > 0
+	versionsChanged := sameEpoch && countedVersion.String != versions
+	next := 1
+	if sameEpoch && !versionsChanged {
+		next = count + 1
+	}
+	if _, err := tx.ExecContext(ctx, `
+UPDATE acr.context_fabric_graph_lifecycle
+SET refused_builds = $2, refused_builds_epoch = $3, refused_builds_versions = $4
+WHERE org_id = $1`, orgID, next, activeEpoch, versions); err != nil {
+		return 0, false, fmt.Errorf("pglifecycle: refused build: %w", sanitize(err))
+	}
+	if err := tx.Commit(); err != nil {
+		return 0, false, fmt.Errorf("pglifecycle: refused build: commit: %w", sanitize(err))
+	}
+	return next, versionsChanged, nil
+}
+
+// RefusedBuilds reads the count taken at the active epoch; a count from any
+// other epoch reads as none.
+func (s *Store) RefusedBuilds(ctx context.Context, orgID string) (string, int, error) {
+	orgID = strings.TrimSpace(orgID)
+	if orgID == "" {
+		return "", 0, errors.New("pglifecycle: organization is required")
+	}
+	var (
+		count    int
+		versions sql.NullString
+	)
+	err := s.db.QueryRowContext(ctx, `
+SELECT refused_builds, refused_builds_versions
+FROM acr.context_fabric_graph_lifecycle
+WHERE org_id = $1 AND refused_builds_epoch = active_epoch AND refused_builds > 0`, orgID).Scan(&count, &versions)
+	if errors.Is(err, sql.ErrNoRows) {
+		return "", 0, nil
+	}
+	if err != nil {
+		return "", 0, fmt.Errorf("pglifecycle: read refused builds: %w", sanitize(err))
+	}
+	return versions.String, count, nil
+}
+
+// ReleaseRefusedBuilds clears the count while it is still stored under
+// versions, so a count another process took under new versions stays.
+func (s *Store) ReleaseRefusedBuilds(ctx context.Context, orgID, versions string) error {
+	orgID = strings.TrimSpace(orgID)
+	if orgID == "" || versions == "" {
+		return errors.New("pglifecycle: organization and source versions are required")
+	}
+	if _, err := s.db.ExecContext(ctx, `
+UPDATE acr.context_fabric_graph_lifecycle
+SET refused_builds = 0, refused_builds_epoch = NULL, refused_builds_versions = NULL
+WHERE org_id = $1 AND refused_builds_versions = $2`, orgID, versions); err != nil {
+		return fmt.Errorf("pglifecycle: release refused builds: %w", sanitize(err))
+	}
+	return nil
+}
+
 // BeginRetire is the grace -> serving CAS transition that forecloses
 // rollback (design brief §3.1 step 5, §3.5): the point of no return. Legal
 // only while Status == grace AND (now >= GraceDeadline OR force). In the

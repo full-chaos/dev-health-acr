@@ -408,6 +408,25 @@ type ProjectionRebuildOwedMarker interface {
 	MarkProjectionRebuildOwed(ctx context.Context, orgID, source string) error
 }
 
+// RefusedBuildCounter is an optional capability of a GraphLifecycleStore: the
+// durable count of consecutive builds the epoch activation guard refused for
+// orgID while one epoch stays active, under one source version set (versions,
+// an opaque digest). A flip or rollback moves the active epoch and so voids
+// the count without a write. A store without it keeps the count in the
+// process only.
+type RefusedBuildCounter interface {
+	// NoteRefusedBuild adds one refused build under versions and returns the
+	// new count. A count stored under other versions at the same active
+	// epoch restarts at 1 and reports versionsChanged.
+	NoteRefusedBuild(ctx context.Context, orgID, versions string) (count int, versionsChanged bool, err error)
+	// RefusedBuilds reads the count valid at the active epoch and the
+	// versions it was counted under; none is ("", 0, nil).
+	RefusedBuilds(ctx context.Context, orgID string) (versions string, count int, err error)
+	// ReleaseRefusedBuilds clears the count only while it is stored under
+	// versions.
+	ReleaseRefusedBuilds(ctx context.Context, orgID, versions string) error
+}
+
 // EpochActivationRefusal is one cf_epoch_activation_refused signal: every
 // input the guard decided from, so a reader can rebuild the decision from
 // the signal alone. Content-safe: ids, epochs, enums and version strings.
