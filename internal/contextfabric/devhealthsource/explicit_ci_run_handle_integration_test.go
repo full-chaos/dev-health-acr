@@ -96,7 +96,7 @@ func TestExplicitCIRunHandleOnRealProducers(t *testing.T) {
 				got = s.CanonicalID
 			}
 		}
-		if got != runID+"PLANTED" {
+		if got != runID {
 			t.Fatalf("Committed kinds = %v, CI run = %q, want %q", kinds, got, runID)
 		}
 	})
