@@ -470,6 +470,22 @@ func TestReuseBypassReasonNamesClientSynthesisAfterASuppliedInterpretation(t *te
 	}
 }
 
+func TestClientSynthesisInputWithinTheBoundReportsItsHeadroom(t *testing.T) {
+	t.Parallel()
+	rig := newClientRig(t, nil)
+	_, bundle, err := rig.investigate(clientRequest())
+	if err != nil {
+		t.Fatalf("Investigate() error = %v", err)
+	}
+	events := rig.telemetry.synthesisInputBounds
+	if bundle == nil || bundle.Bounded || len(events) != 1 {
+		t.Fatalf("bundle nil = %v events = %+v, want an unbounded input and one headroom event", bundle == nil, events)
+	}
+	if events[0].Outcome != SynthesisInputBoundWithin || events[0].Passes != 0 || events[0].InputBytes != len(bundle.Input) || events[0].MaxInputBytes != rig.assembly.MaxBytes || events[0].FactsGiven != events[0].FactsRead {
+		t.Fatalf("event = %+v, want within, no pass, %d input bytes against %d", events[0], len(bundle.Input), rig.assembly.MaxBytes)
+	}
+}
+
 // T6: a small bound reduces the facts and the bundle fits it; no bound that
 // fits ends the turn with the model path's own error.
 func TestClientSynthesisInputIsBoundedToTheAssemblyBound(t *testing.T) {
@@ -916,8 +932,8 @@ func TestClientSynthesisInputBoundReducesUntilFitOrNothingRemovable(t *testing.T
 				t.Fatalf("error = %v bundle nil = %v, want a bundle", err, bundle == nil)
 			}
 			if !tc.wantBounded {
-				if calls != 1 || len(events) != 0 {
-					t.Fatalf("encode calls = %d events = %+v, want one call and no bound event", calls, events)
+				if calls != 1 || len(events) != 1 || events[0].Outcome != SynthesisInputBoundWithin {
+					t.Fatalf("encode calls = %d events = %+v, want one call and one headroom event", calls, events)
 				}
 				return
 			}

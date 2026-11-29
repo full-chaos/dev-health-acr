@@ -29,6 +29,10 @@ const (
 	// preferred share of the caller's budget and was served whole because the
 	// input, its envelope and the answer floor fit the budget.
 	SynthesisInputBoundShareExceeded SynthesisInputBoundOutcome = "share_exceeded"
+	// SynthesisInputBoundWithin: the model input fit the bound whole. The
+	// event carries the input's size and the bound, so growth shows before
+	// the cap is reached.
+	SynthesisInputBoundWithin SynthesisInputBoundOutcome = "within"
 )
 
 // SynthesisInputBoundEvent reports one bounding decision. Counts and a closed
@@ -377,6 +381,11 @@ func (r RuntimeAnswerSynthesizer) synthesizeWithinInputBound(ctx context.Context
 			}
 			if event.Passes > 0 {
 				return given, draft, receipt, newSynthesisInputBound(input.Facts.Facts, given.Facts.Facts), err
+			}
+			if err == nil && receipt.SynthesisInputMaxBytes > 0 {
+				event.Outcome = SynthesisInputBoundWithin
+				event.InputBytes, event.MaxInputBytes = receipt.SynthesisInputBytes, receipt.SynthesisInputMaxBytes
+				r.recordSynthesisInputBound(ctx, principal, event, input, given)
 			}
 			return given, draft, receipt, nil, err
 		}
