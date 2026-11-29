@@ -43,7 +43,10 @@ import (
 // the same rule on its own (a repos lookup in Go, not the shared SQL): a NULL
 // row whose name matches a repos row counts as that repository (fixture: T1
 // "Acme/R11", mixed case on purpose), so the oracle compares the name-resolved
-// edge. The remaining named class is null_repo_id: a NULL row whose name
+// edge. Path 2 resolves identity per row BEFORE it groups by the production
+// key (provider, repo_key, team, source), so the pair T1 "Acme/R11" (open) and
+// "acme/r11" (a newer assertion that ends later) is ONE fact, as in production.
+// The remaining named class is null_repo_id: a NULL row whose name
 // matches no repos row (fixture: T1 "acme/ghost") has no repository node, the
 // producer omits it, and path 2 counts it apart; the test asserts both counts.
 //
@@ -136,22 +139,23 @@ func o3Seed(t *testing.T, ctx context.Context, direct clickhousedriver.Conn, org
 			`INSERT INTO team_repo_ownership (org_id, provider, team_id, repo_id, repo_full_name, match_type, source, is_primary, specificity, priority, valid_from, valid_to, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)`,
 			orgID, "github", team, repoID, repoName, matchType, source, uint8(1), uint16(1), int32(1), from, to, now)
 	}
-	own("T1", 1, "acme/r1", "exact", "native", longAgo, nil)                   // open
-	own("T1", 2, "acme/r2", "exact", "native", longAgo, nil)                   // open, two sources:
-	own("T1", 2, "acme/r2", "exact", "manual", longAgo, nil)                   //   two edges, one id
-	own("T1", 3, "acme/r3", "exact", "native", longAgo, past)                  // ended
-	own("T1", 4, "acme/r4", "exact", "native", longAgo, nil)                   // older open ...
-	own("T1", 4, "acme/r4", "exact", "native", pastLater, now.Add(-time.Hour)) // ... a later duplicate closed: still open
-	own("T1", 5, "acme/r5", "exact", "native", longAgo, past)                  // older ended ...
-	own("T1", 5, "acme/r5", "exact", "native", pastLater, nil)                 // ... reopened by a new open row
-	own("T1", 6, "acme/*", "pattern", "inferred", longAgo, nil)                // pattern match, open
-	own("T1", 7, "acme/r7", "exact", "native", longAgo, nil)                   // open
-	own("T1", 8, "acme/r8", "exact", "provider_access", longAgo, nil)          // open
-	own("T1", 9, "acme/r9", "exact", "native", longAgo, nil)                   // open, no repos row (orphan slug)
-	own("T1", 0, "acme/ghost", "exact", "native", longAgo, nil)                // NULL repo_id, no repos row: named class (unresolvable)
-	own("T1", 0, "Acme/R11", "exact", "native", longAgo, nil)                  // NULL repo_id, resolves by name to R11 (case-insensitive)
-	own("T2", 1, "acme/r1", "exact", "native", longAgo, nil)                   // another team
-	own("T2", 10, "acme/r10", "exact", "native", longAgo, nil)                 // another team
+	own("T1", 1, "acme/r1", "exact", "native", longAgo, nil)                         // open
+	own("T1", 2, "acme/r2", "exact", "native", longAgo, nil)                         // open, two sources:
+	own("T1", 2, "acme/r2", "exact", "manual", longAgo, nil)                         //   two edges, one id
+	own("T1", 3, "acme/r3", "exact", "native", longAgo, past)                        // ended
+	own("T1", 4, "acme/r4", "exact", "native", longAgo, nil)                         // older open ...
+	own("T1", 4, "acme/r4", "exact", "native", pastLater, now.Add(-time.Hour))       // ... a later duplicate closed: still open
+	own("T1", 5, "acme/r5", "exact", "native", longAgo, past)                        // older ended ...
+	own("T1", 5, "acme/r5", "exact", "native", pastLater, nil)                       // ... reopened by a new open row
+	own("T1", 6, "acme/*", "pattern", "inferred", longAgo, nil)                      // pattern match, open
+	own("T1", 7, "acme/r7", "exact", "native", longAgo, nil)                         // open
+	own("T1", 8, "acme/r8", "exact", "provider_access", longAgo, nil)                // open
+	own("T1", 9, "acme/r9", "exact", "native", longAgo, nil)                         // open, no repos row (orphan slug)
+	own("T1", 0, "acme/ghost", "exact", "native", longAgo, nil)                      // NULL repo_id, no repos row: named class (unresolvable)
+	own("T1", 0, "Acme/R11", "exact", "native", longAgo, nil)                        // NULL repo_id, resolves by name to R11 (case-insensitive)
+	own("T1", 0, "acme/r11", "exact", "native", pastLater, now.Add(30*24*time.Hour)) // NULL repo_id, same repository as Acme/R11 by name: a newer assertion that ends later, in its own name group
+	own("T2", 1, "acme/r1", "exact", "native", longAgo, nil)                         // another team
+	own("T2", 10, "acme/r10", "exact", "native", longAgo, nil)                       // another team
 }
 
 // o3Population is path 2.
@@ -171,44 +175,64 @@ func o3Population(t *testing.T, ctx context.Context, direct clickhousedriver.Con
 	}
 	repoRows.Close()
 	rows, err := direct.Query(ctx, `
-SELECT provider, repo_key, repo_name FROM (
-  SELECT provider, ifNull(toString(repo_id), '') AS repo_key,
-         if(isNull(repo_id), repo_full_name, '') AS repo_name,
-         min(valid_from) AS first_from,
-         countIf(isNull(valid_to)) > 0 AS open_exists,
-         maxIf(valid_to, isNotNull(valid_to)) AS latest_closed_to
-  FROM team_repo_ownership FINAL
-  WHERE org_id = ? AND team_id = ?
-  GROUP BY provider, repo_id, team_id, source, if(isNull(repo_id), repo_full_name, '')
-)
-WHERE first_from <= now64(3) AND (open_exists OR latest_closed_to > now64(3))`, orgID, teamID)
+SELECT provider, ifNull(toString(repo_id), '') AS own_id, repo_full_name, source,
+       valid_from <= now64(3) AS started, isNull(valid_to) AS is_open, ifNull(valid_to > now64(3), 0) AS not_ended
+FROM team_repo_ownership FINAL
+WHERE org_id = ? AND team_id = ?`, orgID, teamID)
 	if err != nil {
 		t.Fatalf("path 2 query: %v", err)
 	}
 	defer rows.Close()
-	seen := map[string]bool{}
+	// Resolve identity per row first (own id wins, else provider + lower-cased
+	// name), then group by the production key (provider, repo_key, team, source).
+	type fact struct {
+		open, notEnded, byName bool
+	}
+	facts := map[[3]string]*fact{}
 	for rows.Next() {
-		var provider, key, name string
-		if err := rows.Scan(&provider, &key, &name); err != nil {
+		var provider, ownID, name, source string
+		var started, isOpen, notEnded uint8
+		if err := rows.Scan(&provider, &ownID, &name, &source, &started, &isOpen, &notEnded); err != nil {
 			t.Fatal(err)
 		}
+		if started == 0 {
+			continue
+		}
+		key, resolvedByName := ownID, false
 		if key == "" {
-			resolved, ok := byName[provider+"\x00"+strings.ToLower(name)]
-			if !ok {
-				nullRepoID++
-				continue
-			}
-			key = resolved
+			key = byName[provider+"\x00"+strings.ToLower(name)] // "" when no repos row matches
+			resolvedByName = key != ""
+		}
+		k := [3]string{provider, key, source}
+		f := facts[k]
+		if f == nil {
+			f = &fact{}
+			facts[k] = f
+		}
+		f.open = f.open || isOpen != 0
+		f.notEnded = f.notEnded || notEnded != 0
+		f.byName = f.byName || resolvedByName
+	}
+	if err := rows.Err(); err != nil {
+		t.Fatal(err)
+	}
+	seen := map[string]bool{}
+	for k, f := range facts {
+		if !f.open && !f.notEnded {
+			continue
+		}
+		if k[1] == "" {
+			nullRepoID++
+			continue
+		}
+		if f.byName {
 			nameResolved++
 		}
-		id := "repository:" + key
+		id := "repository:" + k[1]
 		if !seen[id] {
 			seen[id] = true
 			ids = append(ids, id)
 		}
-	}
-	if err := rows.Err(); err != nil {
-		t.Fatal(err)
 	}
 	return ids, nullRepoID, nameResolved
 }
