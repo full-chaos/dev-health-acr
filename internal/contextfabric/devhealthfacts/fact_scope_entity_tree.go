@@ -289,8 +289,10 @@ LIMIT ` + strconv.Itoa(limitPlusOne)
 // teamAttributionSourceRankSQL mirrors ops' own precedence order
 // (ops/src/dev_health_ops/metrics/compute_work_items.py's _SOURCE_ORDER): when
 // several attributions with DIFFERENT sources reach the SAME work item, the
-// lowest rank wins. An unrecognised value ranks last (7), failing toward the
-// weaker classification. Read only by the team -> ISSUE traversal; the team ->
+// lowest rank wins. An unrecognised value ranks last (9), failing toward the
+// weaker classification. author_membership is provenance only (never
+// primary, so the team scope read does not return it); it is ranked to keep
+// the mirror whole. Read only by the team -> ISSUE traversal; the team ->
 // repository hop no longer consults attributions.
 const teamAttributionSourceRankSQL = `multiIf(` +
 	`a.source = 'native_team', 0, ` +
@@ -299,5 +301,7 @@ const teamAttributionSourceRankSQL = `multiIf(` +
 	`a.source = 'repo_ownership', 3, ` +
 	`a.source = 'assignee_membership', 4, ` +
 	`a.source = 'linked_issue', 5, ` +
-	`a.source = 'manual_fallback', 6, ` +
-	`7)`
+	`a.source = 'author_membership', 6, ` +
+	`a.source = 'manual_fallback', 7, ` +
+	`a.source = 'unassigned', 8, ` +
+	`9)`
