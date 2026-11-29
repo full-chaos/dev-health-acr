@@ -64,9 +64,10 @@ func (a *Adapter) CountKindTotal(ctx context.Context, orgID string, kind context
 
 // OwnedCountsKnown reports whether the source's owned node counts can be compared
 // with the source (CHAOS-12649): its watermark carries watermarkOwnedMarkedWalk,
-// which the first batch of a walk from zero writes. A graph walked before the
-// marker existed, or never walked, holds owned nodes without the marker, and its
-// owned counts would read as a gap that is not there.
+// which the first batch of a walk from zero writes, or a resumed batch after
+// markLegacyOwnedNodes. Until then a graph walked before the marker existed holds
+// owned nodes without it, and its owned counts would read as a gap that is not
+// there.
 func (a *Adapter) OwnedCountsKnown(ctx context.Context, orgID, source string) (bool, error) {
 	if strings.TrimSpace(orgID) == "" || strings.TrimSpace(source) == "" {
 		return false, fmt.Errorf("organization and source are required")

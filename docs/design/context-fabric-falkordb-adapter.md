@@ -324,8 +324,14 @@ Two consequences worth writing down:
 the batch does not carry. The projection count check counts marked nodes only,
 so a referenced stub never reads as a projected node. The source's
 `_AcrWatermark` carries `owned_marked_walk: true` from the first batch of a walk
-from zero on (later batches keep it). Until then every owned node of that source
-may predate the marker, so its count check reads `unknown`, never a gap.
+from zero on (later batches keep it). A resumed batch on a graph whose watermark
+lacks it first marks every Subject node that carries `aliases` and not
+`projection_owned`, in statements of at most 10,000 nodes, then marks the
+watermark. `aliases` identifies an owned node on every version of this adapter:
+only the owned writer has ever written it (a stub, a document or an episode node
+never does). Until the watermark is marked every owned node of that source may
+predate the marker, so its count check reads `unknown`, never a gap. A failed
+marker read or statement leaves the watermark unmarked and the batch applied.
 
 `property_source_synced_at_ns` is the row's `last_synced`, the
 column the projection walk pages on, written by the producer of a table that

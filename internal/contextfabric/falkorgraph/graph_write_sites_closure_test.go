@@ -18,7 +18,7 @@ import (
 // fails this test until it is classified here.
 var graphWriteFunctions = []string{
 	"applyTombstone", "clearLinkedProjectMembership", "clearNodeVectors", "createFulltextIndex", "createIndex", "createVectorIndexWithOptions", "deleteOutrankedLinks",
-	"dropVectorIndex", "projectContent", "projectEntity", "projectEpisode", "projectRelationship",
+	"dropVectorIndex", "markLegacyOwnedNodes", "projectContent", "projectEntity", "projectEpisode", "projectRelationship",
 	"retractOpenEdges", "writeNodeVector", "writeWatermark",
 }
 

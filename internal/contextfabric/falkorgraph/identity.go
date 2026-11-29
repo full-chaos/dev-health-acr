@@ -56,9 +56,10 @@ const (
 	// count check counts projected nodes, not referenced ones.
 	propProjectionOwned = "projection_owned"
 	// watermarkOwnedMarkedWalk (CHAOS-12649) is set on a source's watermark by
-	// the first batch of a walk from zero, and kept by every later batch: every
-	// owned node of that source was then written with propProjectionOwned, so its
-	// owned count can be compared with the source.
+	// the first batch of a walk from zero, or by a resumed batch once
+	// markLegacyOwnedNodes has marked the older owned nodes, and kept by every
+	// later batch: every owned node in the graph then carries propProjectionOwned,
+	// so the source's owned count can be compared with the source.
 	watermarkOwnedMarkedWalk = "owned_marked_walk"
 
 	labelSubject   = "Subject"

@@ -43,7 +43,7 @@ func (r *purgeRig) conn() *fakeConn {
 			if r.createFixes {
 				r.schemaPresent = true
 			}
-		case strings.Contains(cypher, labelWatermark):
+		case strings.Contains(cypher, labelWatermark) && !readOnly:
 			r.watermarks++
 		case strings.Contains(cypher, "vecf32($vec)"):
 			r.embeddings++
