@@ -27,8 +27,11 @@ set -euo pipefail
 #      tree, and any change reaches it; the enumeration may sit in the test
 #      source or in a non-test file of the same package (a helper the guard
 #      calls); a helper in another package is not seen, so a guard must
-#      enumerate in its own package; and every changed file reaches the
-#      packages whose test source names the file's base name as a literal.
+#      enumerate in its own package; every changed file reaches the
+#      packages whose test source names the file's base name as a literal;
+#      and a package whose test source holds a relative path literal
+#      (`../../cmd/tool`) to another listed package, which it runs, is
+#      reached by a change to that package or to anything it imports.
 #   A test that opens a file by a COMPUTED name outside rules 1-4 is not seen;
 #   main pushes run every shard, so such a miss fails there, not silently.
 #
@@ -299,14 +302,72 @@ select_shards() {
   done <<<"$matched"
   rm -f "$patterns"
 
+  # Rule 4c: a test that runs another package by a relative directory path
+  # (`go run ../../cmd/tool`) reaches that package's own build graph, which
+  # `go list -test` does not show. Each `../...` literal in test source is
+  # resolved against the test file's directory; when it names (or sits under)
+  # a listed package other than the root, a change to that package or to any
+  # package it imports reaches the package whose test holds the literal.
+  local -A exec_deps=()
+  local exec_loaded=0 exec_edges=0 edge lit norm target hit
+  local -a parts stack
+  local part
+  matched="$(grep -o -H -E '(\.\./)+[A-Za-z0-9_][A-Za-z0-9_./-]*' -- "${all_test_files[@]}")" && status=0 || status=$?
+  [ "$status" -le 1 ] || { printf 'reached-shards: grep for relative package paths failed (exit %s)\n' "$status" >&2; return 1; }
+  while IFS= read -r edge; do
+    [ -n "$edge" ] || continue
+    tf="${edge%%:*}"
+    lit="${edge#*:}"
+    ip="${file_pkg[$tf]:-}"
+    [ -n "$ip" ] || continue
+    stack=()
+    IFS=/ read -r -a parts <<<"${tf%/*}/$lit"
+    for part in "${parts[@]}"; do
+      case "$part" in
+        '' | .) ;;
+        ..) [ "${#stack[@]}" -gt 0 ] && unset 'stack[${#stack[@]}-1]' ;;
+        *) stack+=("$part") ;;
+      esac
+    done
+    norm="/$(IFS=/; printf '%s' "${stack[*]}")"
+    case "$norm" in "$repo_root"/*) norm="${norm#"$repo_root"/}" ;; *) continue ;; esac
+    target=""
+    while [ -n "$norm" ]; do
+      if [ -n "${dir_pkg[$norm]:-}" ]; then target="${dir_pkg[$norm]}"; break; fi
+      if [[ "$norm" == */* ]]; then norm="${norm%/*}"; else norm=""; fi
+    done
+    [ -n "$target" ] && [ "$target" != "$ip" ] || continue
+    [ -z "${reached[$ip]:-}" ] || continue
+    if [ "$exec_loaded" -eq 0 ]; then
+      exec_loaded=1
+      listing="$(go_list -f '{{.ImportPath}}{{range .Deps}}|{{.}}{{end}}' ./...)" || return 1
+      while IFS='|' read -r -a fields; do
+        [ "${#fields[@]}" -gt 0 ] || continue
+        deps=" ${fields[0]} "
+        for dep in "${fields[@]:1}"; do
+          case "$dep" in "$module_path" | "$module_path"/*) deps+="$dep " ;; esac
+        done
+        exec_deps[${fields[0]}]="$deps"
+      done <<<"$listing"
+    fi
+    hit=""
+    for dep in "${!changed_pkg[@]}"; do
+      case "${exec_deps[$target]:-}" in *" $dep "*) hit="$dep"; break ;; esac
+    done
+    [ -n "$hit" ] || continue
+    exec_edges=$((exec_edges + 1))
+    reached[$ip]=1
+    basis[$ip]="test source runs $target, which reaches $hit (${tf#"$repo_root"/})"
+  done <<<"$matched"
+
   if [ -n "$reached_out" ]; then
     printf '%s\n' "${!reached[@]}" | LC_ALL=C sort >"$reached_out"
   fi
   for ip in "${!reached[@]}"; do
     printf 'reached-shards: reached %s (%s)\n' "$ip" "${basis[$ip]:-}"
   done | LC_ALL=C sort >&2
-  printf 'reached-shards: %s changed file(s), %s changed package(s), %s reached package(s) (%s by tree walk, %s by a literal file name)\n' \
-    "${#changed[@]}" "${#changed_pkg[@]}" "${#reached[@]}" "$walkers" "$literal" >&2
+  printf 'reached-shards: %s changed file(s), %s changed package(s), %s reached package(s) (%s by tree walk, %s by a literal file name, %s by a run package path)\n' \
+    "${#changed[@]}" "${#changed_pkg[@]}" "${#reached[@]}" "$walkers" "$literal" "$exec_edges" >&2
 
   # holds_reached PACKAGE... -> true when any argument is reached; sets
   # held to the first reached one for the decision log.

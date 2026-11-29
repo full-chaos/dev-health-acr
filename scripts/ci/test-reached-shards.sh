@@ -154,6 +154,10 @@ else
       fi
     done
   done
+  # race-devhealthschema is a tree-walker package: it must stay scheduled on a leaf change.
+  if grep -qF '"race-devhealthschema"' <<<"$skip_jobs"; then
+    fail "pr-leaf: race-devhealthschema walks the module tree and must stay scheduled, but skip_jobs=$skip_jobs"
+  fi
   for dedicated in race-devhealthfacts race-devhealthfacts-heavy race-devhealthsource race-factoracle; do
     grep -qF "\"$dedicated\"" <<<"$skip_jobs" || fail "pr-leaf: $dedicated does not reach $leaf_pkg but is not skipped (skip_jobs=$skip_jobs)"
   done
@@ -235,6 +239,10 @@ printf 'package walker\n\nimport "testing"\n\nfunc TestFiles(t *testing.T) {\n\t
 printf 'package nothelper\n\nfunc One() int { return 1 }\n' >"$fx/nothelper/nothelper.go"
 printf 'package nothelper\n\nimport "testing"\n\nfunc TestOne(t *testing.T) {\n\tif len("../go.mod") == 0 || One() != 1 {\n\t\tt.Fatal("x")\n\t}\n}\n' >"$fx/nothelper/nothelper_test.go"
 printf 'package leaf\n\nfunc Two() int { return 2 }\n' >"$fx/leaf/leaf.go"
+mkdir -p "$fx/tool" "$fx/execer"
+printf 'package main\n\nimport "fixture/leaf"\n\nfunc main() { _ = leaf.Two() }\n' >"$fx/tool/main.go"
+printf 'package execer\n\nimport (\n\t"os/exec"\n\t"testing"\n)\n\nfunc TestRun(t *testing.T) {\n\tif err := exec.Command("go", "run", "../tool").Run(); err != nil {\n\t\tt.Fatal(err)\n\t}\n}\n' >"$fx/execer/execer_test.go"
+printf 'package execer\n' >"$fx/execer/execer.go"
 printf 'leaf/leaf.go\n' >"$tmp/fixture.changed"
 (cd "$fx" && ./scripts/ci/reached-shards.sh --event pull_request --changed "$tmp/fixture.changed") \
   >"$tmp/fixture.out" 2>"$tmp/fixture.err" || true
@@ -248,6 +256,39 @@ if grep -q '^reached-shards: reached fixture/nothelper ' "$tmp/fixture.err"; the
   fail "fixture: nothelper names a root but nothing in its package walks the tree; a change elsewhere must not reach it"
 else
   ok "fixture: a package that names a root but walks nothing is not reached by a change elsewhere"
+fi
+
+# A test that runs another package by a relative directory path (`go run ../tool`) reaches that package's build graph,
+# which `go list -test` does not show. execer runs tool, tool imports leaf: a change to tool or leaf reaches execer,
+# a change to nothelper does not.
+if grep -q '^reached-shards: reached fixture/execer ' "$tmp/fixture.err"; then
+  ok "fixture: a change to a dependency of an exec'd package reaches the package whose test runs it"
+else
+  fail "fixture: execer runs ../tool, which imports leaf; a change to leaf/leaf.go must reach execer"
+fi
+printf 'tool/main.go\n' >"$tmp/fixture-tool.changed"
+(cd "$fx" && ./scripts/ci/reached-shards.sh --event pull_request --changed "$tmp/fixture-tool.changed") \
+  >"$tmp/fixture-tool.out" 2>"$tmp/fixture-tool.err" || true
+if grep -q '^reached-shards: reached fixture/execer ' "$tmp/fixture-tool.err"; then
+  ok "fixture: a change to the exec'd package itself reaches the package whose test runs it"
+else
+  fail "fixture: execer runs ../tool; a change to tool/main.go must reach execer"
+fi
+printf 'nothelper/nothelper.go\n' >"$tmp/fixture-other.changed"
+(cd "$fx" && ./scripts/ci/reached-shards.sh --event pull_request --changed "$tmp/fixture-other.changed") \
+  >"$tmp/fixture-other.out" 2>"$tmp/fixture-other.err" || true
+if grep -q '^reached-shards: reached fixture/execer ' "$tmp/fixture-other.err"; then
+  fail "fixture: nothelper is no dependency of the exec'd tool; a change to it must not reach execer"
+else
+  ok "fixture: a change outside the exec'd package's graph does not reach the package whose test runs it"
+fi
+
+# The real graph: nativeadapters' tests `go run` the recording stub.
+run_reached pr-exec-stub pull_request cmd/native-client-recording-stub/main.go
+if [ "$(out_value pr-exec-stub reach_mode)" = reached ] && grep -qxF "$module/internal/nativeadapters" "$tmp/pr-exec-stub.reached"; then
+  ok "pr-exec-stub: a change to the recording stub reaches internal/nativeadapters, whose test runs it"
+else
+  fail "pr-exec-stub: cmd/native-client-recording-stub must reach internal/nativeadapters (mode=$(out_value pr-exec-stub reach_mode))"
 fi
 
 # ---- 6. verify's lane check, run from ci.yml --------------------------------
@@ -282,7 +323,13 @@ lane() {
   for kv in "$@"; do
     needs="$(jq --arg j "${kv%%=*}" --arg r "${kv#*=}" '.[$j].result = $r' <<<"$needs")"
   done
-  (cd "$repo_root" && NEEDS="$needs" EVENT="$event" bash "$lane_script") >"$tmp/lane-$name.log" 2>&1 || rc=$?
+  # The race legs that left an artifact: by default exactly the matrix legs the plan did not skip; LANE_RACE_RAN plants another set.
+  local shard_dir="$tmp/race-shards-$name" want_legs leg
+  mkdir -p "$shard_dir"
+  want_legs="$(jq -nr --arg l "$(matrix_legs race | paste -sd, -)" --argjson o "$outputs" \
+    '($l | split(",") | map(tonumber)) - [($o.race_skip // "[]" | fromjson)[].shard] | map(tostring) | join(",")')"
+  for leg in $(tr ',' ' ' <<<"${LANE_RACE_RAN-$want_legs}"); do mkdir -p "$shard_dir/race-json-race-shard-$leg"; done
+  (cd "$repo_root" && NEEDS="$needs" EVENT="$event" RACE_SHARD_DIR="$shard_dir" bash "$lane_script") >"$tmp/lane-$name.log" 2>&1 || rc=$?
   if { [ "$want" -eq 0 ] && [ "$rc" -eq 0 ]; } || { [ "$want" -ne 0 ] && [ "$rc" -ne 0 ]; }; then
     ok "lane check $name (rc=$rc)"
   else
@@ -328,6 +375,13 @@ lane pr-full-with-leg-list 1 pull_request "$full_with_leg"
 lane pr-missing-reach-mode 1 pull_request "$no_reach"
 lane pr-missing-reach-mode-only 1 pull_request "$no_reach_lists"
 lane pr-unknown-reach-mode 1 pull_request "$bad_reach"
+race_part='{"heavy":"true","reach_mode":"reached","skip_jobs":"[]","unit_skip":"[]","race_skip":"[{\"shard\":1}]"}'
+lane pr-race-partial-skip-declared 0 pull_request "$race_part"
+LANE_RACE_RAN=1,2,3,4 lane pr-race-declared-leg-ran 1 pull_request "$race_part"
+LANE_RACE_RAN=2,3,4 lane pr-race-leg-missing-undeclared 1 pull_request "$full"
+LANE_RACE_RAN=2,3 lane pr-race-leg-missing-beyond-declared 1 pull_request "$race_part"
+LANE_RACE_RAN='' lane pr-race-no-leg-ran 1 pull_request "$full"
+LANE_RACE_RAN=2,3,4 lane pr-race-leg-missing-race-skipped-job 0 pull_request "$whole_race_all" race=skipped
 draft_skips=()
 for job in "${heavy_lanes[@]}"; do draft_skips+=("$job=skipped"); done
 lane pr-draft-heavy-skipped 0 pull_request "$draft_full" "${draft_skips[@]}"
