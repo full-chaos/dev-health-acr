@@ -35,7 +35,16 @@ const (
 	// characters. They hold the ids as a set, the only prune a read by id has:
 	// 80 MB, 30% of the API statement cap.
 	candidateAllInsideAmbiguousBound = uint64(96 << 20)
+	// candidateMovedBound is the bound of the served candidate statement after
+	// candidateAllInsideMoved issues are also stored under a second repository
+	// (96,000 distinct ids, 97,000 entries before the compaction): the all-inside
+	// bound until a hosted CI measure over three runs sets its own.
+	candidateMovedBound = candidateAllInsideBound
 )
+
+func candidateMovedWithinBound(peak uint64) bool {
+	return peak <= candidateMovedBound
+}
 
 func candidateAllInsideWithinBound(peak uint64) bool {
 	return peak <= candidateAllInsideBound
@@ -52,6 +61,9 @@ func TestTeamLinkCandidateStatementStaysUnderItsBoundWhereEveryLinkIsInsideTheOw
 	}
 	if candidateAllInsideWithinBound(candidateAllInsideBound + 1) {
 		t.Fatalf("control: a peak 1 byte over the %d-byte bound passed the candidate row", candidateAllInsideBound)
+	}
+	if candidateMovedWithinBound(candidateMovedBound + 1) {
+		t.Fatalf("control: a peak 1 byte over the %d-byte bound passed the moved-issues row", candidateMovedBound)
 	}
 	ctx := context.Background()
 	rawQuery, direct := newDedicatedClickHouseIntegrationClientWithOptions(t, ctx, func(options *runtimeclickhouse.Options) {
@@ -177,6 +189,23 @@ SELECT concat('owned-', repeat('x', 96), '-', toString(number)), ?, ?, 'issue', 
 	served := read(devhealthfacts.TeamLinkCandidatesStatementForTest())
 	if got := slices.Sorted(slices.Values(slices.Clone(served))); !slices.Equal(got, oracle) {
 		t.Fatalf("moved issues: the candidate statement returned %d entries, not the per-version oracle's %d distinct ids, each once", len(got), len(oracle))
+	}
+	var movedLowest uint64
+	for i := range 4 {
+		movedMark := serverNowMicros(t, ctx, direct)
+		read(devhealthfacts.TeamLinkCandidatesStatementForTest())
+		movedPeak := candidateStatementPeakSince(t, ctx, direct, movedMark)
+		if i == 0 {
+			continue
+		}
+		if movedLowest == 0 || movedPeak < movedLowest {
+			movedLowest = movedPeak
+		}
+	}
+	t.Logf("MOVED team link candidate statement over %d served entries: peak %d bytes (%.1f%% of the API statement cap; bound %d)",
+		len(served), movedLowest, 100*float64(movedLowest)/float64(contextpacket.APIStatementMaxMemoryUsage), candidateMovedBound)
+	if !candidateMovedWithinBound(movedLowest) {
+		t.Errorf("moved issues: team link candidate statement peaked at %d bytes with %d issues stored under two repositories, want at most %d", movedLowest, candidateAllInsideMoved, candidateMovedBound)
 	}
 	table, err := devhealthfacts.TeamLinkCandidatesTableForTest(served)
 	if err != nil {
