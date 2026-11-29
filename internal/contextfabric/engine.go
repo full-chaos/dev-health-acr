@@ -1727,6 +1727,7 @@ func (e *Engine) Investigate(ctx context.Context, principal storage.Principal, r
 		disclosure         *CohortNarrowingDisclosureEvent
 		disclosureMeasured *disclosureMeasurement
 		modelFailure       *SynthesisFailure
+		memberCut          *MemberCutEvent
 	}
 	defer func() {
 		if cover.answered && cover.modelFailure != nil {
@@ -1734,6 +1735,7 @@ func (e *Engine) Investigate(ctx context.Context, principal storage.Principal, r
 		}
 		e.publishObservationCover(ctx, principal, cover.events, cover.answered)
 		e.publishCohortNarrowingDisclosure(ctx, principal, cover.disclosure, cover.answered, cover.disclosureMeasured)
+		e.publishMemberCut(ctx, principal, cover.memberCut, cover.answered)
 	}()
 	if err := request.Validate(); err != nil {
 		continuation = continuation.withReason(ContinuationReasonRequestInvalid)
@@ -4522,6 +4524,7 @@ func (e *Engine) Investigate(ctx context.Context, principal storage.Principal, r
 	cover.events = pendingTelemetry.ObservationCover
 	cover.disclosure = pendingTelemetry.CohortNarrowingDisclosure
 	cover.modelFailure = pendingTelemetry.ReportedFailure
+	cover.memberCut = pendingTelemetry.MemberCut
 	if err != nil {
 		cover.disclosureMeasured = refusalMeasurementOf(err)
 		return InvestigationResult{}, err

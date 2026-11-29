@@ -3020,6 +3020,7 @@ func (t SlogEngineTelemetry) RecordMemberCut(ctx context.Context, principal stor
 		"item_budget", SanitizeLogInt(int64(event.MaxItems)),
 		"items_before", event.ItemsBefore,
 		"listed", event.Listed,
+		// uncited counts cuttable members only: the top-ranked member is excluded.
 		"uncited", event.Uncited,
 		"kept", event.Kept,
 		"need", event.Need,
