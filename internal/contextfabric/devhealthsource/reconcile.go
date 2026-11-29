@@ -187,13 +187,19 @@ func (p sourcePlan) reconcilePage(ctx context.Context, orgID, cursor string, pas
 		p.logReconcile(ctx, orgID, pass, rs.teams, rs.skipped, true)
 		return contextfabric.ProjectionBatch{}, false, true, nil
 	}
+	// A page past the batch item bounds is cut (page_item_bound.go); the pass
+	// resumes after the last row the page keeps.
+	judged := rows
+	rows, items := judgePage(rows, nil, p.observeNormalization, p.quarantineObserver(orgID))
+	if len(rows) < len(judged) {
+		p.logItemBoundCut(ctx, orgID, "reconcile:"+pass.name, judged, rows)
+	}
 	last := rows[len(rows)-1].sortKey
-	normalizeCandidates(rows, p.observeNormalization)
 	skipped := 0
 	if pass.skipApplied {
 		rows, skipped = p.window.unapplied(p.windowScope, rows)
+		items, _ = p.window.unapplied(p.windowScope, items)
 	}
-	items := partitionProjectableCandidates(rows, p.quarantineObserver(orgID))
 	if !carriesPayload(items) {
 		// Nothing to apply on this page: the pass moves on in memory.
 		rs.after = last
