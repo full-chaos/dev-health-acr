@@ -136,22 +136,23 @@ func o3Seed(t *testing.T, ctx context.Context, direct clickhousedriver.Conn, org
 			`INSERT INTO team_repo_ownership (org_id, provider, team_id, repo_id, repo_full_name, match_type, source, is_primary, specificity, priority, valid_from, valid_to, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)`,
 			orgID, "github", team, repoID, repoName, matchType, source, uint8(1), uint16(1), int32(1), from, to, now)
 	}
-	own("T1", 1, "acme/r1", "exact", "native", longAgo, nil)                   // open
-	own("T1", 2, "acme/r2", "exact", "native", longAgo, nil)                   // open, two sources:
-	own("T1", 2, "acme/r2", "exact", "manual", longAgo, nil)                   //   two edges, one id
-	own("T1", 3, "acme/r3", "exact", "native", longAgo, past)                  // ended
-	own("T1", 4, "acme/r4", "exact", "native", longAgo, nil)                   // older open ...
-	own("T1", 4, "acme/r4", "exact", "native", pastLater, now.Add(-time.Hour)) // ... a later duplicate closed: still open
-	own("T1", 5, "acme/r5", "exact", "native", longAgo, past)                  // older ended ...
-	own("T1", 5, "acme/r5", "exact", "native", pastLater, nil)                 // ... reopened by a new open row
-	own("T1", 6, "acme/*", "pattern", "inferred", longAgo, nil)                // pattern match, open
-	own("T1", 7, "acme/r7", "exact", "native", longAgo, nil)                   // open
-	own("T1", 8, "acme/r8", "exact", "provider_access", longAgo, nil)          // open
-	own("T1", 9, "acme/r9", "exact", "native", longAgo, nil)                   // open, no repos row (orphan slug)
-	own("T1", 0, "acme/ghost", "exact", "native", longAgo, nil)                // NULL repo_id, no repos row: named class (unresolvable)
-	own("T1", 0, "Acme/R11", "exact", "native", longAgo, nil)                  // NULL repo_id, resolves by name to R11 (case-insensitive)
-	own("T2", 1, "acme/r1", "exact", "native", longAgo, nil)                   // another team
-	own("T2", 10, "acme/r10", "exact", "native", longAgo, nil)                 // another team
+	own("T1", 1, "acme/r1", "exact", "native", longAgo, nil)                         // open
+	own("T1", 2, "acme/r2", "exact", "native", longAgo, nil)                         // open, two sources:
+	own("T1", 2, "acme/r2", "exact", "manual", longAgo, nil)                         //   two edges, one id
+	own("T1", 3, "acme/r3", "exact", "native", longAgo, past)                        // ended
+	own("T1", 4, "acme/r4", "exact", "native", longAgo, nil)                         // older open ...
+	own("T1", 4, "acme/r4", "exact", "native", pastLater, now.Add(-time.Hour))       // ... a later duplicate closed: still open
+	own("T1", 5, "acme/r5", "exact", "native", longAgo, past)                        // older ended ...
+	own("T1", 5, "acme/r5", "exact", "native", pastLater, nil)                       // ... reopened by a new open row
+	own("T1", 6, "acme/*", "pattern", "inferred", longAgo, nil)                      // pattern match, open
+	own("T1", 7, "acme/r7", "exact", "native", longAgo, nil)                         // open
+	own("T1", 8, "acme/r8", "exact", "provider_access", longAgo, nil)                // open
+	own("T1", 9, "acme/r9", "exact", "native", longAgo, nil)                         // open, no repos row (orphan slug)
+	own("T1", 0, "acme/ghost", "exact", "native", longAgo, nil)                      // NULL repo_id, no repos row: named class (unresolvable)
+	own("T1", 0, "Acme/R11", "exact", "native", longAgo, nil)                        // NULL repo_id, resolves by name to R11 (case-insensitive)
+	own("T1", 0, "acme/r11", "exact", "native", pastLater, now.Add(30*24*time.Hour)) // NULL repo_id, same repository as Acme/R11 by name: a newer assertion that ends later, in its own name group
+	own("T2", 1, "acme/r1", "exact", "native", longAgo, nil)                         // another team
+	own("T2", 10, "acme/r10", "exact", "native", longAgo, nil)                       // another team
 }
 
 // o3Population is path 2.
