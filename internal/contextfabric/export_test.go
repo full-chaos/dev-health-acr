@@ -5,6 +5,7 @@ import (
 	"testing"
 	"time"
 
+	contractsv1 "github.com/full-chaos/dev-health-acr/internal/contracts/v1"
 	"github.com/full-chaos/dev-health-acr/internal/storage"
 )
 
@@ -205,4 +206,10 @@ func InterpretationTermsEventForTest(question string, terms []string, statedKind
 		frame = handleStateFrame(statedKind, []InvestigationGoal{GoalAssessState}, TemporalIntentCurrent)
 	}
 	return interpretationTermsEvent(question, InterpretedQuestion{SubjectTerms: terms}, frame, probe)
+}
+
+// DrawnSunburstSelectionEventForTest drives the selector to a drawn sunburst and returns its decision event.
+func DrawnSunburstSelectionEventForTest() RenderShapeSelectionEvent {
+	_, event := selectRenderShapes(sunburstResultFor(contractsv1.ContextFabricSubjectRepository, sunburstShares()), themeShareFrame(), sunburstOptions())
+	return event
 }
