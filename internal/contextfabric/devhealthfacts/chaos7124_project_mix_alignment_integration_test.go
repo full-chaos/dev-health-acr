@@ -90,6 +90,27 @@ func (f *chaos7073Fixture) assertProjectMix(projectID, wantSource string, want m
 	}
 }
 
+// projectWithoutRepoLink returns the served work_units_without_repo_link of
+// the project's single investment fact.
+func (f *chaos7073Fixture) projectWithoutRepoLink(projectID string) int64 {
+	f.t.Helper()
+	result, err := f.provider.ReadFacts(f.ctx, storage.Principal{OrgID: f.orgID}, contextfabric.FactQuery{
+		Time: investmentAllHistory(),
+		Kind: contextfabric.FactInvestment, Subjects: []contextfabric.SubjectRef{projectSubject("linear", projectID)},
+	})
+	if err != nil {
+		f.t.Fatalf("ReadFacts(project %s): %v", projectID, err)
+	}
+	if len(result.Facts) != 1 {
+		f.t.Fatalf("project %s: facts = %#v, want exactly 1", projectID, result.Facts)
+	}
+	value, ok := result.Facts[0].Fields["work_units_without_repo_link"]
+	if !ok || value.Integer == nil {
+		f.t.Fatalf("project %s: work_units_without_repo_link = %#v, want an integer", projectID, value)
+	}
+	return *value.Integer
+}
+
 // --- owning-team roll-up (readProjectThemeMix) ---
 
 func TestCHAOS7124RollupExcludesSupersededWorkUnit(t *testing.T) {
@@ -118,9 +139,16 @@ func TestCHAOS7124RollupNullLatestRepoIDDoesNotReviveOlderRepository(t *testing.
 	f.projectOwnedThroughRepo("proj-1", "team-1", "repo-a")
 	f.unit("wu-anchor", "repo-a", 10, "feature_delivery", f.at)
 	f.unit("wu-moved", "repo-a", 7, "risk", f.at.Add(-time.Hour))
-	f.unit("wu-moved", "", 7, "risk", f.at)
+	f.exec("moved unit latest row", `INSERT INTO work_unit_investments (work_unit_id, from_ts, to_ts, repo_id, effort_value, theme_distribution_json, subcategory_distribution_json, structural_evidence_json, computed_at, org_id) VALUES (?,?,?,?,?,?,?,?,?,?)`,
+		"wu-moved", f.at, f.at, nil, 7.0, map[string]float64{"risk": 1.0}, map[string]float64{}, fmt.Sprintf(`{"issues":[],"prs":[%q]}`, repoUUID("repo-a")+"#pr7"), f.at, f.orgID)
+	f.exec("moved unit attribution", `INSERT INTO work_item_team_attributions (org_id, repo_id, work_item_id, team_id, team_name, source, is_primary, confidence, computed_at) VALUES (?,?,?,?,?,?,?,?,?)`,
+		f.orgID, repoUUID("repo-a"), "ghpr:acme/repo-a#7", "team-1", "team-1", "linked_issue", uint8(1), "high", f.at)
 
 	f.assertProjectMix("proj-1", "owning_team_rollup", map[string]float64{"feature_delivery": 1}, 1, "wu-moved's latest row has no repository")
+	const wantWithoutRepoLink = 1
+	if got := f.projectWithoutRepoLink("proj-1"); got != wantWithoutRepoLink {
+		t.Fatalf("proj-1: work_units_without_repo_link = %d, want %d (wu-moved's latest row has no repository, so it is disclosed as excluded, not counted)", got, wantWithoutRepoLink)
+	}
 }
 
 // --- project-native mix (readProjectNativeThemeMixRows) ---
