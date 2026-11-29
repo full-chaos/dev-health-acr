@@ -186,9 +186,9 @@ GROUP BY normalized_query_hash ORDER BY max(memory_usage) DESC`, mark)
 	return out
 }
 
-// blockerProdShapeBlockSizeOffenders reads the max_block_size each blocker
+// blockerProdShapeBlockSizeOffenders reads the max_block_size every
 // execution of each blocker statement ran with, per normalized hash (min and
-// max over every execution), from system.query_log (its Settings map, not the
+// max over the executions), from system.query_log (its Settings map, not the
 // statement text or the Go source), and returns the statements that did not run
 // with want rows per block (the blocker statements aggregate with uniqExactIf;
 // the authorization read that precedes them is a different statement). A wrapper or session default that drops the
