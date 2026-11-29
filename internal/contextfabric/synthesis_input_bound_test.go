@@ -676,7 +676,8 @@ func TestTheValidationStageDegradeKeepsTheBoundedInputDetails(t *testing.T) {
 		t.Fatalf("fixture coverage = %+v, want the one bounded-input detail", result.Coverage.Details)
 	}
 
-	out, ok := engine.degradeWorkItemModelBreach(context.Background(), storage.Principal{OrgID: "org-1"}, result, basis)
+	out, failure := engine.degradeWorkItemModelBreach(context.Background(), storage.Principal{OrgID: "org-1"}, result, basis)
+	ok := failure != nil
 
 	if !ok {
 		t.Fatal("not degraded")

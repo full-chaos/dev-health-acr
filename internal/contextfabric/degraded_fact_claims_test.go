@@ -157,7 +157,7 @@ func TestADegradedAnswerServesFactsAndNamesTheMechanism(t *testing.T) {
 	}
 	input := SynthesisInput{Facts: CanonicalFactBundle{Facts: facts}}
 	synthesizer := RuntimeAnswerSynthesizer{}
-	failure := &SynthesisFailure{Class: SynthesisFailureModelOutputInvalid, DeferEvent: true, cause: fmt.Errorf("model output")}
+	failure := &SynthesisFailure{Class: SynthesisFailureModelOutputInvalid, cause: fmt.Errorf("model output")}
 
 	result, err := synthesizer.ComposeDegraded(context.Background(), storage.Principal{OrgID: "org_1"}, input, failure)
 	if err != nil {
@@ -182,7 +182,7 @@ func TestADegradedAnswerServesFactsAndNamesTheMechanism(t *testing.T) {
 
 func TestADegradedAnswerWithNoScalarFactsKeepsTheFailureStatement(t *testing.T) {
 	facts := []CanonicalFact{degradedClaimFact(1, 1, map[string]FactValue{"rows": {Rows: []FactValueRow{{Fields: map[string]FactValue{"x": StringFactValue("y")}}}}})}
-	failure := &SynthesisFailure{Class: SynthesisFailureModelOutputInvalid, DeferEvent: true, cause: fmt.Errorf("model output")}
+	failure := &SynthesisFailure{Class: SynthesisFailureModelOutputInvalid, cause: fmt.Errorf("model output")}
 
 	result, err := RuntimeAnswerSynthesizer{}.ComposeDegraded(context.Background(), storage.Principal{OrgID: "org_1"}, SynthesisInput{Facts: CanonicalFactBundle{Facts: facts}}, failure)
 	if err != nil {

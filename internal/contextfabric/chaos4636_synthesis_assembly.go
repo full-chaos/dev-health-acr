@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"log/slog"
 	"slices"
 	"strings"
 	"time"
@@ -375,6 +376,9 @@ func (e *Engine) synthesizeAndAssemble(ctx context.Context, principal storage.Pr
 	var err error
 	if params.Recompose != nil {
 		result, err = e.recompose(ctx, principal, synthesisInput, *params.Recompose)
+		if err == nil && !errors.Is(params.Recompose.cause, errFactsOnlyNoSynthesisRoom) {
+			pending.ReportedFailure = params.Recompose
+		}
 	} else if clientSynthesisRequested(request) {
 		result, pending.ClientSynthesisInput, pending.ClientSynthesisMeasure, err = e.runClientSynthesis(ctx, principal, synthesisInput)
 		pending.SuppliedSynthesisServed = err == nil && request.SuppliedSynthesis != nil
@@ -386,13 +390,18 @@ func (e *Engine) synthesizeAndAssemble(ctx context.Context, principal storage.Pr
 				result, err = degraded.ComposeDegraded(ctx, principal, synthesisInput, modelFailure)
 				if err == nil {
 					pending.DegradedFailure = modelFailure
+					pending.ReportedFailure = modelFailure
 				}
 			}
 		}
 		if err == nil && params.WorkItemCensus != nil && ctx.Err() == nil {
 			if rule, breach := workItemModelBreach(result, synthesisInput, resolution, principal); breach {
 				if degraded, ok := e.synthesizer.(DegradedSynthesizer); ok {
-					result, err = degraded.ComposeDegraded(ctx, principal, synthesisInput, workItemModelBreachFailure(rule, "synthesis", synthesisInputBoundOf(result)))
+					breach := workItemModelBreachFailure(rule, "synthesis", synthesisInputBoundOf(result))
+					result, err = degraded.ComposeDegraded(ctx, principal, synthesisInput, breach)
+					if err == nil {
+						pending.ReportedFailure = breach
+					}
 				}
 			}
 		}
@@ -968,7 +977,6 @@ func (e *Engine) recompose(ctx context.Context, principal storage.Principal, inp
 	if err := ctx.Err(); err != nil {
 		return InvestigationResult{}, err
 	}
-	failure.DeferEvent = true
 	failure.Bound = nil
 	return degraded.ComposeDegraded(ctx, principal, input, &failure)
 }
@@ -1054,6 +1062,10 @@ type assemblyTelemetry struct {
 	// answer for, nil when the model wrote the answer. A narrowed pass is
 	// composed the same way (synthesisAssemblyParams.Recompose).
 	DegradedFailure *SynthesisFailure
+	// ReportedFailure is the model failure whose model-failure event the
+	// engine records once, at Investigate's exit, when the answer it degraded
+	// is served. A facts-only answer carries none: no model call failed.
+	ReportedFailure *SynthesisFailure
 	// GroupingRefusal is the grouping refusal this request took, carried to
 	// finalization so the group-axis requirement is stated not_applicable
 	// with its cause instead of left to read as an unattempted read.
@@ -1159,6 +1171,16 @@ func (e *Engine) emit(ctx context.Context, principal storage.Principal, pending 
 	// still withhold the answer, and a cover line marked served for an answer
 	// the caller never received is the defect this ordering removes. They are
 	// published once, at Investigate's exit -- see publishObservationCover.
+}
+
+// recordSynthesisModelFailure records the model-failure event of the degraded
+// answer the caller was served.
+func (e *Engine) recordSynthesisModelFailure(ctx context.Context, principal storage.Principal, event SynthesisModelFailureEvent) {
+	if e.telemetry != nil {
+		e.telemetry.RecordSynthesisModelFailure(ctx, principal, event)
+		return
+	}
+	NewSlogEngineTelemetry(slog.Default()).RecordSynthesisModelFailure(ctx, principal, event)
 }
 
 // publishCohortNarrowingDisclosure publishes the served pass's cohort-narrowing

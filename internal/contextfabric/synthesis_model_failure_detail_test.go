@@ -212,7 +212,8 @@ func TestTheValidationStageDegradeCarriesTheFailureDetailAndTheNoFactsLimitation
 	result.Limitations = []string{"server caveat"}
 	result.Coverage.Details = nil
 
-	out, ok := engine.degradeWorkItemModelBreach(context.Background(), storage.Principal{OrgID: "org-1"}, result, basis)
+	out, failure := engine.degradeWorkItemModelBreach(context.Background(), storage.Principal{OrgID: "org-1"}, result, basis)
+	ok := failure != nil
 
 	if !ok {
 		t.Fatal("not degraded")
@@ -243,7 +244,8 @@ func TestTheValidationStageDegradeKeepsTheCoverageAtTheBound(t *testing.T) {
 	}
 	result.Coverage.Details = details
 
-	out, ok := engine.degradeWorkItemModelBreach(context.Background(), storage.Principal{OrgID: "org-1"}, result, basis)
+	out, failure := engine.degradeWorkItemModelBreach(context.Background(), storage.Principal{OrgID: "org-1"}, result, basis)
+	ok := failure != nil
 
 	if !ok {
 		t.Fatal("not degraded")
@@ -361,7 +363,7 @@ func TestTheValidationStageDegradeReportsTheEntriesItsCapOmits(t *testing.T) {
 	}
 	result.Coverage.Details = details
 
-	if _, ok := engine.degradeWorkItemModelBreach(context.Background(), storage.Principal{OrgID: "org-1"}, result, basis); !ok {
+	if _, failure := engine.degradeWorkItemModelBreach(context.Background(), storage.Principal{OrgID: "org-1"}, result, basis); failure == nil {
 		t.Fatal("not degraded")
 	}
 

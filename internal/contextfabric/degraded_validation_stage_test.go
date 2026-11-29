@@ -28,7 +28,8 @@ func TestTheValidationStageDegradeCarriesTheMintedClaimsAndDisclosure(t *testing
 	telemetry := &recordingTelemetry{}
 	engine := &Engine{synthesizer: RuntimeAnswerSynthesizer{}, telemetry: telemetry}
 
-	out, degraded := engine.degradeWorkItemModelBreach(context.Background(), storage.Principal{OrgID: "org-1"}, result, basis)
+	out, failure := engine.degradeWorkItemModelBreach(context.Background(), storage.Principal{OrgID: "org-1"}, result, basis)
+	degraded := failure != nil
 
 	if !degraded {
 		t.Fatal("not degraded")
@@ -66,7 +67,8 @@ func TestTheValidationStageDegradeWithNoRetainedValueKeepsTheFailureStatement(t 
 	}}}
 	engine := &Engine{synthesizer: RuntimeAnswerSynthesizer{}, telemetry: &recordingTelemetry{}}
 
-	out, degraded := engine.degradeWorkItemModelBreach(context.Background(), storage.Principal{OrgID: "org-1"}, result, basis)
+	out, failure := engine.degradeWorkItemModelBreach(context.Background(), storage.Principal{OrgID: "org-1"}, result, basis)
+	degraded := failure != nil
 
 	if !degraded || out.CurrentState != synthesisFailureCurrentState || slices.Contains(out.Limitations, contractsv1.ContextFabricSynthesisFailedFactsOnlyLimitation) {
 		t.Fatalf("degraded=%v current_state=%q limitations=%v, want the failure statement and no facts-only disclosure", degraded, out.CurrentState, out.Limitations)
@@ -100,7 +102,7 @@ func TestADegradedAnswerStopsAtTheItemCeilingAndDisclosesIt(t *testing.T) {
 		facts = append(facts, degradedScalarFact(index, 1))
 	}
 	input := SynthesisInput{Allocation: ItemAllocation{MaxItems: 50}, Facts: CanonicalFactBundle{Facts: facts}}
-	failure := &SynthesisFailure{Class: SynthesisFailureModelOutputInvalid, DeferEvent: true, cause: context.Canceled}
+	failure := &SynthesisFailure{Class: SynthesisFailureModelOutputInvalid, cause: context.Canceled}
 
 	result, err := RuntimeAnswerSynthesizer{}.ComposeDegraded(context.Background(), storage.Principal{OrgID: "org_1"}, input, failure)
 	if err != nil {

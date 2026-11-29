@@ -262,7 +262,7 @@ func TestAFactsOnlyAnswerWithNoScalarFactNeverSaysAModelCallFailed(t *testing.T)
 	t.Parallel()
 	facts := []CanonicalFact{degradedClaimFact(1, 1, map[string]FactValue{"rows": {Rows: []FactValueRow{{Fields: map[string]FactValue{"x": StringFactValue("y")}}}}})}
 	for _, class := range []SynthesisFailureClass{contractsv1.ContextFabricSynthesisFailureDeadline, contractsv1.ContextFabricSynthesisFailureNotNarrowable, contractsv1.ContextFabricSynthesisFailureRowsOverBudget, contractsv1.ContextFabricSynthesisFailureRetryOverBudget} {
-		failure := &SynthesisFailure{Class: class, DeferEvent: true, cause: errFactsOnlyNoSynthesisRoom}
+		failure := &SynthesisFailure{Class: class, cause: errFactsOnlyNoSynthesisRoom}
 
 		result, err := RuntimeAnswerSynthesizer{}.ComposeDegraded(context.Background(), storage.Principal{OrgID: "org_1"}, SynthesisInput{Facts: CanonicalFactBundle{Facts: facts}}, failure)
 
