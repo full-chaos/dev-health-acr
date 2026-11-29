@@ -43,6 +43,7 @@ func TestScopedHistoricalStatementsReadTheCandidatesOnceOnRealClickHouse(t *test
 		t.Fatalf("seed: %v", err)
 	}
 	h.seedRequestedWorkItems(t, since, 0, 5000)
+	seedReadOnceHistoricalCounts(t, h, since)
 
 	measure := func(t *testing.T, state string, larger bool) {
 		t.Helper()
@@ -98,4 +99,42 @@ func TestScopedHistoricalStatementsReadTheCandidatesOnceOnRealClickHouse(t *test
 	measure(t, "larger size, unmerged parts", true)
 	mergeScopeTables(t, ctx, direct)
 	measure(t, "larger size, merged parts", true)
+}
+
+// seedReadOnceHistoricalCounts gives each scoped historical statement nonzero
+// counts: issue-H joined P and left it before the window and links a pull
+// request in a repository only its history reaches (a dropped repository),
+// issue-D's only touch of P is a REMOVE (malformed), and issue-A joined P twice
+// with no REMOVE between (a duplicate ADD).
+func seedReadOnceHistoricalCounts(t *testing.T, h *readOnceHarness, since time.Time) {
+	t.Helper()
+	f := h.fixture
+	historyRepo := repoUUID(f.orgID + "-history-only")
+	left := since.Add(time.Hour)
+	// devhealthschema:not-a-production-replica: test seed over tables the shared DDL creates; it declares no column, type or engine.
+	for _, seed := range []struct {
+		sql  string
+		args []any
+	}{
+		{`INSERT INTO repos (id, org_id, repo, provider, last_synced) VALUES (?,?,?,?,?)`, []any{historyRepo, f.orgID, "acme/history-only", "github", since}},
+		{`INSERT INTO work_items (work_item_id, repo_id, org_id, provider, title, status, url, parent_id, project_id, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`, []any{"issue-H", f.shared, f.orgID, "linear", "issue H", "open", "", "", "", left}},
+		{`INSERT INTO git_pull_requests (repo_id, org_id, number, title, state, last_synced, created_at, merged_at, closed_at, head_branch, body) VALUES (?,?,?,?,?,?,?,NULL,NULL,?,?)`, []any{historyRepo, f.orgID, uint32(1), "pr", "open", since, since, "feature", ""}},
+		{`INSERT INTO work_graph_issue_pr (repo_id, work_item_id, pr_number, confidence, provenance, evidence, last_synced, org_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`, []any{historyRepo, "issue-H", uint32(1), float32(1), "native", "", since, f.orgID}},
+		{`INSERT INTO project_membership_transitions (org_id, source_id, repo_id, subject_kind, subject_id, provider, from_project_id, to_project_id, from_project_key, to_project_key, actor, occurred_at, last_synced, event_id) VALUES
+  (?, NULL, ?, 'work_item', 'issue-H', 'linear', '', 'P', '', '', '', ?, ?, 'linear:issue-H-add'),
+  (?, NULL, ?, 'work_item', 'issue-H', 'linear', 'P', '', '', '', '', ?, ?, 'linear:issue-H-remove'),
+  (?, NULL, ?, 'work_item', 'issue-D', 'linear', 'P', '', '', '', '', ?, ?, 'linear:issue-D-remove'),
+  (?, NULL, ?, 'work_item', 'issue-A', 'linear', '', 'P', '', '', '', ?, ?, 'linear:issue-A-add'),
+  (?, NULL, ?, 'work_item', 'issue-A', 'linear', '', 'P', '', '', '', ?, ?, 'linear:issue-A-add-again')`, []any{
+			f.orgID, f.shared, since, since,
+			f.orgID, f.shared, left, left,
+			f.orgID, f.shared, since, since,
+			f.orgID, f.shared, since, since,
+			f.orgID, f.shared, left, left,
+		}},
+	} {
+		if err := h.direct.Exec(h.ctx, seed.sql, seed.args...); err != nil {
+			t.Fatalf("seed: %v\n%s", err, seed.sql)
+		}
+	}
 }

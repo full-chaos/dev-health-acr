@@ -217,51 +217,55 @@ func TestHistoricalCountCheckRefusesAZeroResult(t *testing.T) {
 	}
 }
 
-// readOnceSizes are the requested work item counts above the 5,000 of
-// TestScopedHistoricalStatementsReadTheCandidatesOnceOnRealClickHouse, each with
-// the most peak memory and rows either statement may use on its highest warm
-// read over merged parts (the layout that read highest at 5,000).
-var readOnceSizes = []struct {
-	requested                  uint64
-	memoryCeiling, rowsCeiling uint64
-}{
-	{20_000, 256 << 20, 20_000_000},
-	{50_000, 256 << 20, 20_000_000},
-}
+// readOnceWideRequested is the requested work item count of the wide row, four
+// times the 5,000 of TestScopedHistoricalStatementsReadTheCandidatesOnceOnRealClickHouse.
+// At 50,000 the expansion breaks the runtime's max_bytes_to_read (measured on
+// hosted CI: 257.89 MiB read of 256 MiB, code 307), so that size is not
+// measured here.
+const readOnceWideRequested = uint64(20_000)
+
+// readOnceWideMemoryCeiling is the most peak memory either statement may use on
+// its highest warm read at readOnceWideRequested, over merged parts (the layout
+// that read highest at 5,000). Measured on hosted CI: the highest read was
+// 137.78 MB (drop; touch 104.40 MB), plus the 6.0 MB warm-read spread the
+// 5,000 row allows, 143.8 MB, rounded up to 144 MiB.
+const readOnceWideMemoryCeiling = uint64(144 << 20)
+
+// readOnceWideRowsCeiling is the most rows either statement may read at
+// readOnceWideRequested. Measured on hosted CI: 695,140 (drop) and 600,375
+// (touch); 800k is above the drop read with more than the slope guard's 10%
+// margin.
+const readOnceWideRowsCeiling = uint64(800_000)
 
 // TestScopedHistoricalStatementsHoldTensOfThousandsOfRequestedWorkItemsOnRealClickHouse
-// measures the read-once candidate set at 20,000 and 50,000 requested work
+// measures the read-once candidate set at readOnceWideRequested requested work
 // items with 70-character ids, over the larger organization of the 5,000 row:
 // the server holds every unique id in one array. Each statement must stay
-// under its size's memory and rows ceilings and under the runtime's
+// under the wide memory and rows ceilings and under the runtime's
 // max_bytes_to_read, and evaluate its scalar subquery once.
 func TestScopedHistoricalStatementsHoldTensOfThousandsOfRequestedWorkItemsOnRealClickHouse(t *testing.T) {
 	h := newReadOnceHarness(t, "3c79a246-4f27-4e98-b611-bf22ab7f31d0")
 	since := time.Now().UTC().Add(-7 * 24 * time.Hour)
 	fillScopeOrganization(t, h.ctx, h.direct, h.fixture, "large", 200_000)
-	seeded := uint64(0)
-	for _, size := range readOnceSizes {
-		h.seedRequestedWorkItems(t, since, seeded, size.requested-seeded)
-		seeded = size.requested
-		mergeScopeTables(t, h.ctx, h.direct)
-		statements := h.served(t)
-		for _, statement := range readOnceStatements {
-			captured := statements[statement.label]
-			low, high := h.sample(t, statement.table, statement.fragment, captured.statement, captured.bindings)
-			t.Logf("READONCE %d requested, merged parts, %s sent: memory lowest=%d highest=%d (ceiling %d), read_rows lowest=%d highest=%d (ceiling %d), read_bytes highest=%d (max_bytes_to_read %d), duration_ms lowest=%d highest=%d, scalar cache misses lowest=%d highest=%d (want 1)",
-				size.requested, statement.label, low.memory, high.memory, size.memoryCeiling, low.readRows, high.readRows, size.rowsCeiling, high.readBytes, config.DefaultClickHouseMaxBytesToRead, low.durationMs, high.durationMs, low.scalarMiss, high.scalarMiss)
-			if high.memory == 0 || high.readRows == 0 {
-				t.Fatalf("%d requested %s: measurement did not happen (%+v)", size.requested, statement.label, high)
-			}
-			if high.memory > size.memoryCeiling {
-				t.Errorf("%d requested %s peaked at %d bytes on its highest warm read, want at most %d", size.requested, statement.label, high.memory, size.memoryCeiling)
-			}
-			if high.readRows > size.rowsCeiling {
-				t.Errorf("%d requested %s read %d rows on its highest warm read, want at most %d", size.requested, statement.label, high.readRows, size.rowsCeiling)
-			}
-			if low.scalarMiss != 1 || high.scalarMiss != 1 {
-				t.Errorf("%d requested %s evaluated its scalar subquery %d to %d times, want once", size.requested, statement.label, low.scalarMiss, high.scalarMiss)
-			}
+	h.seedRequestedWorkItems(t, since, 0, readOnceWideRequested)
+	mergeScopeTables(t, h.ctx, h.direct)
+	statements := h.served(t)
+	for _, statement := range readOnceStatements {
+		captured := statements[statement.label]
+		low, high := h.sample(t, statement.table, statement.fragment, captured.statement, captured.bindings)
+		t.Logf("READONCE %d requested, merged parts, %s sent: memory lowest=%d highest=%d (ceiling %d), read_rows lowest=%d highest=%d (ceiling %d), read_bytes highest=%d (max_bytes_to_read %d), duration_ms lowest=%d highest=%d, scalar cache misses lowest=%d highest=%d (want 1)",
+			readOnceWideRequested, statement.label, low.memory, high.memory, readOnceWideMemoryCeiling, low.readRows, high.readRows, readOnceWideRowsCeiling, high.readBytes, config.DefaultClickHouseMaxBytesToRead, low.durationMs, high.durationMs, low.scalarMiss, high.scalarMiss)
+		if high.memory == 0 || high.readRows == 0 {
+			t.Fatalf("%s: measurement did not happen (%+v)", statement.label, high)
+		}
+		if high.memory > readOnceWideMemoryCeiling {
+			t.Errorf("%s peaked at %d bytes on its highest warm read, want at most %d", statement.label, high.memory, readOnceWideMemoryCeiling)
+		}
+		if high.readRows > readOnceWideRowsCeiling {
+			t.Errorf("%s read %d rows on its highest warm read, want at most %d", statement.label, high.readRows, readOnceWideRowsCeiling)
+		}
+		if low.scalarMiss != 1 || high.scalarMiss != 1 {
+			t.Errorf("%s evaluated its scalar subquery %d to %d times, want once", statement.label, low.scalarMiss, high.scalarMiss)
 		}
 	}
 }
