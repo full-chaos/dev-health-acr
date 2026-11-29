@@ -52,6 +52,9 @@ func TestProjectTeamV2IsServedToUnrestrictedCallersOnly(t *testing.T) {
 			if decision.Reason != contextfabric.SourceRowServed || decision.Grammar != contextfabric.SourceRowGrammarEncoded || decision.Rows != 1 {
 				t.Fatalf("served: %+v, calls %v", decision, w.calls)
 			}
+			if decision.AdmissionBasis != contextfabric.SourceRowBasisRepositoryGrant {
+				t.Fatalf("admission basis = %q, want %q: the organization-wide grant admitted it", decision.AdmissionBasis, contextfabric.SourceRowBasisRepositoryGrant)
+			}
 			if want := []string{fmt.Sprintf("org_row(%s,%s,%s)", orgID, projectTeamQuery, ref)}; !reflect.DeepEqual(w.calls, want) {
 				t.Fatalf("calls = %v, want %v", w.calls, want)
 			}

@@ -3,7 +3,9 @@ package devhealthfacts
 import (
 	"context"
 	"errors"
+	"slices"
 
+	"github.com/full-chaos/dev-health-acr/internal/contextfabric"
 	"github.com/full-chaos/dev-health-acr/internal/contextpacket"
 	"github.com/full-chaos/dev-health-acr/internal/storage"
 	"github.com/full-chaos/dev-health-go/readers"
@@ -29,9 +31,9 @@ func NewRepoLessWorkItemAdmitter(client contextpacket.ClickHouseQueryClient) *Re
 // AdmitsRepoLessWorkItem reports whether principal may read the repo-less
 // work item workItemID of its organization. A work item with no repo-less
 // row is not admitted.
-func (a *RepoLessWorkItemAdmitter) AdmitsRepoLessWorkItem(ctx context.Context, principal storage.Principal, workItemID string) (bool, error) {
+func (a *RepoLessWorkItemAdmitter) AdmitsRepoLessWorkItem(ctx context.Context, principal storage.Principal, workItemID string) (contextfabric.SourceRowAdmissionBasis, error) {
 	if a == nil || a.client == nil {
-		return false, errors.New("devhealthfacts: repo-less work item admitter has no query client")
+		return "", errors.New("devhealthfacts: repo-less work item admitter has no query client")
 	}
 	rendered := readers.WorkItemScopeSQL(workItemRepositoryAuthorization(principal, nil))
 	statement := `SELECT
@@ -44,21 +46,38 @@ GROUP BY w.work_item_id`
 	bindings := append([]contextpacket.ClickHouseBinding{{Name: "org_id", Value: principal.OrgID}, {Name: "work_item_id", Value: workItemID}}, rendered.Bindings...)
 	rows, err := a.client.Query(ctx, statement, bindings)
 	if err != nil {
-		return false, workItemScopeReadError(err)
+		return "", workItemScopeReadError(err)
 	}
 	defer rows.Close()
-	admittedAny := false
+	var basis contextfabric.SourceRowAdmissionBasis
 	for rows.Next() {
 		var authorized uint8
 		var paths, repositories, excluded []string
 		if err := rows.Scan(&authorized, &paths, &repositories, &excluded); err != nil {
-			return false, err
+			return "", err
 		}
 		if authorized != 1 {
-			return false, rows.Err()
+			return "", rows.Err()
 		}
-		admitted, _ := admitsWorkItem(principal, noRepositorySentinelForScope, true, paths, repositories)
-		admittedAny = admitted
+		basis = repoLessAdmissionBasis(principal, paths, repositories)
 	}
-	return admittedAny, rows.Err()
+	return basis, rows.Err()
+}
+
+// repoLessAdmissionBasis is the basis admitsWorkItem admits a repo-less work
+// item on, or empty when it does not admit it.
+// Project ownership is named before the pull-request link when both paths
+// reached a granted repository.
+func repoLessAdmissionBasis(principal storage.Principal, paths, repositories []string) contextfabric.SourceRowAdmissionBasis {
+	admitted, derived := admitsWorkItem(principal, noRepositorySentinelForScope, true, paths, repositories)
+	switch {
+	case !admitted:
+		return ""
+	case !derived:
+		return contextfabric.SourceRowBasisRepositoryGrant
+	case slices.Contains(paths, readers.WorkItemAuthorizationProjectOwnership):
+		return contextfabric.SourceRowBasisProjectOwnership
+	default:
+		return contextfabric.SourceRowBasisPullRequestLink
+	}
 }

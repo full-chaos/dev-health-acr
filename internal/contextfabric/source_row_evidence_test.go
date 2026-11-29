@@ -233,11 +233,22 @@ func TestEvidenceExpansionLogArgsCarryTheSourceRow(t *testing.T) {
 			t.Fatalf("%s = %v, want %v (%v)", key, read[key], want, read)
 		}
 	}
+	if _, ok := read["source_admission_basis"]; ok {
+		t.Fatalf("a read that admitted nothing writes source_admission_basis: %v", read)
+	}
+	for _, basis := range contextfabric.SourceRowAdmissionBasisVocabulary() {
+		admitted := fields(contextfabric.EvidenceExpansionDecision{Reason: contextfabric.EvidenceExpansionSourceRowServed, Source: contextfabric.SourceRowDecision{
+			Reason: contextfabric.SourceRowServed, Query: "work_items.v1", Grammar: contextfabric.SourceRowGrammarRepoAnchored, Repositories: 1, Admitted: 1, Rows: 1, AdmissionBasis: basis,
+		}})
+		if admitted["source_admission_basis"] != string(basis) {
+			t.Fatalf("source_admission_basis = %v, want %q (%v)", admitted["source_admission_basis"], basis, admitted)
+		}
+	}
 	record := fields(contextfabric.EvidenceExpansionDecision{Reason: contextfabric.EvidenceExpansionNotCited, Source: contextfabric.SourceRowDecision{Reason: contextfabric.SourceRowKindOnRecord}})
 	if record["source_reason"] != "kind_on_record" {
 		t.Fatalf("record = %v", record)
 	}
-	for _, key := range []string{"source_query", "source_grammar", "source_repositories", "source_admitted", "source_rows"} {
+	for _, key := range []string{"source_query", "source_grammar", "source_repositories", "source_admitted", "source_rows", "source_admission_basis"} {
 		if _, ok := record[key]; ok {
 			t.Fatalf("record kind writes %s", key)
 		}

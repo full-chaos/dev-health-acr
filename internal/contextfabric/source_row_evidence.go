@@ -225,6 +225,31 @@ func SourceRowGrammarVocabulary() [4]string {
 	return [4]string{SourceRowGrammarRepoAnchored, SourceRowGrammarRowAnchored, SourceRowGrammarOrgKeyed, SourceRowGrammarEncoded}
 }
 
+// SourceRowAdmissionBasis is the closed vocabulary of why a source row's
+// repository or subject was admitted (the source_admission_basis trace field).
+type SourceRowAdmissionBasis string
+
+const (
+	// SourceRowBasisRepositoryGrant: the caller's own grant admits the
+	// repository directly: a repository it names, or the organization-wide
+	// grant.
+	SourceRowBasisRepositoryGrant SourceRowAdmissionBasis = "repository_grant"
+	// SourceRowBasisProjectOwnership: a repo-less work item reached a granted
+	// repository through its project's ownership.
+	SourceRowBasisProjectOwnership SourceRowAdmissionBasis = "project_ownership"
+	// SourceRowBasisPullRequestLink: a repo-less work item reached a granted
+	// repository through a native pull-request link.
+	SourceRowBasisPullRequestLink SourceRowAdmissionBasis = "pr_link"
+	// SourceRowBasisSubjectGate: the direct data tools' subject gate admitted
+	// the team or project the row names.
+	SourceRowBasisSubjectGate SourceRowAdmissionBasis = "subject_gate"
+)
+
+// SourceRowAdmissionBasisVocabulary is the closed set of admission bases.
+func SourceRowAdmissionBasisVocabulary() [4]SourceRowAdmissionBasis {
+	return [4]SourceRowAdmissionBasis{SourceRowBasisRepositoryGrant, SourceRowBasisProjectOwnership, SourceRowBasisPullRequestLink, SourceRowBasisSubjectGate}
+}
+
 // SourceRowDecision records what decided one source-row resolution. It
 // carries counts and closed values only, never ids or labels.
 type SourceRowDecision struct {
@@ -239,6 +264,9 @@ type SourceRowDecision struct {
 	// is absent) and admitted.
 	Repositories int
 	Admitted     int
+	// AdmissionBasis is why the first admitted repository or subject was
+	// admitted; empty when nothing was admitted.
+	AdmissionBasis SourceRowAdmissionBasis
 	// Rows is how many rows the row reads returned.
 	Rows int
 	// SubjectMismatch: the one row read is not the subject the ref names and
@@ -252,6 +280,14 @@ type SourceRowDecision struct {
 	// SourceRowNoRow).
 	ParentKeyNotUnique bool
 	Err                error
+}
+
+// Admit records basis as the admission basis unless one is already recorded:
+// the first admission decides.
+func (d *SourceRowDecision) Admit(basis SourceRowAdmissionBasis) {
+	if d.AdmissionBasis == "" {
+		d.AdmissionBasis = basis
+	}
 }
 
 // Read reports whether the resolver ran any read.
