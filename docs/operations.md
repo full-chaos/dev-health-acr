@@ -842,6 +842,12 @@ walks), and `orgs_window_behind` is a bucket: an organization whose open pass
 is older than one overlap is counted there and NOT in `orgs_ok`. A sustained
 ingest above 1,000 rows per tick per source makes each pass longer than the
 one before; that is the state `orgs_window_behind` reports.
+The summary also counts rebuilds owed per source: `sources_rebuild_required`
+is the number of (organization, source) pairs that owe a rebuild this tick and
+`rebuild_required_sources` names the distinct sources. `orgs_stale` counts the
+organizations; these count the sources behind them. Both are present on every
+tick, at zero and empty when nothing is owed.
+
 A source that is NOT caught up (a rebuild from zero, or a projector that was
 down) walks every table with one cursor, in stamp order, and a tick stops at
 its drain budget. Such a tick is not a healthy one: the pair that ended with
