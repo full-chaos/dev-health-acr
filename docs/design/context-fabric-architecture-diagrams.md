@@ -954,7 +954,13 @@ reached only through an owned project by its linked pull requests alone
 (`reach_basis`, `link_tier`, `project_reached_repository_count`); deployments,
 incidents and metrics stay owned-repository rollups and name the
 project-reached repositories they have no rows for (`not_applicable` with the
-cause when nothing else was served). The
+cause when nothing else was served). The as-of project chain
+(`projectRepositoriesAsOf`) first counts the requested projects' work items
+and, above its measured supported size
+(`devhealthfacts/scope_expansion_supported_size.go`), refuses with the
+`read_limit_exceeded` failure class before it sends any expansion statement;
+each of its statements carries its reader name as `log_comment` and in the
+read-budget Warn line. The
 Unreachable-fact-family disclosure change fact-scope expander
 (`devhealthfacts/chaos4099_scope_expander.go`, `projectRepositories`,
 `projectRepositoriesAsOf`; `teamRepositories` in
