@@ -412,6 +412,14 @@ func (p *WorkloadProvider) readTeamWorkload(ctx context.Context, orgID string, s
 	return rowCount, rejected, nil
 }
 
+// workloadAttributedRowPredicate and workloadUnattributedRowPredicate are the
+// workload producer's ONE attributed-row check. team_key is already
+// coalesced (ifNull(team_id, '')) in the same subquery, so the plain
+// comparison keeps the exact bytes served; investment.go's
+// evidenceVoteAttributedPredicate guards a nullable join column instead.
+const workloadAttributedRowPredicate = "team_key != ''"
+const workloadUnattributedRowPredicate = "team_key = ''"
+
 // workloadP50WinnerDelimiter separates the (p50_days, team_key,
 // work_scope_id, insufficient_history, high_variance) fields
 // queryProjectWorkloadP50Max's own argMax packs into one string column -- a
@@ -520,12 +528,12 @@ type workloadP50MaxRow struct {
 // result, and readProjectWorkload serves no fact for it).
 func (p *WorkloadProvider) queryProjectWorkloadP50Max(ctx context.Context, orgID string, ids []string, timeBound factTimeBound) (byProject map[string]workloadP50MaxRow, order []string, rowCount int, err error) {
 	statement := withProjectPopulationLimit(`SELECT project_key,
-	countIf(team_key != '' AND isNotNull(p50_days)),
-	countIf(team_key = ''),
-	countIf(team_key != '' AND isNull(p50_days)),
+	countIf(` + workloadAttributedRowPredicate + ` AND isNotNull(p50_days)),
+	countIf(` + workloadUnattributedRowPredicate + `),
+	countIf(` + workloadAttributedRowPredicate + ` AND isNull(p50_days)),
 	count(),
 	argMax(concat(toString(ifNull(p50_days, -1)), '` + workloadP50WinnerDelimiter + `', team_key, '` + workloadP50WinnerDelimiter + `', work_scope_id, '` + workloadP50WinnerDelimiter + `', toString(insufficient_history), '` + workloadP50WinnerDelimiter + `', toString(high_variance)),
-		tuple(multiIf(team_key != '' AND isNotNull(p50_days), 1, 0), ifNull(p50_days, -1), cityHash64(tuple(team_key, work_scope_id, ifNull(p50_days, -1)))))
+		tuple(multiIf(` + workloadAttributedRowPredicate + ` AND isNotNull(p50_days), 1, 0), ifNull(p50_days, -1), cityHash64(tuple(team_key, work_scope_id, ifNull(p50_days, -1)))))
 FROM (
 	SELECT concat(p.provider, ':', p.id) AS project_key, cf.team_key AS team_key, cf.work_scope_id AS work_scope_id, cf.p50_days AS p50_days, cf.insufficient_history AS insufficient_history, cf.high_variance AS high_variance
 	FROM ` + projectIdentityJoinSQL() + `
