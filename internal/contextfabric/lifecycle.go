@@ -411,9 +411,9 @@ type ProjectionRebuildOwedMarker interface {
 // RefusedBuildCounter is an optional capability of a GraphLifecycleStore: the
 // durable count of consecutive builds the epoch activation guard refused for
 // orgID while one epoch stays active, under one source version set (versions,
-// an opaque digest). A flip or rollback moves the active epoch and so voids
-// the count without a write. A store without it keeps the count in the
-// process only.
+// an opaque digest). Any move of the active epoch voids the count, and Flip
+// clears it in its own CAS. A store without it keeps the count in the process
+// only.
 type RefusedBuildCounter interface {
 	// NoteRefusedBuild adds one refused build under versions and returns the
 	// new count. A count stored under other versions at the same active

@@ -245,6 +245,9 @@ SET active_epoch = target_epoch,
     grace_deadline = $3,
     target_epoch = NULL,
     required_sources = NULL,
+    refused_builds = 0,
+    refused_builds_epoch = NULL,
+    refused_builds_versions = NULL,
     updated_at = $4
 WHERE org_id = $1 AND status = 'building' AND target_epoch = $2
 RETURNING active_epoch, last_allocated_epoch, status, target_epoch, grace_epoch, COALESCE(required_sources, '[]'::jsonb), grace_deadline, updated_at`,

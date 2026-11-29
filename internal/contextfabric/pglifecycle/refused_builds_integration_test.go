@@ -73,6 +73,22 @@ func TestRefusedBuilds(t *testing.T) {
 		require.False(t, changed)
 	})
 
+	t.Run("a_rollback_after_a_flip_does_not_revive_the_old_count", func(t *testing.T) {
+		const org = "org-refused-rollback"
+		served := flipReady(t, ctx, store, org, []string{"a"}, time.Hour)
+		_, _, err := store.BeginRetire(ctx, org, served.ActiveEpoch, time.Now(), true)
+		require.NoError(t, err)
+		abortOnce(t, ctx, store, org)
+		_, _, err = store.NoteRefusedBuild(ctx, org, "v1")
+		require.NoError(t, err)
+		requireRefused(t, ctx, store, org, "v1", 1)
+		flipped := flipReady(t, ctx, store, org, []string{"a"}, time.Hour)
+		_, err = store.Rollback(ctx, org, flipped.ActiveEpoch, time.Now())
+		require.NoError(t, err)
+		require.Equal(t, served.ActiveEpoch, lifecycleRow(t, ctx, store, org).ActiveEpoch, "precondition: the counted epoch is active again")
+		requireRefused(t, ctx, store, org, "", 0)
+	})
+
 	t.Run("release_clears_only_the_named_versions", func(t *testing.T) {
 		const org = "org-refused-release"
 		abortOnce(t, ctx, store, org)

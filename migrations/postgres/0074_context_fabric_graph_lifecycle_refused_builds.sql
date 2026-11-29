@@ -4,9 +4,10 @@
 -- fresh budget of full build + abort cycles.
 --
 -- The count is keyed (org_id, refused_builds_epoch, refused_builds_versions):
--- it is valid only while refused_builds_epoch equals active_epoch, so a flip
--- or a rollback voids it without a write, and an abort (which keeps
--- active_epoch) lets it count up. refused_builds_versions is an opaque digest
+-- it is valid only while refused_builds_epoch equals active_epoch, so any
+-- move of active_epoch voids it, also one by a binary that predates these
+-- columns. An abort keeps active_epoch, so the count goes up. The flip CAS
+-- also clears it, so a rollback to the counted epoch does not bring it back. refused_builds_versions is an opaque digest
 -- of the source version set the binary reported; another digest restarts the
 -- count.
 --
