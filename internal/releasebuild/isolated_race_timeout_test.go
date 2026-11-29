@@ -227,13 +227,14 @@ func TestDevhealthsourceIsolation_ownRaceJobAndBudget(t *testing.T) {
 		"name: race (devhealthsource, isolated scope)",
 		"- mirror-preflight",
 		"TESTCONTAINERS_HUB_IMAGE_NAME_PREFIX",
-		"isolated-dedicated devhealthsource",
-		"scripts/ci/run-isolated-budget.sh",
 	} {
 		if !strings.Contains(block, want) {
 			t.Fatalf("race-devhealthsource job must contain %q; block:\n%s", want, block)
 		}
 	}
+	requireActiveRuns(t, "race-devhealthsource",
+		"isolated-dedicated devhealthsource",
+		"scripts/ci/run-isolated-budget.sh")
 	if !regexp.MustCompile(`(?m)^      - race-devhealthsource\s*$`).MatchString(ciSrc) {
 		t.Fatal("aggregate verify job must list race-devhealthsource in its needs")
 	}
@@ -251,14 +252,15 @@ func TestDevhealthsourceIsolation_ownRaceJobAndBudget(t *testing.T) {
 	for _, want := range []string{
 		"name: race (devhealthsource heavy, isolated scope)",
 		"- mirror-preflight",
-		"isolated-dedicated devhealthsource",
-		"race-split.sh devhealthsource race-heavy)",
-		"race-split.sh devhealthsource race-partition",
 	} {
 		if !strings.Contains(heavy, want) {
 			t.Fatalf("race-devhealthsource-heavy job must contain %q; block:\n%s", want, heavy)
 		}
 	}
+	requireActiveRuns(t, "race-devhealthsource-heavy",
+		"isolated-dedicated devhealthsource",
+		"race-split.sh devhealthsource race-heavy)",
+		"race-split.sh devhealthsource race-partition")
 	if !regexp.MustCompile(`(?m)^      - race-devhealthsource-mid\s*$`).MatchString(ciSrc) {
 		t.Fatal("aggregate verify job must list race-devhealthsource-mid in its needs")
 	}
@@ -273,13 +275,14 @@ func TestDevhealthsourceIsolation_ownRaceJobAndBudget(t *testing.T) {
 	for _, want := range []string{
 		"name: race (devhealthsource mid, isolated scope)",
 		"- mirror-preflight",
-		"isolated-dedicated devhealthsource",
-		"race-split.sh devhealthsource race-mid)",
 	} {
 		if !strings.Contains(mid, want) {
 			t.Fatalf("race-devhealthsource-mid job must contain %q; block:\n%s", want, mid)
 		}
 	}
+	requireActiveRuns(t, "race-devhealthsource-mid",
+		"isolated-dedicated devhealthsource",
+		"race-split.sh devhealthsource race-mid)")
 	// CHAOS-12667: the fourth devhealthsource race job runs the fourth list
 	// through the same budget wrapper, compares with main's own artifact, and
 	// the aggregate verify job waits for it.
@@ -297,9 +300,6 @@ func TestDevhealthsourceIsolation_ownRaceJobAndBudget(t *testing.T) {
 	for _, want := range []string{
 		"name: race (devhealthsource fourth, isolated scope)",
 		"- mirror-preflight",
-		"isolated-dedicated devhealthsource",
-		"race-split.sh devhealthsource race-fourth)",
-		"race-split.sh devhealthsource verify",
 		"uses: ./.github/actions/race-baseline",
 		"artifact: race-json-race-devhealthsource-fourth",
 		"RACE_BASELINE_JSON: .tmp/race-baseline/race.json",
@@ -309,6 +309,10 @@ func TestDevhealthsourceIsolation_ownRaceJobAndBudget(t *testing.T) {
 			t.Fatalf("race-devhealthsource-fourth job must contain %q; block:\n%s", want, fourth)
 		}
 	}
+	requireActiveRuns(t, "race-devhealthsource-fourth",
+		"isolated-dedicated devhealthsource",
+		"race-split.sh devhealthsource race-fourth)",
+		"race-split.sh devhealthsource verify")
 	// CHAOS-12717: internal/api runs alone in two halves, each through the
 	// budget wrapper with main's baseline, and the aggregate verify job waits
 	// for both.

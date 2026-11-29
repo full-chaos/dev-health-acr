@@ -49,10 +49,24 @@ expect_fail 'a workflow with no unit-mid leg' "$dir"
 
 # A leg wired twice: its tests would run twice.
 dir="$(fixture doubled-leg)"
-awk '{ print } /race-split\.sh devhealthsource unit-mid\)/ { print "# race-split.sh devhealthsource unit-mid)" }' "$dir/.github/workflows/ci.yml" >"$dir/ci.new"
+awk '{ print } /race-split\.sh devhealthsource unit-mid\)/ { print "          echo race-split.sh devhealthsource unit-mid)" }' "$dir/.github/workflows/ci.yml" >"$dir/ci.new"
 cmp -s "$dir/ci.new" "$dir/.github/workflows/ci.yml" && { echo "CONTROL SETUP FAILED: doubled-leg" >&2; exit 1; }
 mv "$dir/ci.new" "$dir/.github/workflows/ci.yml"
 expect_fail 'a workflow wiring unit-mid twice' "$dir"
+
+# A leg commented out: the text is in the file, the leg does not run.
+dir="$(fixture commented-leg)"
+sed 's/^\( *\)\(9) export GOFLAGS=.*devhealthsource unit-mid).*\)$/\1# \2/' "$dir/.github/workflows/ci.yml" >"$dir/ci.new"
+cmp -s "$dir/ci.new" "$dir/.github/workflows/ci.yml" && { echo "CONTROL SETUP FAILED: commented-leg" >&2; exit 1; }
+mv "$dir/ci.new" "$dir/.github/workflows/ci.yml"
+expect_fail 'a workflow with the unit-mid leg commented out' "$dir"
+
+# A comment that repeats a wired marker is not a second leg.
+dir="$(fixture comment-repeat)"
+awk '{ print } /race-split\.sh devhealthsource unit-mid\)/ { print "          # race-split.sh devhealthsource unit-mid)" }' "$dir/.github/workflows/ci.yml" >"$dir/ci.new"
+cmp -s "$dir/ci.new" "$dir/.github/workflows/ci.yml" && { echo "CONTROL SETUP FAILED: comment-repeat" >&2; exit 1; }
+mv "$dir/ci.new" "$dir/.github/workflows/ci.yml"
+"$dir/scripts/ci/race-split.sh" devhealthsource partition >"$tmp/out" 2>&1 || bad "a comment repeating unit-mid counted as a second leg"
 
 # A leg's -run swapped for -skip: the selector text stays, the tests double.
 dir="$(fixture swapped-flag)"

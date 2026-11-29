@@ -39,19 +39,20 @@ func TestDevhealthfactsRaceSplit_fiveJobsAreWired(t *testing.T) {
 		for _, want := range []string{
 			"name: " + j.name,
 			"- mirror-preflight",
-			"race-split.sh devhealthfacts " + j.mode + ")",
-			"GOTEST_TIMEOUT=20m scripts/ci/run-isolated-budget.sh",
-			"race-split.sh devhealthfacts verify",
 		} {
 			if !strings.Contains(block, want) {
 				t.Fatalf("job %s must contain %q", j.job, want)
 			}
 		}
+		requireActiveRuns(t, j.job,
+			"race-split.sh devhealthfacts "+j.mode+")",
+			"GOTEST_TIMEOUT=20m scripts/ci/run-isolated-budget.sh",
+			"race-split.sh devhealthfacts verify")
 		if !regexp.MustCompile(`(?m)^      - ` + regexp.QuoteMeta(j.job) + `\s*$`).MatchString(src) {
 			t.Fatalf("aggregate verify job must list %s in its needs", j.job)
 		}
 	}
-	if n := strings.Count(src, "race-split.sh devhealthfacts race-partition"); n != 1 {
+	if n := strings.Count(activeRunsOfAllJobs(t), "race-split.sh devhealthfacts race-partition"); n != 1 {
 		t.Fatalf("race-partition must run in exactly one job, found %d", n)
 	}
 }
