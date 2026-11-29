@@ -45,8 +45,8 @@ func TestCohortDriverDecodeKeepsRealValues(t *testing.T) {
 	if d.Signal != "investment_mix" || d.Weight != 30 || d.Value != 0 {
 		t.Fatalf("decoded driver = %+v", d)
 	}
-	var unknown ContextFabricCohortMemberDriver
-	if err := json.Unmarshal([]byte(`{"signal":"x","value":0,"weight":1,"weight_contributed":0,"window":"current","extra":1}`), &unknown); err == nil {
-		t.Fatal("unknown key accepted, want the schema's additionalProperties:false")
+	var extra ContextFabricCohortMemberDriver
+	if err := json.Unmarshal([]byte(`{"signal":"x","value":0,"weight":1,"weight_contributed":0,"window":"current","extra":1}`), &extra); err != nil {
+		t.Fatalf("unknown key refused, want it ignored: %v", err)
 	}
 }

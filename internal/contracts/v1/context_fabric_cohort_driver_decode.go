@@ -8,8 +8,8 @@ import (
 // UnmarshalJSON rejects an explicit JSON null for value, weight_contributed
 // and threshold_labels: the non-pointer float64 fields would otherwise turn a
 // null into a silent zero that passes every range check. Absent keys decode
-// as before; unknown keys are rejected like the schema's additionalProperties
-// false.
+// as before, and unknown keys are ignored so a row written by another version
+// still reads.
 func (d *ContextFabricCohortMemberDriver) UnmarshalJSON(data []byte) error {
 	var probe map[string]json.RawMessage
 	if err := json.Unmarshal(data, &probe); err != nil {
@@ -22,7 +22,7 @@ func (d *ContextFabricCohortMemberDriver) UnmarshalJSON(data []byte) error {
 	}
 	type driverAlias ContextFabricCohortMemberDriver
 	var decoded driverAlias
-	if err := strictUnmarshal(data, &decoded); err != nil {
+	if err := tolerantUnmarshal(data, &decoded); err != nil {
 		return err
 	}
 	*d = ContextFabricCohortMemberDriver(decoded)
