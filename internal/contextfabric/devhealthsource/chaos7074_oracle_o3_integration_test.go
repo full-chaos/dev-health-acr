@@ -43,7 +43,10 @@ import (
 // the same rule on its own (a repos lookup in Go, not the shared SQL): a NULL
 // row whose name matches a repos row counts as that repository (fixture: T1
 // "Acme/R11", mixed case on purpose), so the oracle compares the name-resolved
-// edge. The remaining named class is null_repo_id: a NULL row whose name
+// edge. Path 2 resolves identity per row BEFORE it groups by the production
+// key (provider, repo_key, team, source), so the pair T1 "Acme/R11" (open) and
+// "acme/r11" (a newer assertion that ends later) is ONE fact, as in production.
+// The remaining named class is null_repo_id: a NULL row whose name
 // matches no repos row (fixture: T1 "acme/ghost") has no repository node, the
 // producer omits it, and path 2 counts it apart; the test asserts both counts.
 //
