@@ -204,6 +204,7 @@ SELECT concat('owned-', repeat('x', 96), '-', toString(number)), ?, ?, 'issue', 
 	}
 	t.Logf("MOVED team link candidate statement over %d served entries: peak %d bytes (%.1f%% of the API statement cap; bound %d)",
 		len(served), movedLowest, 100*float64(movedLowest)/float64(contextpacket.APIStatementMaxMemoryUsage), candidateMovedBound)
+	t.Errorf("DIAG MOVED peak %d bytes", movedLowest)
 	if !candidateMovedWithinBound(movedLowest) {
 		t.Errorf("moved issues: team link candidate statement peaked at %d bytes with %d issues stored under two repositories, want at most %d", movedLowest, candidateAllInsideMoved, candidateMovedBound)
 	}
