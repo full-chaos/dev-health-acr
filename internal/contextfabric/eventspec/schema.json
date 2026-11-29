@@ -8320,7 +8320,16 @@
       {
         "key": "source_replaced",
         "type": "string",
-        "presence": "required"
+        "presence": "required",
+        "closed_vocabulary": [
+          "model_consensus",
+          "model",
+          "model_plurality_rejected",
+          "carried",
+          "structure_precedence",
+          "fallback",
+          "none"
+        ]
       },
       {
         "key": "family_carried",
@@ -8345,17 +8354,45 @@
       {
         "key": "family_source",
         "type": "string",
-        "presence": "required"
+        "presence": "required",
+        "closed_vocabulary": [
+          "projected",
+          "precedence",
+          "carried",
+          "scope_allocation"
+        ]
       },
       {
         "key": "route_class",
         "type": "string",
-        "presence": "required"
+        "presence": "required",
+        "closed_vocabulary": [
+          "agreed",
+          "projection_unclassified",
+          "precedence_unclassified",
+          "goal_row_unreachable_in_precedence",
+          "precedence_comparison_row",
+          "organization_route",
+          "shape_divergence",
+          "unexplained"
+        ]
       },
       {
         "key": "route_disposition",
         "type": "string",
-        "presence": "required"
+        "presence": "required",
+        "closed_vocabulary": [
+          "identical",
+          "intended_change",
+          "switched_additive_unobserved",
+          "declined_withdrawn_claim",
+          "declined_not_observed",
+          "declined_indistinguishable",
+          "declined_projection_silent",
+          "declined_unexplained",
+          "no_frame_observed",
+          "carried_from_prior_turn"
+        ]
       },
       {
         "key": "route_switched",
