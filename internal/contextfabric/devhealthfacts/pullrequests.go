@@ -245,7 +245,7 @@ func (p *PullRequestsProvider) readTeamRollup(ctx context.Context, orgID string,
 	toInt64(countIf(merged_at IS NOT NULL AND ` + window.timestampExpr("merged_at") + `)),
 	toInt64(countIf(merged_at IS NULL AND closed_at IS NOT NULL AND ` + window.timestampExpr("closed_at") + `))
 FROM git_pull_requests FINAL
-WHERE org_id = {org_id:String} AND toString(repo_id) IN {ids:Array(String)}
+WHERE org_id = {org_id:String} AND repo_id IN (SELECT toUUIDOrZero(id) FROM (SELECT arrayJoin({ids:Array(String)}) AS id))
 GROUP BY repo_id
 ORDER BY repo_id`
 		if scanErr := forEachRepoKeyChunk(repoKeys, func(chunk []string) error {
