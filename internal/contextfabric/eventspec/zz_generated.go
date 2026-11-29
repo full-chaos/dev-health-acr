@@ -9437,7 +9437,6 @@ type FactBytesBoundExceededFields struct {
 	Kind             string
 	CombinedCellsMax int
 	CombinedBytesMax int
-	RequestID        string
 	// constructed (CHAOS-5516 r1 fix): an UNEXPORTED marker, generated on
 	// every FactBytesBoundExceededFields uniformly, set ONLY by NewFactBytesBoundExceededFields below. A caller
 	// outside this package cannot set an unexported field via a composite
@@ -9451,13 +9450,12 @@ type FactBytesBoundExceededFields struct {
 
 // NewFactBytesBoundExceededFields is the generated constructor for FactBytesBoundExceededFields -- every
 // field FactBytesBoundExceeded.Fields declares is a required parameter.
-func NewFactBytesBoundExceededFields(producer string, kind string, combinedCellsMax int, combinedBytesMax int, requestID string) FactBytesBoundExceededFields {
+func NewFactBytesBoundExceededFields(producer string, kind string, combinedCellsMax int, combinedBytesMax int) FactBytesBoundExceededFields {
 	return FactBytesBoundExceededFields{
 		Producer:         producer,
 		Kind:             kind,
 		CombinedCellsMax: combinedCellsMax,
 		CombinedBytesMax: combinedBytesMax,
-		RequestID:        requestID,
 		constructed:      true,
 	}
 }
@@ -9479,7 +9477,6 @@ func (f FactBytesBoundExceededFields) SlogArgs() []any {
 		"kind", contextfabric.SanitizeLogAttr(f.Kind),
 		"combined_cells_max", f.CombinedCellsMax,
 		"combined_bytes_max", f.CombinedBytesMax,
-		"request_id", contextfabric.SanitizeLogAttr(f.RequestID),
 	}
 }
 
@@ -9644,9 +9641,8 @@ func (f InvestmentSubcategoryBreakdownWithheldFields) SlogArgs() []any {
 // OwningTeamsTruncatedFields is devhealthfacts.owning_teams_truncated's generated typed construction interface
 // (CHAOS-5516): one Go field per Field OwningTeamsTruncated.Fields declares in spec.go.
 type OwningTeamsTruncatedFields struct {
-	Producer  string
-	Omitted   int
-	RequestID string
+	Producer string
+	Omitted  int
 	// constructed (CHAOS-5516 r1 fix): an UNEXPORTED marker, generated on
 	// every OwningTeamsTruncatedFields uniformly, set ONLY by NewOwningTeamsTruncatedFields below. A caller
 	// outside this package cannot set an unexported field via a composite
@@ -9660,11 +9656,10 @@ type OwningTeamsTruncatedFields struct {
 
 // NewOwningTeamsTruncatedFields is the generated constructor for OwningTeamsTruncatedFields -- every
 // field OwningTeamsTruncated.Fields declares is a required parameter.
-func NewOwningTeamsTruncatedFields(producer string, omitted int, requestID string) OwningTeamsTruncatedFields {
+func NewOwningTeamsTruncatedFields(producer string, omitted int) OwningTeamsTruncatedFields {
 	return OwningTeamsTruncatedFields{
 		Producer:    producer,
 		Omitted:     omitted,
-		RequestID:   requestID,
 		constructed: true,
 	}
 }
@@ -9684,7 +9679,6 @@ func (f OwningTeamsTruncatedFields) SlogArgs() []any {
 	return []any{
 		"producer", contextfabric.SanitizeLogAttr(f.Producer),
 		"omitted", f.Omitted,
-		"request_id", contextfabric.SanitizeLogAttr(f.RequestID),
 	}
 }
 
@@ -9929,10 +9923,9 @@ func (f DeficiencyRuleBasisDayInvalidFields) SlogArgs() []any {
 // SubjectIDShapeRejectedFields is devhealthfacts.subject_id_shape_rejected's generated typed construction interface
 // (CHAOS-5516): one Go field per Field SubjectIDShapeRejected.Fields declares in spec.go.
 type SubjectIDShapeRejectedFields struct {
-	Producer  string
-	Kind      string
-	Rejected  int
-	RequestID string
+	Producer string
+	Kind     string
+	Rejected int
 	// constructed (CHAOS-5516 r1 fix): an UNEXPORTED marker, generated on
 	// every SubjectIDShapeRejectedFields uniformly, set ONLY by NewSubjectIDShapeRejectedFields below. A caller
 	// outside this package cannot set an unexported field via a composite
@@ -9946,12 +9939,11 @@ type SubjectIDShapeRejectedFields struct {
 
 // NewSubjectIDShapeRejectedFields is the generated constructor for SubjectIDShapeRejectedFields -- every
 // field SubjectIDShapeRejected.Fields declares is a required parameter.
-func NewSubjectIDShapeRejectedFields(producer string, kind string, rejected int, requestID string) SubjectIDShapeRejectedFields {
+func NewSubjectIDShapeRejectedFields(producer string, kind string, rejected int) SubjectIDShapeRejectedFields {
 	return SubjectIDShapeRejectedFields{
 		Producer:    producer,
 		Kind:        kind,
 		Rejected:    rejected,
-		RequestID:   requestID,
 		constructed: true,
 	}
 }
@@ -9972,7 +9964,6 @@ func (f SubjectIDShapeRejectedFields) SlogArgs() []any {
 		"producer", contextfabric.SanitizeLogAttr(f.Producer),
 		"kind", contextfabric.SanitizeLogAttr(f.Kind),
 		"rejected", f.Rejected,
-		"request_id", contextfabric.SanitizeLogAttr(f.RequestID),
 	}
 }
 
