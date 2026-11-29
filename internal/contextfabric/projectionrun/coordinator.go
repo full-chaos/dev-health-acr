@@ -210,9 +210,9 @@ func (o SlogObserver) ObserveProjectionDrain(outcome DrainOutcome) {
 	// has no peeker -- the default for sources other than ClickHouse -- so the
 	// answer is unknown, not a confirmed backlog). With
 	// Applied > 1 that is healthy progress (the multi-batch line above); with
-	// Applied <= 1 it is the starvation shape (a source
-	// pulling one page per tick while its backlog stays), which must be
-	// visible at Info. Closed vocabulary only: the reason attr above.
+	// Applied <= 1 it is the budget-spent shape (a source pulling one page
+	// per tick with work proven or not disproven), which must be visible at
+	// Info. Closed vocabulary only: the reason attr above.
 	if outcome.YieldReason == DrainYieldBudgetExceeded && outcome.Applied <= 1 && !outcome.ExtraDrainDisabled {
 		logger.Info("context_fabric: projection tick starved with backlog remaining", attrs...)
 		return
@@ -3797,8 +3797,9 @@ func (c *Coordinator) runPair(ctx context.Context, orgID, source string, checkpo
 		case ctx.Err() != nil:
 			reason = DrainYieldContextDone
 		case budget == nil || *budget <= 0:
-			// budget_exceeded claims work remains. A batch that itself
-			// completed enumeration says none does.
+			// budget_exceeded means work may remain (a peeker proved it, or
+			// the source has no peeker and the answer is unknown). A batch
+			// that itself completed enumeration says none does.
 			reason = c.budgetSpentReasonFor(ctx, orgID, source, checkpoints, pairComplete)
 		default:
 			*budget--
