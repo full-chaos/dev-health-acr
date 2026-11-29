@@ -83,11 +83,15 @@ SELECT ?, ?, toUInt32(number + ?), 'pr', 'open', ?, ?, NULL, NULL, 'feat', '' FR
 			var bytes uint64
 			if err := direct.QueryRow(ctx, `SELECT max(read_bytes) FROM system.query_log
 WHERE `+queryLogSinceMark+` AND type IN ('QueryFinish', 'ExceptionWhileProcessing') AND query_kind = 'Select'
-  AND position(query, 'countIf(merged_at IS NULL AND closed_at IS NOT NULL') > 0 AND position(query, 'lr.team_id') = 0`, mark).Scan(&bytes); err != nil {
+  AND position(query, 'git_pull_requests FINAL') > 0 AND position(query, 'GROUP BY repo_id') > 0 AND position(query, 'countIf') > 0`, mark).Scan(&bytes); err != nil {
 				t.Fatalf("read query_log: %v", err)
 			}
 			if bytes == 0 {
-				t.Fatalf("read_bytes measurement did not happen: no rollup statement logged")
+				var seen uint64
+				var sample string
+				_ = direct.QueryRow(ctx, `SELECT count(), any(substring(query, 1, 160)) FROM system.query_log
+WHERE `+queryLogSinceMark+` AND query_kind = 'Select' AND position(query, 'git_pull_requests') > 0`, mark).Scan(&seen, &sample)
+				t.Fatalf("read_bytes measurement did not happen: no rollup statement logged (%d git_pull_requests selects, e.g. %q)", seen, sample)
 			}
 			if lowest == 0 || bytes < lowest {
 				lowest = bytes

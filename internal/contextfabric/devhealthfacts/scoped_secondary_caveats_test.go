@@ -167,7 +167,7 @@ func TestPullRequestUnwindowedLinkSentenceRidesOnlyTheTeamWhoseLinksAreUnwindowe
 	client := projectReachFake()
 	client.tables = append([]fakeTable{
 		{match: "SELECT team_id, repo_key, any(repo_full_name)", rows: [][]any{{"OTHER", "repo-own", "acme/own"}}},
-		{match: "AND toString(repo_id) IN {ids:Array(String)}\nGROUP BY repo_id", rows: [][]any{{"repo-own", int64(4), int64(2), int64(1)}}},
+		{match: "AS id))\nGROUP BY repo_id", rows: [][]any{{"repo-own", int64(4), int64(2), int64(1)}}},
 	}, client.tables...)
 	provider := findProvider(t, devhealthfacts.NewProviders(client), contextfabric.FactPullRequests)
 	flagged, clean := teamSubject("CHAOS"), teamSubject("OTHER")
