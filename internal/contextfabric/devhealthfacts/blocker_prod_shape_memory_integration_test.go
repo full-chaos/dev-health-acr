@@ -187,7 +187,8 @@ GROUP BY normalized_query_hash ORDER BY max(memory_usage) DESC`, mark)
 }
 
 // blockerProdShapeBlockSizeOffenders reads the max_block_size each blocker
-// statement EXECUTED with from system.query_log (its Settings map, not the
+// execution of each blocker statement ran with, per normalized hash (min and
+// max over every execution), from system.query_log (its Settings map, not the
 // statement text or the Go source), and returns the statements that did not run
 // with want rows per block (the blocker statements aggregate with uniqExactIf;
 // the authorization read that precedes them is a different statement). A wrapper or session default that drops the
@@ -207,7 +208,7 @@ func blockerProdShapeBlockSizeOffenders(t *testing.T, ctx context.Context, direc
 	if err := direct.Exec(ctx, `SYSTEM FLUSH LOGS`); err != nil {
 		t.Fatalf("flush logs: %v", err)
 	}
-	rows, err := direct.Query(ctx, `SELECT normalized_query_hash, any(Settings['max_block_size']), position(any(query), 'uniqExactIf') > 0, any(substring(replaceRegexpAll(query, '\\s+', ' '), 1, 110))
+	rows, err := direct.Query(ctx, `SELECT normalized_query_hash, min(Settings['max_block_size']), max(Settings['max_block_size']), position(any(query), 'uniqExactIf') > 0, any(substring(replaceRegexpAll(query, '\\s+', ' '), 1, 110))
 FROM system.query_log WHERE `+queryLogSinceMark+` AND type = 'QueryFinish' AND query_kind = 'Select'
   AND has(tables, concat(currentDatabase(), '.work_item_dependencies')) 
 GROUP BY normalized_query_hash`, mark)
@@ -217,9 +218,9 @@ GROUP BY normalized_query_hash`, mark)
 	defer rows.Close()
 	for rows.Next() {
 		var hash uint64
-		var blockSize, head string
+		var minBlockSize, maxBlockSize, head string
 		var aggregates bool
-		if err := rows.Scan(&hash, &blockSize, &aggregates, &head); err != nil {
+		if err := rows.Scan(&hash, &minBlockSize, &maxBlockSize, &aggregates, &head); err != nil {
 			t.Fatal(err)
 		}
 		if !aggregates {
@@ -227,9 +228,9 @@ GROUP BY normalized_query_hash`, mark)
 			continue
 		}
 		statements++
-		t.Logf("PRODSHAPE executed max_block_size %q (want %q) statement %d: %s", blockSize, want, hash, head)
-		if blockSize != want {
-			offenders = append(offenders, fmt.Sprintf("%d max_block_size=%q: %s", hash, blockSize, head))
+		t.Logf("PRODSHAPE executed max_block_size min %q max %q (want %q) statement %d: %s", minBlockSize, maxBlockSize, want, hash, head)
+		if minBlockSize != want || maxBlockSize != want {
+			offenders = append(offenders, fmt.Sprintf("%d max_block_size min=%q max=%q: %s", hash, minBlockSize, maxBlockSize, head))
 		}
 	}
 	return offenders, statements, others
