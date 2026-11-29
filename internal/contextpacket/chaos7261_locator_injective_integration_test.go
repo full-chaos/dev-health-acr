@@ -22,9 +22,10 @@ import (
 // once the row the handle was minted for is gone ("collider-left").
 //
 // The two colliders are the smallest data the statements' own keys allow:
-//   - deployment_incident_provenance.v1 cited edge_id alone; the table key is
-//     (org_id, deployment_id, incident_id, source), so two rows of one edge_id
-//     differing in source both survive FINAL.
+//   - deployment_incident_provenance.v1 cited edge_id alone. The table key no
+//     longer holds source (org_id, repo_id, deployment_id, incident_id), so
+//     two rows of one edge_id differing only in source share one key and
+//     collapse under FINAL.
 //   - work_item_dependencies.v1 joined src:tgt:key with a bare ':'; work item
 //     ids hold ':' (jira:PROJ-1), so (src "a:b", tgt "c") and (src "a", tgt
 //     "b:c") are two rows with one locator.
