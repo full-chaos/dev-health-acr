@@ -877,6 +877,10 @@ check_race_runner_uses_variable() {
       printf 'job "%s" must run on ubuntu-latest: the self-hosted pool is retired\n' "$job" >&2
       status=1
     fi
+    if grep -qE '^    continue-on-error:' <<<"$block"; then
+      printf 'job "%s" carries a job-level continue-on-error: a failed race step would leave the job green\n' "$job" >&2
+      status=1
+    fi
   done < <(list_jobs "$file")
   return "$status"
 }
@@ -2774,6 +2778,18 @@ awk '
 ' "$workflow" > "$other_pinned"
 cmp -s "$workflow" "$other_pinned" && { printf 'NEGATIVE CONTROL SETUP FAILED: other_pinned did not change the workflow\n' >&2; exit 1; }
 assert_check_fails 'moved a race leg off ubuntu-latest' check_race_runner_uses_variable "$other_pinned"
+# (c4b) a race leg that carries a job-level continue-on-error: a failed race
+# step would leave the job green.
+for race_job in race race-api race-devhealthfacts-heavy; do
+  race_nonfatal="$tmpdir/race-nonfatal-$race_job.yml"
+  awk -v job="  $race_job:" '
+    { print }
+    $0 == job { in_job=1; next }
+    in_job && /^    name: / { print "    continue-on-error: true"; in_job=0 }
+  ' "$workflow" > "$race_nonfatal"
+  cmp -s "$workflow" "$race_nonfatal" && { printf 'NEGATIVE CONTROL SETUP FAILED: race_nonfatal %s did not change the workflow\n' "$race_job" >&2; exit 1; }
+  assert_check_fails "added job-level continue-on-error to $race_job" check_race_runner_uses_variable "$race_nonfatal"
+done
 # (c5) a testcontainers job whose image prefix is set in a step-level env
 # and that carries no ryuk override, session id or reap step.
 step_env_tc="$tmpdir/step-env-tc.yml"
