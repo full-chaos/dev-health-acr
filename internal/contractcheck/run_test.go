@@ -75,8 +75,8 @@ func TestJSONSchemaProfileRejectsUnsupportedKeyword(t *testing.T) {
 		"$schema": draft202012,
 		"$id":     "test.schema.json",
 		"type":    "object",
-		"contains": map[string]any{
-			"type": "string",
+		"patternProperties": map[string]any{
+			"^x-": map[string]any{"type": "string"},
 		},
 	}
 	if err := registry.add("test.schema.json", schema); err == nil {
