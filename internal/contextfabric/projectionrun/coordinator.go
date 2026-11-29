@@ -1683,6 +1683,11 @@ type tickFreshnessStats struct {
 	catchingUpSources []string
 	catchUpLagMax     int64
 	catchUpLagKnown   bool
+	// sourcesRebuildRequired counts the (org, source) pairs that owe a
+	// rebuild this tick (a version refusal not yet cleared, or a stale
+	// watermark), and rebuildRequiredSources names them. Guarded by mu.
+	sourcesRebuildRequired int64
+	rebuildRequiredSources []string
 }
 
 func (s *tickFreshnessStats) recordOK()              { atomic.AddInt64(&s.orgsOK, 1) }
@@ -1711,6 +1716,22 @@ func (s *tickFreshnessStats) recordPairCatchingUp(source string, lagSeconds int6
 	if lagSeconds > s.catchUpLagMax {
 		s.catchUpLagMax = lagSeconds
 	}
+}
+
+// recordPairRebuildRequired notes one (org, source) pair that owes a rebuild.
+func (s *tickFreshnessStats) recordPairRebuildRequired(source string) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.sourcesRebuildRequired++
+	s.rebuildRequiredSources = appendDistinctSourceName(s.rebuildRequiredSources, source)
+}
+
+func (s *tickFreshnessStats) snapshotRebuildRequired() (pairs int64, names []string) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	names = make([]string, len(s.rebuildRequiredSources))
+	copy(names, s.rebuildRequiredSources)
+	return s.sourcesRebuildRequired, names
 }
 
 // snapshotCatchUp returns the catch-up fields of the summary line. The lag is
@@ -2280,6 +2301,7 @@ func (c *Coordinator) tick(ctx context.Context, checks *graphCountChecks) {
 	buildSourcesFailed, buildFailedSources := stats.snapshotBuild()
 	pairFailures, pairFailedNames := stats.snapshotPairFailures()
 	sourcesCatchingUp, catchingUpSources, catchUpLagMax := stats.snapshotCatchUp()
+	sourcesRebuildRequired, rebuildRequiredSources := stats.snapshotRebuildRequired()
 	if fenced, hashes := stats.snapshotPurgeFenced(); fenced > 0 {
 		c.logger.WarnContext(ctx, "context_fabric: projection tick skipped organizations fenced by a purge marker",
 			"orgs_purge_fenced", fenced, "org_id_hashes", contextfabric.SanitizeLogStrings(hashes))
@@ -2385,6 +2407,10 @@ func (c *Coordinator) tick(ctx context.Context, checks *graphCountChecks) {
 		// reading this off the bucket would tell an operator the rebuild
 		// queue had shrunk when a source outage started.
 		"orgs_stale", atomic.LoadInt64(&stats.orgsStale),
+		// The per-source share of the rebuild owed: how many (org, source)
+		// pairs owe one, and which sources. Present on every tick, at zero.
+		"sources_rebuild_required", sourcesRebuildRequired,
+		"rebuild_required_sources", contextfabric.SanitizeLogStrings(rebuildRequiredSources),
 		"orgs_build_refused_capped", atomic.LoadInt64(&stats.orgsBuildRefusedCapped),
 		"pending_rebuild_orgs_total", atomic.LoadInt64(&stats.orgsStale),
 		// CHAOS-3882: how many organizations this tick found in
@@ -2595,6 +2621,9 @@ func (c *Coordinator) runOrgLegacy(scope *orgScope, orgID string) {
 			if pairBroke {
 				scope.stats.recordPairFailure(source, pairStage)
 			}
+			if pairStale {
+				scope.stats.recordPairRebuildRequired(source)
+			}
 			if reading.workLeft {
 				scope.stats.recordPairCatchingUp(source, catchUpLagSeconds(c.now(), reading.catchUp))
 			}
@@ -2709,6 +2738,9 @@ func (c *Coordinator) runOrgLifecycle(scope *orgScope, orgID string) {
 			scope.stats.recordPairOutcome(source, pairEvaluated, pairFailed, pairWithheld, truncated)
 			if pairBroke {
 				scope.stats.recordPairFailure(source, pairStage)
+			}
+			if pairStale {
+				scope.stats.recordPairRebuildRequired(source)
 			}
 			if reading.workLeft {
 				scope.stats.recordPairCatchingUp(source, catchUpLagSeconds(c.now(), reading.catchUp))
@@ -2854,6 +2886,9 @@ func (c *Coordinator) runBuildTick(scope *orgScope, orgID string, row contextfab
 			scope.stats.recordBuildPairOutcome(source, buildEvaluated, buildFailed, buildWithheld, truncated)
 			if buildBroke {
 				scope.stats.recordPairFailure(source, buildStage)
+			}
+			if buildRebuild {
+				scope.stats.recordPairRebuildRequired(source)
 			}
 			if buildReading.workLeft {
 				scope.stats.recordPairCatchingUp(source, catchUpLagSeconds(c.now(), buildReading.catchUp))
