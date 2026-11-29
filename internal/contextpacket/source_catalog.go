@@ -41,6 +41,12 @@ type SourceFreshnessExecutor interface {
 	QueryLatestObserved(context.Context, SourceQuery, []ClickHouseBinding) (time.Time, bool, error)
 }
 
+// StatementShapeReporter is optionally implemented by an executor that reads an
+// older statement shape for a table without a migration's columns.
+type StatementShapeReporter interface {
+	StatementShapeWarning(context.Context, SourceQuery) string
+}
+
 type CatalogResult struct {
 	Evidence    []contractsv1.EvidenceRef
 	Watermarks  []contractsv1.SourceWatermark
@@ -91,6 +97,7 @@ func ExecuteCatalogObserved(ctx context.Context, executor SourceQueryExecutor, p
 	latestObserved := map[string]time.Time{}
 	ingest := newIngestReads(executor, plan)
 	freshness, _ := executor.(SourceFreshnessExecutor)
+	shapes, _ := executor.(StatementShapeReporter)
 	for _, query := range SourceQueryCatalogV1 {
 		if err := ctx.Err(); err != nil {
 			return CatalogResult{}, err
@@ -157,6 +164,13 @@ func ExecuteCatalogObserved(ctx context.Context, executor SourceQueryExecutor, p
 		}
 		if len(rows) > 0 || latestObserved[query.ID] != (time.Time{}) {
 			if warning := ingest.read(ctx, query); warning != "" {
+				result.Warnings = append(result.Warnings, warning)
+			}
+		}
+		if shapes != nil && len(rows) == 0 {
+			// Rows carry the sentinel themselves (roleWarnings); an empty table
+			// has none, so the shape reaches the result here.
+			if warning := shapes.StatementShapeWarning(ctx, query); warning != "" {
 				result.Warnings = append(result.Warnings, warning)
 			}
 		}

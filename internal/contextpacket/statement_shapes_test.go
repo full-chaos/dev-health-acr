@@ -120,3 +120,32 @@ func (c *failingProbeClient) Query(_ context.Context, statement string, _ []cont
 	c.evidence = statement
 	return &shapeRows{}, nil
 }
+
+func TestAnEmptyTableBeforeTheMigrationStillReportsTheTierColumnAbsentNote(t *testing.T) {
+	for _, tc := range []struct {
+		name    string
+		columns uint64
+		want    bool
+	}{
+		{"empty table before the migration", 0, true},
+		{"empty table with the column", 1, false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			contextpacket.ResetStatementShapeProbesForTest()
+			defer contextpacket.ResetStatementShapeProbesForTest()
+			client := &shapeClient{columns: tc.columns}
+			plan := contextpacket.ReadPlan{OrgID: "org-1", RepoID: "00000000-0000-0000-0000-000000000001", RepoSlug: "example/widget"}
+			result, err := contextpacket.ExecuteCatalogObserved(context.Background(), contextpacket.NewClickHouseSourceExecutor(client), plan, nil)
+			if err != nil {
+				t.Fatalf("execute catalog: %v", err)
+			}
+			got := false
+			for _, warning := range result.Warnings {
+				got = got || warning == "deployments_pull_request_tier_column_absent"
+			}
+			if got != tc.want {
+				t.Fatalf("column-absent note present = %v, want %v; warnings %v", got, tc.want, result.Warnings)
+			}
+		})
+	}
+}
