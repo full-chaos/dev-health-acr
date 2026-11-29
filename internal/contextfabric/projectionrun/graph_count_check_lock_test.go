@@ -198,6 +198,11 @@ func TestGraphCountCheckRunsOncePerOrgAtATime(t *testing.T) {
 		source.pages.Store(page)
 		waitFor(t, "the next drain", func() bool { return backend.appliedCount() > before })
 	}
+	// A batch applies inside a tick, so seeing one does not prove its tick ended; only an
+	// ended tick starts a check that can be skipped.
+	waitFor(t, "a check skipped for the one in flight", func() bool {
+		return strings.Contains(logs.String(), `"reason":"check_in_flight"`)
+	})
 	if got := backend.reads.Load(); got != 1 {
 		t.Fatalf("a second count check of the org started while the first ran: %d graph count reads", got)
 	}
@@ -210,8 +215,5 @@ func TestGraphCountCheckRunsOncePerOrgAtATime(t *testing.T) {
 	}
 	if got := backend.maxSeen.Load(); got != 1 {
 		t.Fatalf("count reads of one org overlapped: max %d in flight", got)
-	}
-	if !strings.Contains(logs.String(), `"reason":"check_in_flight"`) {
-		t.Fatalf("a check skipped for one in flight must say so:\n%s", logs.String())
 	}
 }
