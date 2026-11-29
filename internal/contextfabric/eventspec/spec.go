@@ -1426,6 +1426,42 @@ func planCarryFamilyTokens() []string {
 	return tokens
 }
 
+func planCarryFamilySourceTokens() []string {
+	vocab := contractsv1.ContextFabricQuestionFamilySourceVocabulary()
+	tokens := make([]string, 0, len(vocab))
+	for _, member := range vocab {
+		tokens = append(tokens, string(member))
+	}
+	return tokens
+}
+
+func planCarryRouteSourceTokens() []string {
+	vocab := contextfabric.FamilyRouteSourceVocabulary()
+	tokens := make([]string, 0, len(vocab))
+	for _, member := range vocab {
+		tokens = append(tokens, string(member))
+	}
+	return tokens
+}
+
+func planCarryRouteClassTokens() []string {
+	vocab := contextfabric.FamilyAgreementClassVocabulary()
+	tokens := make([]string, 0, len(vocab))
+	for _, member := range vocab {
+		tokens = append(tokens, string(member))
+	}
+	return tokens
+}
+
+func planCarryRouteDispositionTokens() []string {
+	vocab := contextfabric.FamilyRouteDispositionVocabulary()
+	tokens := make([]string, 0, len(vocab))
+	for _, member := range vocab {
+		tokens = append(tokens, string(member))
+	}
+	return tokens
+}
+
 // PlanCarry is the Info line (telemetry.go,
 // SlogEngineTelemetry.RecordPlanCarry, CHAOS-4736 seam 7) reporting one
 // APPLIED plan carry. It fires only on a hit; PlanCarryOutcome below is the
@@ -1441,12 +1477,12 @@ var PlanCarry = Event{
 	Fields: []Field{
 		{Key: "org_id", Type: FieldString, Presence: PresenceRequired},
 		{Key: "family_replaced", Type: FieldString, Presence: PresenceRequired, ClosedVocabulary: append([]string{""}, planCarryFamilyTokens()...)},
-		{Key: "source_replaced", Type: FieldString, Presence: PresenceRequired},
+		{Key: "source_replaced", Type: FieldString, Presence: PresenceRequired, ClosedVocabulary: planCarryFamilySourceTokens()},
 		{Key: "family_carried", Type: FieldString, Presence: PresenceRequired, ClosedVocabulary: planCarryFamilyTokens()},
 		{Key: "source_result_id", Type: FieldString, Presence: PresenceRequired},
-		{Key: "family_source", Type: FieldString, Presence: PresenceRequired},
-		{Key: "route_class", Type: FieldString, Presence: PresenceRequired},
-		{Key: "route_disposition", Type: FieldString, Presence: PresenceRequired},
+		{Key: "family_source", Type: FieldString, Presence: PresenceRequired, ClosedVocabulary: planCarryRouteSourceTokens()},
+		{Key: "route_class", Type: FieldString, Presence: PresenceRequired, ClosedVocabulary: planCarryRouteClassTokens()},
+		{Key: "route_disposition", Type: FieldString, Presence: PresenceRequired, ClosedVocabulary: planCarryRouteDispositionTokens()},
 		{Key: "route_switched", Type: FieldBool, Presence: PresenceRequired},
 		{Key: "request_id", Type: FieldString, Presence: PresenceRequired},
 	},
