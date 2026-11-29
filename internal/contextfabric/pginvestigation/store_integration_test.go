@@ -1106,3 +1106,7 @@ func TestStore_grantDigest(t *testing.T) {
 		require.Equal(t, "p:"+hex32, stored.GrantDigest)
 	})
 }
+
+func (engineTupleReuseSynthesizer) ComposeDegraded(context.Context, storage.Principal, contextfabric.SynthesisInput, *contextfabric.SynthesisFailure) (contextfabric.InvestigationResult, error) {
+	return contextfabric.InvestigationResult{}, contextfabric.ErrNoDegradedComposition
+}

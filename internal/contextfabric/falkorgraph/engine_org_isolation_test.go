@@ -160,3 +160,7 @@ func TestEngineWithRealGraphReaderNeverLeaksCrossOrgSubjectFromHostileResultStor
 		t.Fatalf("result subject resolution = %#v, want empty: org B's subject must never leak into org A's investigation via a hostile result store", result.SubjectResolution)
 	}
 }
+
+func (noMatchSynthesizer) ComposeDegraded(context.Context, storage.Principal, contextfabric.SynthesisInput, *contextfabric.SynthesisFailure) (contextfabric.InvestigationResult, error) {
+	return contextfabric.InvestigationResult{}, contextfabric.ErrNoDegradedComposition
+}

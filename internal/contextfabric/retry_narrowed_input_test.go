@@ -350,3 +350,7 @@ func TestAGroupedCohortRetryInputNamesOnlyTheMembersItKeeps(t *testing.T) {
 		t.Fatalf("the grouped retry's input still describes members it left out:\n%s", strings.Join(failures, "\n"))
 	}
 }
+
+func (findingsComposer) ComposeDegraded(context.Context, storage.Principal, SynthesisInput, *SynthesisFailure) (InvestigationResult, error) {
+	return InvestigationResult{}, ErrNoDegradedComposition
+}

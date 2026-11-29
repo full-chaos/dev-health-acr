@@ -246,3 +246,7 @@ func TestAnUndeclaredHealthObligationDoesNotDegradeACohortAnswerAtTheClient(t *t
 		})
 	}
 }
+
+func (undeclaredObligationSynthesizer) ComposeDegraded(context.Context, storage.Principal, cf.SynthesisInput, *cf.SynthesisFailure) (cf.InvestigationResult, error) {
+	return cf.InvestigationResult{}, cf.ErrNoDegradedComposition
+}

@@ -126,3 +126,7 @@ func TestLiveChaos7071DirectReadsComposeFromTheRealEngine(t *testing.T) {
 		t.Fatalf("the engine's registry was asked for %v, want only %s", got, repo.CanonicalID)
 	}
 }
+
+func (chaos7071NoSynthesizer) ComposeDegraded(context.Context, storage.Principal, contextfabric.SynthesisInput, *contextfabric.SynthesisFailure) (contextfabric.InvestigationResult, error) {
+	return contextfabric.InvestigationResult{}, contextfabric.ErrNoDegradedComposition
+}

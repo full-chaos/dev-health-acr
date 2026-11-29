@@ -258,3 +258,7 @@ func AssertQuestionWindowRedemptionParity(t *testing.T, runs []QuestionWindowRed
 		}
 	}
 }
+
+func (questionWindowSynth) ComposeDegraded(context.Context, storage.Principal, contextfabric.SynthesisInput, *contextfabric.SynthesisFailure) (contextfabric.InvestigationResult, error) {
+	return contextfabric.InvestigationResult{}, contextfabric.ErrNoDegradedComposition
+}

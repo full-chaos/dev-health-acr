@@ -432,3 +432,7 @@ func snapshotAvailableFixture(t *testing.T) []byte {
 	}
 	return encoded
 }
+
+func (substitutionSynth) ComposeDegraded(context.Context, storage.Principal, contextfabric.SynthesisInput, *contextfabric.SynthesisFailure) (contextfabric.InvestigationResult, error) {
+	return contextfabric.InvestigationResult{}, contextfabric.ErrNoDegradedComposition
+}

@@ -820,3 +820,7 @@ func TestSuppliedInterpretationContractIsRefusedOnATurnThatEndsBeforeInterpretat
 		t.Fatalf("interpret calls = %d syntheses = %d, want 0 and 0: every one of these turns ends before interpretation", interprets, len(synthesized))
 	}
 }
+
+func (fixedAnswerSynthesizer) ComposeDegraded(context.Context, storage.Principal, contextfabric.SynthesisInput, *contextfabric.SynthesisFailure) (contextfabric.InvestigationResult, error) {
+	return contextfabric.InvestigationResult{}, contextfabric.ErrNoDegradedComposition
+}

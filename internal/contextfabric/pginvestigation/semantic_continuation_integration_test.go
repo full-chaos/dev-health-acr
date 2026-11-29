@@ -350,3 +350,7 @@ func sameValue(a, b any) bool {
 	be, _ := json.Marshal(b)
 	return string(ae) == string(be)
 }
+
+func (extSynth) ComposeDegraded(context.Context, storage.Principal, contextfabric.SynthesisInput, *contextfabric.SynthesisFailure) (contextfabric.InvestigationResult, error) {
+	return contextfabric.InvestigationResult{}, contextfabric.ErrNoDegradedComposition
+}

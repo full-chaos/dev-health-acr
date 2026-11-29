@@ -375,3 +375,7 @@ func TestAStoredRowCorrectedOnReadCarriesNoDecidingPair(t *testing.T) {
 		})
 	}
 }
+
+func (blankRowSynthesizer) ComposeDegraded(context.Context, storage.Principal, cf.SynthesisInput, *cf.SynthesisFailure) (cf.InvestigationResult, error) {
+	return cf.InvestigationResult{}, cf.ErrNoDegradedComposition
+}

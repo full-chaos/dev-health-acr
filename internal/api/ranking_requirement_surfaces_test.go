@@ -239,3 +239,7 @@ func TestRankingRequirementSurvivesRealServingSurfaces(t *testing.T) {
 		})
 	}
 }
+
+func (rankingSurfaceSynthesizer) ComposeDegraded(context.Context, storage.Principal, cf.SynthesisInput, *cf.SynthesisFailure) (cf.InvestigationResult, error) {
+	return cf.InvestigationResult{}, cf.ErrNoDegradedComposition
+}

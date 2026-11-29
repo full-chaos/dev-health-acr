@@ -105,3 +105,7 @@ func TestServedAnchoredCohortIsCompleteWhileTheUnrelatedFailedLookupStaysDisclos
 		t.Errorf("failure lines = %+v, want one naming the unrelated subject", telemetry.neighborLookupFailures)
 	}
 }
+
+func (capturingSynthesizer) ComposeDegraded(context.Context, storage.Principal, contextfabric.SynthesisInput, *contextfabric.SynthesisFailure) (contextfabric.InvestigationResult, error) {
+	return contextfabric.InvestigationResult{}, contextfabric.ErrNoDegradedComposition
+}

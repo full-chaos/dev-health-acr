@@ -927,3 +927,11 @@ func TestClientSynthesisInputBoundReducesUntilFitOrNothingRemovable(t *testing.T
 		})
 	}
 }
+
+func (bundlelessComposer) ComposeDegraded(context.Context, storage.Principal, SynthesisInput, *SynthesisFailure) (InvestigationResult, error) {
+	return InvestigationResult{}, ErrNoDegradedComposition
+}
+
+func (*retryClientComposer) ComposeDegraded(context.Context, storage.Principal, SynthesisInput, *SynthesisFailure) (InvestigationResult, error) {
+	return InvestigationResult{}, ErrNoDegradedComposition
+}

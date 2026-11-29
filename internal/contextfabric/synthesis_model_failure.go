@@ -235,12 +235,6 @@ type SynthesisFailure struct {
 func (f *SynthesisFailure) Error() string { return f.cause.Error() }
 func (f *SynthesisFailure) Unwrap() error { return f.cause }
 
-// DegradedSynthesizer is a Synthesizer that can compose the served answer for
-// a failed call without calling the model again.
-type DegradedSynthesizer interface {
-	ComposeDegraded(ctx context.Context, principal storage.Principal, input SynthesisInput, failure *SynthesisFailure) (InvestigationResult, error)
-}
-
 // ComposeDegraded composes the answer a failed call is served with: the facts,
 // paths and coverage of the input, no model-authored content, a degraded
 // status and the fixed warning.
