@@ -518,7 +518,16 @@ type CanonicalFactReader interface {
 // optional models, but it cannot introduce facts absent from the input.
 type AnswerSynthesizer interface {
 	Synthesize(context.Context, storage.Principal, SynthesisInput) (InvestigationResult, error)
+	// ComposeDegraded composes the answer a failed Synthesize is served with,
+	// without calling a model again. A synthesizer that composes none returns
+	// ErrNoDegradedComposition and the failure stands. A decorator must
+	// delegate it.
+	ComposeDegraded(context.Context, storage.Principal, SynthesisInput, *SynthesisFailure) (InvestigationResult, error)
 }
+
+// ErrNoDegradedComposition is the ComposeDegraded answer of a synthesizer that
+// composes no degraded answer.
+var ErrNoDegradedComposition = errors.New("synthesizer composes no degraded answer")
 
 // InvestigationResultStore persists immutable result snapshots for prior-turn
 // binding, replay, Workbench inspection, and future consumer projections.

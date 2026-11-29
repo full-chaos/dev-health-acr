@@ -2551,3 +2551,7 @@ func takeUnrecordedInvestigateSaves() []string {
 	unrecordedInvestigateSaves.entries = nil
 	return out
 }
+
+func (synthesizerFunc) ComposeDegraded(context.Context, storage.Principal, SynthesisInput, *SynthesisFailure) (InvestigationResult, error) {
+	return InvestigationResult{}, ErrNoDegradedComposition
+}

@@ -712,3 +712,7 @@ func TestSuppliedSynthesisComposerWithoutAParserIsUnavailable(t *testing.T) {
 		t.Fatalf("ComposeForClientSynthesis() error = %v, want ErrClientSynthesisUnavailable", err)
 	}
 }
+
+func (bareClientComposer) ComposeDegraded(context.Context, storage.Principal, SynthesisInput, *SynthesisFailure) (InvestigationResult, error) {
+	return InvestigationResult{}, ErrNoDegradedComposition
+}

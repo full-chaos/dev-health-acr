@@ -290,3 +290,7 @@ func TestWholeFulltextPoolReachesTheCountStepAsACompleteCohort(t *testing.T) {
 		t.Error("the served cohort reports Complete=false over a whole pool below the member cap")
 	}
 }
+
+func (countingSynthesizer) ComposeDegraded(context.Context, storage.Principal, contextfabric.SynthesisInput, *contextfabric.SynthesisFailure) (contextfabric.InvestigationResult, error) {
+	return contextfabric.InvestigationResult{}, contextfabric.ErrNoDegradedComposition
+}

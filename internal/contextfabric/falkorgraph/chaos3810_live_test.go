@@ -180,3 +180,7 @@ type synthesizeFunc func(context.Context, storage.Principal, contextfabric.Synth
 func (f synthesizeFunc) Synthesize(ctx context.Context, principal storage.Principal, input contextfabric.SynthesisInput) (contextfabric.InvestigationResult, error) {
 	return f(ctx, principal, input)
 }
+
+func (synthesizeFunc) ComposeDegraded(context.Context, storage.Principal, contextfabric.SynthesisInput, *contextfabric.SynthesisFailure) (contextfabric.InvestigationResult, error) {
+	return contextfabric.InvestigationResult{}, contextfabric.ErrNoDegradedComposition
+}

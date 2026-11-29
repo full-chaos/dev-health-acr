@@ -597,3 +597,7 @@ func TestRetryStartsFromPristineResolutionNotPassOnesMutation(t *testing.T) {
 		}
 	}
 }
+
+func (failingRetrySynthesizer) ComposeDegraded(context.Context, storage.Principal, SynthesisInput, *SynthesisFailure) (InvestigationResult, error) {
+	return InvestigationResult{}, ErrNoDegradedComposition
+}

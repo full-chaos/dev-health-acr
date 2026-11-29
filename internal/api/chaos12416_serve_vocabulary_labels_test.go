@@ -1253,3 +1253,7 @@ func TestABoundTooSmallForTheStatusWordsLeavesTheAnswerUnharmed(t *testing.T) {
 		t.Fatalf("the shed did not name its tier:\n%s", logs.String())
 	}
 }
+
+func (cutAnswerSynthesizer) ComposeDegraded(context.Context, storage.Principal, cf.SynthesisInput, *cf.SynthesisFailure) (cf.InvestigationResult, error) {
+	return cf.InvestigationResult{}, cf.ErrNoDegradedComposition
+}

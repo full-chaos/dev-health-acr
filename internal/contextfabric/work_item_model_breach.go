@@ -103,12 +103,8 @@ func (e *Engine) degradeWorkItemModelBreach(ctx context.Context, principal stora
 	if !fired || !WorkItemTupleRuleModelCaused(rule) {
 		return result, nil
 	}
-	composer, ok := e.synthesizer.(DegradedSynthesizer)
-	if !ok {
-		return result, nil
-	}
 	failure := workItemModelBreachFailure(rule, "validation", synthesisInputBoundOf(result))
-	composed, err := composer.ComposeDegraded(ctx, principal, basis.Input, failure)
+	composed, err := e.synthesizer.ComposeDegraded(ctx, principal, basis.Input, failure)
 	if err != nil {
 		return result, nil
 	}

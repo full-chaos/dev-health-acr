@@ -386,3 +386,7 @@ func storedPGBoundaryDatabase(t *testing.T) *sql.DB {
 	}
 	return db
 }
+
+func (*storedPGBoundaryFresh) ComposeDegraded(context.Context, storage.Principal, contextfabric.SynthesisInput, *contextfabric.SynthesisFailure) (contextfabric.InvestigationResult, error) {
+	return contextfabric.InvestigationResult{}, contextfabric.ErrNoDegradedComposition
+}

@@ -386,8 +386,8 @@ func (e *Engine) synthesizeAndAssemble(ctx context.Context, principal storage.Pr
 		result, err = e.synthesizer.Synthesize(ctx, principal, synthesisInput)
 		var modelFailure *SynthesisFailure
 		if errors.As(err, &modelFailure) && ctx.Err() == nil {
-			if degraded, ok := e.synthesizer.(DegradedSynthesizer); ok {
-				result, err = degraded.ComposeDegraded(ctx, principal, synthesisInput, modelFailure)
+			if composed, composeErr := e.synthesizer.ComposeDegraded(ctx, principal, synthesisInput, modelFailure); !errors.Is(composeErr, ErrNoDegradedComposition) {
+				result, err = composed, composeErr
 				if err == nil {
 					pending.DegradedFailure = modelFailure
 					pending.ReportedFailure = modelFailure
@@ -396,9 +396,9 @@ func (e *Engine) synthesizeAndAssemble(ctx context.Context, principal storage.Pr
 		}
 		if err == nil && params.WorkItemCensus != nil && ctx.Err() == nil {
 			if rule, breach := workItemModelBreach(result, synthesisInput, resolution, principal); breach {
-				if degraded, ok := e.synthesizer.(DegradedSynthesizer); ok {
-					breach := workItemModelBreachFailure(rule, "synthesis", synthesisInputBoundOf(result))
-					result, err = degraded.ComposeDegraded(ctx, principal, synthesisInput, breach)
+				breach := workItemModelBreachFailure(rule, "synthesis", synthesisInputBoundOf(result))
+				if composed, composeErr := e.synthesizer.ComposeDegraded(ctx, principal, synthesisInput, breach); !errors.Is(composeErr, ErrNoDegradedComposition) {
+					result, err = composed, composeErr
 					if err == nil {
 						pending.ReportedFailure = breach
 					}
@@ -970,15 +970,11 @@ func (e *Engine) synthesizeAndAssemble(ctx context.Context, principal storage.Pr
 // was recorded for the call that failed and is not recorded again, and its
 // input bound described that call's fact set, not this pass's.
 func (e *Engine) recompose(ctx context.Context, principal storage.Principal, input SynthesisInput, failure SynthesisFailure) (InvestigationResult, error) {
-	degraded, ok := e.synthesizer.(DegradedSynthesizer)
-	if !ok {
-		return InvestigationResult{}, errors.New("recompose: the synthesizer composes no degraded answer")
-	}
 	if err := ctx.Err(); err != nil {
 		return InvestigationResult{}, err
 	}
 	failure.Bound = nil
-	return degraded.ComposeDegraded(ctx, principal, input, &failure)
+	return e.synthesizer.ComposeDegraded(ctx, principal, input, &failure)
 }
 
 // discardObservationCoverFrom marks the cover events appended from index from

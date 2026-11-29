@@ -52,9 +52,6 @@ func (e *Engine) factsOnlyEligible(ctx context.Context, params synthesisAssembly
 	if ctx.Err() != nil || params.Recompose != nil || clientSynthesisRequested(params.Request) {
 		return false
 	}
-	if _, ok := e.synthesizer.(DegradedSynthesizer); !ok {
-		return false
-	}
 	return !slices.Contains(first.Limitations, contractsv1.ContextFabricSynthesisFailedFactsOnlyLimitation) &&
 		!slices.Contains(first.Limitations, contractsv1.ContextFabricSynthesisDeadlineLimitation) &&
 		!slices.Contains(first.Limitations, contractsv1.ContextFabricSynthesisNotNarrowableLimitation) &&

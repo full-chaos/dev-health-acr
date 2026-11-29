@@ -579,3 +579,7 @@ func TestTheWindowGateAndOfferLessRowsAreHandledAlikeOnEveryServingSurface(t *te
 		})
 	}
 }
+
+func (surfaceSynthesizer) ComposeDegraded(context.Context, storage.Principal, contextfabric.SynthesisInput, *contextfabric.SynthesisFailure) (contextfabric.InvestigationResult, error) {
+	return contextfabric.InvestigationResult{}, contextfabric.ErrNoDegradedComposition
+}
