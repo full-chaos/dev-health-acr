@@ -1168,7 +1168,7 @@ func (a *Adapter) markLegacyOwnedNodes(ctx context.Context, key string, batch co
 	}
 	if err != nil || !ok {
 		slog.WarnContext(ctx, "context_fabric: owned marker backfill skipped", "reason", "marker_read_failed",
-			"source", contextfabric.SanitizeLogAttr(batch.Source), "failure_class", ownedBackfillFailure(err))
+			"source", contextfabric.SanitizeLogAttr(batch.Source), "failure_class", contextfabric.SanitizeLogAttr(ownedBackfillFailure(err)))
 		return false
 	}
 	if total > 0 {
@@ -1186,7 +1186,7 @@ func (a *Adapter) markLegacyOwnedNodes(ctx context.Context, key string, batch co
 		}
 		if err != nil || !ok {
 			slog.WarnContext(ctx, "context_fabric: owned marker backfill skipped", "reason", "backfill_failed",
-				"source", contextfabric.SanitizeLogAttr(batch.Source), "nodes_marked", marked, "failure_class", ownedBackfillFailure(err))
+				"source", contextfabric.SanitizeLogAttr(batch.Source), "nodes_marked", marked, "failure_class", contextfabric.SanitizeLogAttr(ownedBackfillFailure(err)))
 			return false
 		}
 		marked += int64(n)
