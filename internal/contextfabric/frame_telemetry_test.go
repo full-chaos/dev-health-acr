@@ -2,6 +2,7 @@ package contextfabric
 
 import (
 	"context"
+	"fmt"
 	"log/slog"
 	"reflect"
 	"testing"
@@ -799,7 +800,7 @@ func TestEverySetValuedFieldIsCanonicalOnTheFrameAndInTheEvent(t *testing.T) {
 // assertNoDuplicateSliceFields walks every slice field of a struct and
 // asserts it carries no repeats. Named nowhere: it takes whatever the type
 // has.
-func assertNoDuplicateSliceFields(t *testing.T, label string, value reflect.Value) {
+func assertNoDuplicateSliceFields(t testing.TB, label string, value reflect.Value) {
 	t.Helper()
 	typ := value.Type()
 	checked := 0
@@ -813,6 +814,12 @@ func assertNoDuplicateSliceFields(t *testing.T, label string, value reflect.Valu
 		for j := 0; j < field.Len(); j++ {
 			element := field.Index(j).Interface()
 			if !reflect.TypeOf(element).Comparable() {
+				for k := 0; k < j; k++ {
+					if reflect.DeepEqual(element, field.Index(k).Interface()) {
+						t.Errorf("%s field %s carries duplicate %v -- a set-valued field must be canonical wherever it is carried", label, typ.Field(i).Name, element)
+						break
+					}
+				}
 				continue
 			}
 			if seen[element] {
@@ -823,5 +830,49 @@ func assertNoDuplicateSliceFields(t *testing.T, label string, value reflect.Valu
 	}
 	if checked == 0 {
 		t.Fatalf("no slice fields found on the %s -- this assertion would be vacuous, so the reflection is wrong", label)
+	}
+}
+
+type recordingTB struct {
+	testing.TB
+	errors []string
+	fatals []string
+}
+
+func (r *recordingTB) Helper() {}
+
+func (r *recordingTB) Errorf(format string, args ...any) {
+	r.errors = append(r.errors, fmt.Sprintf(format, args...))
+}
+
+func (r *recordingTB) Fatalf(format string, args ...any) {
+	r.fatals = append(r.fatals, fmt.Sprintf(format, args...))
+}
+
+// TestAssertNoDuplicateSliceFieldsCatchesNonComparableDuplicates pins the
+// helper itself: a repeated element of a non-comparable type must be
+// reported, and a distinct one must not.
+func TestAssertNoDuplicateSliceFieldsCatchesNonComparableDuplicates(t *testing.T) {
+	type nested struct {
+		Names []string
+	}
+	type carrier struct {
+		Items []nested
+	}
+
+	dup := &recordingTB{TB: t}
+	assertNoDuplicateSliceFields(dup, "carrier", reflect.ValueOf(carrier{Items: []nested{
+		{Names: []string{"a"}}, {Names: []string{"b"}}, {Names: []string{"a"}},
+	}}))
+	if len(dup.errors) != 1 {
+		t.Errorf("a planted duplicate of a non-comparable element must be reported once; got errors=%v fatals=%v", dup.errors, dup.fatals)
+	}
+
+	distinct := &recordingTB{TB: t}
+	assertNoDuplicateSliceFields(distinct, "carrier", reflect.ValueOf(carrier{Items: []nested{
+		{Names: []string{"a"}}, {Names: []string{"b"}},
+	}}))
+	if len(distinct.errors) != 0 || len(distinct.fatals) != 0 {
+		t.Errorf("distinct non-comparable elements must pass; got errors=%v fatals=%v", distinct.errors, distinct.fatals)
 	}
 }
