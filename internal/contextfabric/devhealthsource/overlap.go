@@ -519,7 +519,7 @@ func (p sourcePlan) overlapBatch(ctx context.Context, orgID, cursor string, stat
 		pagesPerCall = p.windowPagesPerCall
 	}
 	completed := false
-	var all []candidate
+	var all, walked []candidate
 	page := 0
 	for ; ; page++ {
 		if page == pagesPerCall {
@@ -576,6 +576,7 @@ func (p sourcePlan) overlapBatch(ctx context.Context, orgID, cursor string, stat
 			last := pageRows[len(pageRows)-1]
 			pass.walk = cursorState{Since: last.position(), After: last.sortKey}
 			if all = p.window.unseen(p.windowScope, pageRows); len(all) > 0 {
+				walked = pageRows
 				break
 			}
 		}
@@ -603,9 +604,21 @@ func (p sourcePlan) overlapBatch(ctx context.Context, orgID, cursor string, stat
 		completed = true
 		start()
 	}
+	judged := all
+	all, items := judgePage(all, nil, p.observeNormalization, p.quarantineObserver(orgID))
+	if len(all) < len(judged) {
+		p.logItemBoundCut(ctx, orgID, "overlap", judged, all)
+		// Cut at the batch item bounds: the walk goes on after the last row
+		// this batch carries, and the rows after it are walked again.
+		last := all[len(all)-1]
+		walkedTo := 0
+		for walkedTo < len(walked) && !sortsAfter(walked[walkedTo].position(), walked[walkedTo].sortKey, last.position(), last.sortKey) {
+			walkedTo++
+		}
+		pass.rows -= sourceRows(walked) - sourceRows(walked[:walkedTo])
+		pass.walk = cursorState{Since: last.position(), After: last.sortKey}
+	}
 	p.window.setPass(p.windowScope, pass)
-	normalizeCandidates(all, p.observeNormalization)
-	items := partitionProjectableCandidates(all, p.quarantineObserver(orgID))
 	if !carriesPayload(items) {
 		// Nothing to apply: rows that are only quarantined count as seen
 		// now, so they are not re-judged every tick.

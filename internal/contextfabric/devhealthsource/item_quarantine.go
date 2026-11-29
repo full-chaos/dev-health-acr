@@ -228,6 +228,19 @@ func oversizeScalarMap(properties map[string]contractsv1.ContextFabricScalarValu
 // quarantined, and those rows would be re-read, re-dropped and re-counted on
 // every subsequent tick.
 func partitionProjectableCandidates(all []candidate, observe func(quarantineObservation)) []candidate {
+	var rowObserve func(quarantineObservation, *candidate)
+	if observe != nil {
+		rowObserve = func(o quarantineObservation, _ *candidate) { observe(o) }
+	}
+	return partitionCandidates(all, nil, rowObserve)
+}
+
+// partitionCandidates is partitionProjectableCandidates with two additions for
+// the page item bound cut (page_item_bound.go): every candidate overBound
+// selects is quarantined as a contract bound violation, with the same sweeps
+// as any other drop, and each observation names the candidate it drops (nil
+// for an ignore count, which is per page).
+func partitionCandidates(all []candidate, overBound func(candidate) bool, observe func(quarantineObservation, *candidate)) []candidate {
 	kept := make([]candidate, 0, len(all))
 	quarantinedRelationships := make(map[string]struct{})
 	quarantinedEntities := make(map[string]struct{})
@@ -239,7 +252,13 @@ func partitionProjectableCandidates(all []candidate, observe func(quarantineObse
 			continue
 		}
 		kind, err := validateCandidateItem(c)
-		if err == nil {
+		reason := ""
+		switch {
+		case err != nil:
+			reason = quarantineReason(c, err)
+		case kind != "" && overBound != nil && overBound(c):
+			reason = quarantineContractBoundViolation
+		default:
 			kept = append(kept, c)
 			continue
 		}
@@ -251,10 +270,10 @@ func partitionProjectableCandidates(all []candidate, observe func(quarantineObse
 		}
 		if observe != nil {
 			observe(quarantineObservation{
-				Reason: quarantineReason(c, err),
+				Reason: reason,
 				Detail: quarantineDetail(c),
 				Kind:   kind,
-			})
+			}, &c)
 		}
 	}
 	if observe != nil {
@@ -264,7 +283,7 @@ func partitionProjectableCandidates(all []candidate, observe func(quarantineObse
 		}
 		sort.Strings(types)
 		for _, t := range types {
-			observe(quarantineObservation{Kind: "relationship", Detail: t, IgnoredCount: ignored[t]})
+			observe(quarantineObservation{Kind: "relationship", Detail: t, IgnoredCount: ignored[t]}, nil)
 		}
 	}
 	// An endpoint whose AUTHORITATIVE entity was quarantined must not be left
@@ -316,7 +335,7 @@ func partitionProjectableCandidates(all []candidate, observe func(quarantineObse
 							Reason: quarantineEndpointEntityQuarantined,
 							Kind:   "relationship",
 							Detail: quarantineDetail(c),
-						})
+						}, &c)
 					}
 					continue
 				}
@@ -379,7 +398,7 @@ func partitionProjectableCandidates(all []candidate, observe func(quarantineObse
 // quarantined. Split out from the main pass so the ordering against
 // deduplication is explicit at the call site rather than implied by
 // statement order inside one function.
-func dropOrphanedDependents(all []candidate, quarantinedRelationships map[string]struct{}, observe func(quarantineObservation)) []candidate {
+func dropOrphanedDependents(all []candidate, quarantinedRelationships map[string]struct{}, observe func(quarantineObservation, *candidate)) []candidate {
 	if len(quarantinedRelationships) == 0 {
 		return all
 	}
@@ -393,7 +412,7 @@ func dropOrphanedDependents(all []candidate, quarantinedRelationships map[string
 			if _, dropped := quarantinedRelationships[c.supports]; dropped {
 				if observe != nil {
 					kind, _ := validateCandidateItem(c)
-					observe(quarantineObservation{Reason: quarantineOrphanedDependent, Kind: kind})
+					observe(quarantineObservation{Reason: quarantineOrphanedDependent, Kind: kind}, &c)
 				}
 				continue
 			}
@@ -445,7 +464,7 @@ func quarantineDetail(c candidate) string {
 // second row asserting an identical fact adds no edge the graph does not
 // already have, so losing its evidence ref is a smaller cost than losing the
 // page -- but it IS a cost, which is why it is counted rather than silent.
-func dropDuplicateIdentities(all []candidate, observe func(quarantineObservation)) []candidate {
+func dropDuplicateIdentities(all []candidate, observe func(quarantineObservation, *candidate)) []candidate {
 	seenEntities := make(map[string]struct{}, len(all))
 	seenRelationships := make(map[string]struct{}, len(all))
 	seenEpisodes := make(map[string]struct{}, len(all))
@@ -478,7 +497,7 @@ func dropDuplicateIdentities(all []candidate, observe func(quarantineObservation
 		}
 		if _, duplicate := seen[key]; duplicate {
 			if observe != nil {
-				observe(quarantineObservation{Reason: quarantineDuplicateWithinBatch, Kind: kind, Detail: quarantineDetail(c)})
+				observe(quarantineObservation{Reason: quarantineDuplicateWithinBatch, Kind: kind, Detail: quarantineDetail(c)}, &c)
 			}
 			continue
 		}

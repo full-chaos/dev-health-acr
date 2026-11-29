@@ -1,8 +1,14 @@
 package devhealthsource
 
 import (
+	"bytes"
 	"context"
+	"encoding/json"
 	"fmt"
+	"log/slog"
+	"math/rand"
+	"reflect"
+	"strings"
 	"testing"
 	"time"
 
@@ -13,7 +19,18 @@ import (
 
 var boundCutStamp = time.Date(2025, 4, 2, 9, 0, 0, 0, time.UTC)
 
-type boundCutIncident struct{ active, ended int }
+type boundCutIncident struct {
+	active, ended int
+	// key, when set, is the row's keyset key in place of the incident id.
+	key string
+}
+
+func (i boundCutIncident) rowKey(n int) string {
+	if i.key != "" {
+		return i.key
+	}
+	return boundCutIncidentID(n)
+}
 
 func boundCutIncidentID(n int) string { return fmt.Sprintf("8e4b1d70-2c9a-4f63-b815-%012d", n) }
 func boundCutActiveRepo(n int) string { return fmt.Sprintf("6c2f9a10-4b7e-4d21-9f3a-%012d", n) }
@@ -52,9 +69,9 @@ func boundCutIncidentCandidates(n int, incident boundCutIncident) []candidate {
 func boundCutIncidentTable(incidents []boundCutIncident) entityTable {
 	rows := make(keysetRows, 0, len(incidents))
 	index := map[string]int{}
-	for n := range incidents {
-		rows = append(rows, keysetRow{at: boundCutStamp, key: boundCutIncidentID(n)})
-		index[boundCutIncidentID(n)] = n
+	for n, incident := range incidents {
+		rows = append(rows, keysetRow{at: boundCutStamp, key: incident.rowKey(n)})
+		index[incident.rowKey(n)] = n
 	}
 	return entityTable{name: "incidents", query: func(ctx context.Context, _ contextpacket.ClickHouseQueryClient, orgID string, cursor cursorState, limit int) ([]candidate, bool, error) {
 		return fetch(ctx, rows, "", rowLimitBindings(orgID, cursor, limit), limit, func(r contextpacket.ClickHouseRowScanner) ([]candidate, error) {
@@ -64,7 +81,11 @@ func boundCutIncidentTable(incidents []boundCutIncident) entityTable {
 				return nil, err
 			}
 			n := index[id]
-			return boundCutIncidentCandidates(n, incidents[n]), nil
+			out := boundCutIncidentCandidates(n, incidents[n])
+			for i := range out {
+				out[i].sortKey = id
+			}
+			return out, nil
 		})
 	}}
 }
@@ -262,16 +283,18 @@ func TestPagedReadQuarantinesARowOverABatchItemBoundAlone(t *testing.T) {
 func TestPagedReadCutKeepsTheJudgementOfTheWholePage(t *testing.T) {
 	incidents := []boundCutIncident{{active: 2600}, {active: 2600}, {active: contractsv1.ContextFabricEntityAuthorizationRepositoryMax + 1}}
 	w := newBoundCutWalk()
-	w.pagedWalk(t, w.plan(boundCutEdgeTable(2, incidents[2]), boundCutIncidentTable(incidents)))
+	plan := w.plan(boundCutEdgeTable(2, incidents[2]), boundCutIncidentTable(incidents))
+	var logs bytes.Buffer
+	plan.logger = slog.New(slog.NewJSONHandler(&logs, nil))
+	w.pagedWalk(t, plan)
+	boundCutRequireCutLines(t, &logs, "paged", 4, 2)
 	if got, want := fmt.Sprint(w.batches), "[e1/r2600/t0 e1/r2600/t0]"; got != want {
 		t.Fatalf("batches %s, want %s", got, want)
 	}
 	quarantinedFrom := "incident:" + boundCutIncidentID(2)
-	for id := range w.relationships {
-		for _, r := range boundCutIncidentCandidates(2, incidents[2]) {
-			if r.relationship != nil && r.relationship.RelationshipID == id {
-				t.Fatalf("published relationship %s of the quarantined incident", id)
-			}
+	for _, r := range boundCutIncidentCandidates(2, incidents[2]) {
+		if r.relationship != nil && w.relationships[r.relationship.RelationshipID] != 0 {
+			t.Fatalf("published relationship %s of the quarantined incident", r.relationship.RelationshipID)
 		}
 	}
 	edge := boundCutEdgeTableRelationshipID(t, incidents[2])
@@ -305,6 +328,10 @@ func TestOverlapReadCutsAWindowPageOverTheBatchItemBounds(t *testing.T) {
 	now := boundCutStamp.Add(time.Minute)
 	plan.now = func() time.Time { return now }
 	plan.overlap, plan.window, plan.windowScope = 15*time.Minute, newWindowMemo(), windowScopeFor("org", 0)
+	// No second pass: the one pass must walk on from each cut.
+	plan.windowInterval = time.Hour
+	var logs bytes.Buffer
+	plan.logger = slog.New(slog.NewJSONHandler(&logs, nil))
 	frontier := cursorState{Since: boundCutStamp, After: boundCutIncidentID(len(incidents) - 1)}
 	cursor, err := encodeCursor(frontier)
 	if err != nil {
@@ -334,4 +361,100 @@ func TestOverlapReadCutsAWindowPageOverTheBatchItemBounds(t *testing.T) {
 	}
 	relationships, _ := boundCutWant(incidents)
 	boundCutRequireOnce(t, "relationship", w.relationships, relationships)
+	boundCutRequireCutLines(t, &logs, "overlap", 2, 1)
+	if pass := plan.window.pass(plan.windowScope); pass.walking || pass.rows != len(incidents) {
+		t.Fatalf("pass walking=%v rows=%d, want an ended pass that walked each of the %d rows once", pass.walking, pass.rows, len(incidents))
+	}
+}
+
+// A page whose items fit one batch is judged exactly as before the cut: the
+// same items, normalizations and quarantine observations, in the same order.
+func TestJudgePageKeepsTheVerdictOfAPageInsideTheBounds(t *testing.T) {
+	for i := 0; i < pipelineInvariantCases; i++ {
+		seed := int64(i)
+		control := generateCandidates(rand.New(rand.NewSource(seed))).candidates
+		subject := generateCandidates(rand.New(rand.NewSource(seed))).candidates
+		var controlNormalized, subjectNormalized []normalizationObservation
+		var controlQuarantined, subjectQuarantined []quarantineObservation
+		normalizeCandidates(control, func(o normalizationObservation) { controlNormalized = append(controlNormalized, o) })
+		controlItems := partitionProjectableCandidates(control, func(o quarantineObservation) { controlQuarantined = append(controlQuarantined, o) })
+		kept, items := judgePage(subject, nil,
+			func(o normalizationObservation) { subjectNormalized = append(subjectNormalized, o) },
+			func(o quarantineObservation) { subjectQuarantined = append(subjectQuarantined, o) })
+		switch {
+		case len(kept) != len(subject):
+			t.Fatalf("SEED=%d: kept %d of %d candidates, want the whole page", seed, len(kept), len(subject))
+		case !reflect.DeepEqual(items, controlItems):
+			t.Fatalf("SEED=%d: the judged items differ from the page judged before the cut", seed)
+		case !reflect.DeepEqual(subjectNormalized, controlNormalized):
+			t.Fatalf("SEED=%d: normalizations %v, want %v", seed, subjectNormalized, controlNormalized)
+		case !reflect.DeepEqual(subjectQuarantined, controlQuarantined):
+			t.Fatalf("SEED=%d: quarantine observations %v, want %v", seed, subjectQuarantined, controlQuarantined)
+		}
+	}
+}
+
+// The cut ends a page only at a row whose key the cursor can carry.
+func TestPagedReadCutEndsAtARowTheCursorCarries(t *testing.T) {
+	long := "b-" + strings.Repeat("k", contractsv1.ContextFabricProjectionCursorMaxLength)
+	incidents := []boundCutIncident{{active: 1000, key: "a-0"}, {active: 1000, key: long}, {active: 3500, key: "c-0"}}
+	w := newBoundCutWalk()
+	plan := w.plan(boundCutIncidentTable(incidents))
+	batch, published, err := plan.pagedBatch(context.Background(), "org", "", cursorState{}, false)
+	if err != nil || !published {
+		t.Fatalf("published=%v err=%v, want the first batch", published, err)
+	}
+	w.take(t, batch)
+	if got, want := fmt.Sprint(w.batches), "[e1/r1000/t0]"; got != want {
+		t.Fatalf("first batch %s, want %s: the cut must not end on the row with the long key", got, want)
+	}
+	if state, err := decodeCursor(batch.NextCursor); err != nil || state.After != "a-0" {
+		t.Fatalf("next cursor %+v (%v), want the first row", state, err)
+	}
+}
+
+// Rows whose relationship type is ignored are counted on the batch whose
+// rows carry them, so a row read again after a cut is counted once.
+func TestPagedReadCutCountsIgnoredRowsOnce(t *testing.T) {
+	ignoredRows := keysetRows{{at: boundCutStamp, key: "0-ignored"}, {at: boundCutStamp, key: "9-ignored"}}
+	ignoredTable := entityTable{name: "ignored_edges", query: func(ctx context.Context, _ contextpacket.ClickHouseQueryClient, orgID string, cursor cursorState, limit int) ([]candidate, bool, error) {
+		return fetch(ctx, ignoredRows, "", rowLimitBindings(orgID, cursor, limit), limit, func(r contextpacket.ClickHouseRowScanner) ([]candidate, error) {
+			var at time.Time
+			var key string
+			if err := r.Scan(&at, &key); err != nil {
+				return nil, err
+			}
+			return []candidate{{observedAt: at, cursorAt: at, sortKey: key, ignoredType: "IGNORED_TEST_TYPE"}}, nil
+		})
+	}}
+	w := newBoundCutWalk()
+	ignored := 0
+	plan := w.plan(ignoredTable, boundCutIncidentTable(boundCutIncidents(2, 2600, 0)))
+	plan.observeQuarantine = func(o quarantineObservation) { ignored += o.IgnoredCount }
+	w.pagedWalk(t, plan)
+	if got, want := fmt.Sprint(w.batches), "[e1/r2600/t0 e1/r2600/t0]"; got != want {
+		t.Fatalf("batches %s, want %s", got, want)
+	}
+	if ignored != len(ignoredRows) {
+		t.Fatalf("counted %d ignored rows, want %d", ignored, len(ignoredRows))
+	}
+}
+
+// boundCutRequireCutLines requires exactly one cut line, with its path and
+// row counts.
+func boundCutRequireCutLines(t *testing.T, logs *bytes.Buffer, path string, read, kept int) {
+	t.Helper()
+	var lines []map[string]any
+	for _, raw := range strings.Split(strings.TrimSpace(logs.String()), "\n") {
+		var line map[string]any
+		if json.Unmarshal([]byte(raw), &line) == nil && line["msg"] == itemBoundCutMessage {
+			lines = append(lines, line)
+		}
+	}
+	if len(lines) != 1 {
+		t.Fatalf("%d cut lines, want 1: %v", len(lines), lines)
+	}
+	if lines[0]["path"] != path || lines[0]["rows_read"] != float64(read) || lines[0]["rows_kept"] != float64(kept) {
+		t.Fatalf("cut line %v, want path %s rows_read %d rows_kept %d", lines[0], path, read, kept)
+	}
 }
