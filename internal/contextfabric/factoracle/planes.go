@@ -709,12 +709,33 @@ func (p *VenuePlanes) LimitedCalls() (count int, waited time.Duration) {
 func (p *VenuePlanes) noteLimited(tool, via string, attempt int, wait time.Duration) {
 	p.mu.Lock()
 	p.limited++
-	p.waited += wait
 	count := p.limited
 	p.mu.Unlock()
 	if p.Logf != nil {
 		p.Logf("venue %s rate limited via %s (attempt %d, 429 count %d): waiting %s", tool, via, attempt+1, count, wait)
 	}
+}
+
+// waitLimited sleeps the rate limit wait and adds to the waited total only the
+// time that passed: a wait the deadline cuts short counts what it spent.
+func (p *VenuePlanes) waitLimited(ctx context.Context, wait time.Duration) bool {
+	start := time.Now()
+	timer := time.NewTimer(wait)
+	defer timer.Stop()
+	select {
+	case <-ctx.Done():
+		p.addWaited(time.Since(start))
+		return false
+	case <-timer.C:
+		p.addWaited(wait)
+		return true
+	}
+}
+
+func (p *VenuePlanes) addWaited(d time.Duration) {
+	p.mu.Lock()
+	p.waited += d
+	p.mu.Unlock()
 }
 
 // pace holds a call until MinInterval has passed since the last one.
@@ -755,10 +776,8 @@ func (p *VenuePlanes) call(ctx context.Context, tool string, arguments any) (jso
 				wait = time.Duration(min(seconds, 60)) * time.Second
 			}
 			p.noteLimited(tool, "HTTP 429", attempt, wait)
-			select {
-			case <-ctx.Done():
+			if !p.waitLimited(ctx, wait) {
 				return nil, fmt.Errorf("venue call %s: rate limited and the run deadline passed", tool)
-			case <-time.After(wait):
 			}
 			continue
 		}
@@ -770,10 +789,8 @@ func (p *VenuePlanes) call(ctx context.Context, tool string, arguments any) (jso
 			// The API behind the MCP server answered its own rate limit; the
 			// server hands that on as a tool error.
 			p.noteLimited(tool, "tool error", attempt, 5*time.Second)
-			select {
-			case <-ctx.Done():
+			if !p.waitLimited(ctx, 5*time.Second) {
 				return nil, fmt.Errorf("venue call %s: rate limited and the run deadline passed", tool)
-			case <-time.After(5 * time.Second):
 			}
 			continue
 		}

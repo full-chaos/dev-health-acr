@@ -355,16 +355,16 @@ func (r *Resolver) repositoryTargets(ctx context.Context, principal storage.Prin
 // discoveredTargets finds the repositories a row maps to and keeps the ones
 // the caller may read.
 func (r *Resolver) discoveredTargets(ctx context.Context, principal storage.Principal, discovery contextpacket.SourceRowDiscovery, entityID string, read contextpacket.SourceRowRead, grammar string, decision *contextfabric.SourceRowDecision) ([]target, error) {
-	scopes, err := r.rows.SourceRowRepositories(ctx, principal.OrgID, discovery, entityID)
+	scopes, saturated, err := r.discover(ctx, principal, discovery, entityID)
 	if err != nil {
 		return nil, err
 	}
-	if len(scopes) > contextpacket.MaxSourceRowRepositories() {
-		decision.Repositories += len(scopes)
+	kept := admitted(principal, scopes, decision)
+	if saturated && len(kept) > 0 {
 		return nil, errSaturated
 	}
 	var targets []target
-	for _, scope := range admitted(principal, scopes, decision) {
+	for _, scope := range kept {
 		targets = append(targets, target{scope: scope, read: read, grammar: grammar})
 	}
 	return targets, nil
@@ -825,6 +825,7 @@ func admitsWildcard(principal storage.Principal) bool {
 // grant in Go and returns the repositories the row may be read in.
 func (r *Resolver) encodedTargets(ctx context.Context, principal storage.Principal, spec encodedSpec, values []string, read contextpacket.SourceRowRead, decision *contextfabric.SourceRowDecision) ([]target, error) {
 	var anchors []contractsv1.ResolvedScope
+	var anchorSaturated bool
 	var err error
 	if spec.anchorByID {
 		anchors, err = r.rows.RepositoryByID(ctx, principal.OrgID, values[spec.anchorSegment])
@@ -833,14 +834,15 @@ func (r *Resolver) encodedTargets(ctx context.Context, principal storage.Princip
 			return nil, errSaturated
 		}
 	} else {
-		anchors, err = r.discover(ctx, principal, spec.anchorDiscovery, values[spec.anchorSegment], decision)
+		anchors, anchorSaturated, err = r.discover(ctx, principal, spec.anchorDiscovery, values[spec.anchorSegment])
 	}
 	if err != nil {
 		return nil, err
 	}
 	found := make([][]contractsv1.ResolvedScope, len(spec.endpoints))
+	endSaturated := make([]bool, len(spec.endpoints))
 	for index, end := range spec.endpoints {
-		if found[index], err = r.discover(ctx, principal, end.discovery, values[end.segment], decision); err != nil {
+		if found[index], endSaturated[index], err = r.discover(ctx, principal, end.discovery, values[end.segment]); err != nil {
 			return nil, err
 		}
 	}
@@ -858,6 +860,7 @@ func (r *Resolver) encodedTargets(ctx context.Context, principal storage.Princip
 	if err != nil {
 		return nil, err
 	}
+	saturated := anchorSaturated && len(admittedAnchors) > 0
 	readable := make([]contractsv1.ResolvedScope, 0, len(anchors))
 	for _, scope := range admittedAnchors {
 		if strings.TrimSpace(scope.RepoSlug) != "" || (scope.RepoID == zeroRepositoryID && r.repoLess != nil) {
@@ -874,6 +877,7 @@ func (r *Resolver) encodedTargets(ctx context.Context, principal storage.Princip
 		if err != nil {
 			return nil, err
 		}
+		saturated = saturated || (endSaturated[index] && len(admittedEnds) > 0)
 		if len(found[index]) == 0 {
 			// E1 (CHAOS-12299): an unresolved optional endpoint does not
 			// pass for a project-only caller; both ends must pass.
@@ -885,6 +889,9 @@ func (r *Resolver) encodedTargets(ctx context.Context, principal storage.Princip
 			allowed = false
 		}
 		allowed = allowed && len(admittedEnds) > 0
+	}
+	if saturated {
+		return nil, errSaturated
 	}
 	allowed = allowed && teamAdmitted
 	if !allowed {
@@ -929,17 +936,17 @@ func (r *Resolver) teamAdmitted(ctx context.Context, principal storage.Principal
 	return false, false, nil
 }
 
-// discover runs one repository discovery and refuses a saturated list.
-func (r *Resolver) discover(ctx context.Context, principal storage.Principal, discovery contextpacket.SourceRowDiscovery, entityID string, decision *contextfabric.SourceRowDecision) ([]contractsv1.ResolvedScope, error) {
-	scopes, err := r.rows.SourceRowRepositories(ctx, principal.OrgID, discovery, entityID)
+// discover runs one repository discovery. A list longer than the bound is
+// saturated (it may hold only part of the row's repositories): the caller
+// refuses it as ambiguous only when the grant admits one of its repositories,
+// after every other read, so a list the grant reaches none of is decided as
+// one out of the grant.
+func (r *Resolver) discover(ctx context.Context, principal storage.Principal, discovery contextpacket.SourceRowDiscovery, entityID string) (scopes []contractsv1.ResolvedScope, saturated bool, err error) {
+	scopes, err = r.rows.SourceRowRepositories(ctx, principal.OrgID, discovery, entityID)
 	if err != nil {
-		return nil, err
+		return nil, false, err
 	}
-	if len(scopes) > contextpacket.MaxSourceRowRepositories() {
-		decision.Repositories += len(scopes)
-		return nil, errSaturated
-	}
-	return scopes, nil
+	return scopes, len(scopes) > contextpacket.MaxSourceRowRepositories(), nil
 }
 
 // pullRequestExcerpt names the pull request: repository (only when its slug is
