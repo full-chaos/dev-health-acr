@@ -50,12 +50,12 @@ func rankEvidence(evidence []contractsv1.EvidenceRef, scope contractsv1.Resolved
 	}
 	beforeDedupe := len(refs)
 	refs = deduplicateEvidence(refs)
-	scores, goalFit := effectiveGoalScores(refs, goal, roles)
+	duplicates := beforeDedupe - len(refs)
+	scores, goalFit := effectiveGoalScores(refs, ownScores, goal, roles)
 	sort.Slice(refs, func(i, j int) bool { return evidenceBefore(refs[i], refs[j], scores, roles) })
 	refs = requestedEvidenceCategories(refs, requested, roles)
-	candidates := len(refs)
 	refs, truncated, laterRows := allocateCategories(refs, scores, maxItems, roles)
-	slog.Debug("context packet ranking", "event", "ranking_decided", "evidence_in", beforeDedupe, "duplicates_dropped", beforeDedupe-candidates, "kept", len(refs), "max_items", maxItems, "truncated", truncated, "goal_words", len(goalWords(goal)), "failure_fit", goalFit.failure, "code_health_fit", goalFit.codeHealth, "goal_fit_lifted", goalFit.lifted)
+	slog.Debug("context packet ranking", "event", "ranking_decided", "evidence_in", beforeDedupe, "duplicates_dropped", duplicates, "kept", len(refs), "max_items", maxItems, "truncated", truncated, "goal_words", len(goalWords(goal)), "failure_fit", goalFit.failure, "code_health_fit", goalFit.codeHealth, "goal_fit_lifted", goalFit.lifted)
 	items := make([]contractsv1.ContextPacketItem, 0, len(refs))
 	for _, ref := range refs {
 		items = append(items, evidenceItemWithRoles(ref, scope, roles))
@@ -383,7 +383,8 @@ func itemEvidenceRefIDs(ref contractsv1.EvidenceRef, r rule) []string {
 	return ids
 }
 
-// effectiveGoalScores is the goal rank every item sorts by, encoded as
+// effectiveGoalScores is the goal rank every item sorts by; own holds each
+// ref's goal score from before deduplication, so no row is scored twice. It is encoded as
 // 2*score plus one when the score is the item's own. A cause is ranked at least
 // as high as every cause of a weaker match tier: its score is the largest goal
 // score among the causes of its own tier and weaker ones. The rank is a
@@ -391,12 +392,10 @@ func itemEvidenceRefIDs(ref contractsv1.EvidenceRef, r rule) []string {
 // inherited score loses to an equal own score, so an unrelated exact cause
 // never outranks an item that names the goal itself at an equal score; a cause that inherits a higher score can still tie and win by tier; among causes with no own
 // match the tier order holds.
-func effectiveGoalScores(refs []contractsv1.EvidenceRef, goal string, roles roleResolver) (map[string]int, goalFitDecision) {
-	own := make(map[string]int, len(refs))
+func effectiveGoalScores(refs []contractsv1.EvidenceRef, own map[string]int, goal string, roles roleResolver) (map[string]int, goalFitDecision) {
 	bestAtOrBelow := map[int]int{}
 	for _, ref := range refs {
-		score := goalScore(ref, goal)
-		own[ref.EvidenceRefID] = max(own[ref.EvidenceRefID], score)
+		score := own[ref.EvidenceRefID]
 		if rule := roles.rule(ref); rule.category == contractsv1.CategoryCause && rule.subRank > 0 {
 			bestAtOrBelow[rule.subRank] = max(bestAtOrBelow[rule.subRank], score)
 		}
