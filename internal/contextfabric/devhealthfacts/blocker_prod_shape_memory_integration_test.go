@@ -186,8 +186,9 @@ GROUP BY normalized_query_hash ORDER BY max(memory_usage) DESC`, mark)
 	return out
 }
 
-// blockerProdShapeBlockSizeOffenders reads the max_block_size each blocker
-// statement EXECUTED with from system.query_log (its Settings map, not the
+// blockerProdShapeBlockSizeOffenders reads the max_block_size every
+// execution of each blocker statement ran with, per normalized hash (min and
+// max over the executions), from system.query_log (its Settings map, not the
 // statement text or the Go source), and returns the statements that did not run
 // with want rows per block (the blocker statements aggregate with uniqExactIf;
 // the authorization read that precedes them is a different statement). A wrapper or session default that drops the
@@ -207,7 +208,7 @@ func blockerProdShapeBlockSizeOffenders(t *testing.T, ctx context.Context, direc
 	if err := direct.Exec(ctx, `SYSTEM FLUSH LOGS`); err != nil {
 		t.Fatalf("flush logs: %v", err)
 	}
-	rows, err := direct.Query(ctx, `SELECT normalized_query_hash, any(Settings['max_block_size']), position(any(query), 'uniqExactIf') > 0, any(substring(replaceRegexpAll(query, '\\s+', ' '), 1, 110))
+	rows, err := direct.Query(ctx, `SELECT normalized_query_hash, min(Settings['max_block_size']), max(Settings['max_block_size']), position(any(query), 'uniqExactIf') > 0, any(substring(replaceRegexpAll(query, '\\s+', ' '), 1, 110))
 FROM system.query_log WHERE `+queryLogSinceMark+` AND type = 'QueryFinish' AND query_kind = 'Select'
   AND has(tables, concat(currentDatabase(), '.work_item_dependencies')) 
 GROUP BY normalized_query_hash`, mark)
@@ -217,9 +218,9 @@ GROUP BY normalized_query_hash`, mark)
 	defer rows.Close()
 	for rows.Next() {
 		var hash uint64
-		var blockSize, head string
+		var minBlockSize, maxBlockSize, head string
 		var aggregates bool
-		if err := rows.Scan(&hash, &blockSize, &aggregates, &head); err != nil {
+		if err := rows.Scan(&hash, &minBlockSize, &maxBlockSize, &aggregates, &head); err != nil {
 			t.Fatal(err)
 		}
 		if !aggregates {
@@ -227,9 +228,9 @@ GROUP BY normalized_query_hash`, mark)
 			continue
 		}
 		statements++
-		t.Logf("PRODSHAPE executed max_block_size %q (want %q) statement %d: %s", blockSize, want, hash, head)
-		if blockSize != want {
-			offenders = append(offenders, fmt.Sprintf("%d max_block_size=%q: %s", hash, blockSize, head))
+		t.Logf("PRODSHAPE executed max_block_size min %q max %q (want %q) statement %d: %s", minBlockSize, maxBlockSize, want, hash, head)
+		if minBlockSize != want || maxBlockSize != want {
+			offenders = append(offenders, fmt.Sprintf("%d max_block_size min=%q max=%q: %s", hash, minBlockSize, maxBlockSize, head))
 		}
 	}
 	return offenders, statements, others
@@ -621,6 +622,28 @@ func TestTeamBlockerStatementsOnTheProductionShapeOnRealClickHouse(t *testing.T)
 	}()
 	if rollbackStatements != blockerProdShapeBlockerStatements || len(rollbackOthers) != 1 || len(rollbackOffenders) != rollbackStatements {
 		t.Errorf("with #1256 and #1304 undone, %d of %d blocker statements lacked max_block_size = 8192: the read-back cannot catch the rollback", len(rollbackOffenders), rollbackStatements)
+	}
+	// The read-back judges every execution of a statement, not one per
+	// normalized hash: one statement run under 8192 and again under the server
+	// default shares a hash, and the 8192 run must not hide the other. The
+	// control (every run at 8192) must find no offender.
+	plantedBlockSize := func(sizes ...int) (offenders []string, statements int) {
+		mark := serverNowMicros(t, ctx, direct)
+		for _, size := range sizes {
+			var n uint64
+			sized := clickhouse.Context(ctx, clickhouse.WithSettings(clickhouse.Settings{"max_block_size": size}))
+			if err := direct.QueryRow(sized, `SELECT uniqExactIf(org_id, 1) FROM work_item_dependencies WHERE org_id = ?`, blockerProdShapeOrg).Scan(&n); err != nil {
+				t.Fatalf("planted execution at max_block_size %d: %v", size, err)
+			}
+		}
+		offenders, statements, _ = blockerProdShapeBlockSizeOffenders(t, ctx, direct, mark, "8192")
+		return offenders, statements
+	}
+	if offenders, statements := plantedBlockSize(8192, 8192); statements != 1 || len(offenders) != 0 {
+		t.Errorf("control, every execution at 8192: %d statements, offenders %q, want 1 and none", statements, offenders)
+	}
+	if offenders, statements := plantedBlockSize(8192, 65409); statements != 1 || len(offenders) != 1 {
+		t.Errorf("planted, one execution at 8192 and one at 65409 under one hash: %d statements, offenders %q, want 1 and exactly one offender", statements, offenders)
 	}
 	// Advisory, not a guard: the real rollback's memory reading is logged only.
 	func() {
