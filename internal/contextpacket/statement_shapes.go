@@ -17,16 +17,18 @@ type statementShape struct {
 	table   string
 	columns []string
 	replace map[string]string
+	warning string
 	probe   *columnprobe.Probe
 }
 
 var statementShapes = map[string]*statementShape{
 	"deployments.v1": newStatementShape("deployments", []string{"pull_request_tier"},
-		map[string]string{deploymentTierExpression + " pull_request_tier": "'" + deploymentTierColumnAbsent + "' pull_request_tier"}),
+		map[string]string{deploymentTierExpression + " pull_request_tier": "'" + deploymentTierColumnAbsent + "' pull_request_tier"},
+		"deployments_pull_request_tier_column_absent"),
 }
 
-func newStatementShape(table string, columns []string, replace map[string]string) *statementShape {
-	return &statementShape{table: table, columns: columns, replace: replace, probe: columnprobe.New("catalog_"+table+"_columns", table, columns)}
+func newStatementShape(table string, columns []string, replace map[string]string, warning string) *statementShape {
+	return &statementShape{table: table, columns: columns, replace: replace, warning: warning, probe: columnprobe.New("catalog_"+table+"_columns", table, columns)}
 }
 
 // olderStatement is the statement for a table without the columns.
@@ -46,7 +48,14 @@ func resolveStatement(ctx context.Context, client ClickHouseQueryClient, query S
 	if !ok || client == nil {
 		return query.Statement
 	}
-	if shape.probe.Available(ctx, func(ctx context.Context, statement string, names []string) (uint64, error) {
+	if shape.available(ctx, client) {
+		return query.Statement
+	}
+	return shape.olderStatement(query.Statement)
+}
+
+func (s *statementShape) available(ctx context.Context, client ClickHouseQueryClient) bool {
+	return s.probe.Available(ctx, func(ctx context.Context, statement string, names []string) (uint64, error) {
 		rows, err := client.Query(ctx, statement, []ClickHouseBinding{{Name: "names", Value: names}})
 		if err != nil {
 			return 0, err
@@ -60,10 +69,18 @@ func resolveStatement(ctx context.Context, client ClickHouseQueryClient, query S
 			return 0, err
 		}
 		return count, nil
-	}, time.Now()) {
-		return query.Statement
+	}, time.Now())
+}
+
+// StatementShapeWarning is the disclosure for a query whose table lacks the
+// migration's columns: the executor read the older shape. It is empty for a
+// query with no declared shape or a table that has the columns.
+func (e *ClickHouseSourceExecutor) StatementShapeWarning(ctx context.Context, query SourceQuery) string {
+	shape, ok := statementShapes[query.ID]
+	if !ok || e == nil || e.client == nil || shape.available(ctx, e.client) {
+		return ""
 	}
-	return shape.olderStatement(query.Statement)
+	return shape.warning
 }
 
 // OlderStatement returns the statement of a catalog query for a table without
