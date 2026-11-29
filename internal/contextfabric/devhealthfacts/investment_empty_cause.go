@@ -114,7 +114,7 @@ func (p *InvestmentProvider) teamEmptyCauses(ctx context.Context, orgID string, 
 		switch {
 		case all > in:
 			causes[teamID] = emptyCause{token: investmentTeamUnitsOutsideRun, outside: all - in}
-		case in > 0 && positive > 0:
+		case in > 0:
 			causes[teamID] = emptyCause{token: investmentTeamUnitsUnattrib, positive: positive}
 		}
 	}
