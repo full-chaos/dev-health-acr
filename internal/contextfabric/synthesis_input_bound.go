@@ -79,9 +79,13 @@ func boundSynthesisFacts(facts []CanonicalFact, ranking factRanking, overflow *M
 	if overflow == nil || overflow.Bytes <= 0 || overflow.MaxBytes <= 0 {
 		return facts, false, SynthesisInputSelectionPosition
 	}
-	protected := make(map[string]struct{}, len(ranking.committed))
+	type subjectKey struct {
+		kind SubjectKind
+		id   string
+	}
+	protected := make(map[subjectKey]struct{}, len(ranking.committed))
 	for _, subject := range ranking.committed {
-		protected[subject.CanonicalID] = struct{}{}
+		protected[subjectKey{subject.Kind, subject.CanonicalID}] = struct{}{}
 	}
 	quota := factCountsByKind(facts)
 	for kind, count := range quota {
@@ -92,7 +96,7 @@ func boundSynthesisFacts(facts []CanonicalFact, ranking factRanking, overflow *M
 		quota[kind] = keep
 	}
 	for _, fact := range facts {
-		if _, ok := protected[fact.Subject.CanonicalID]; ok {
+		if _, ok := protected[subjectKey{fact.Subject.Kind, fact.Subject.CanonicalID}]; ok {
 			quota[fact.Kind]--
 		}
 	}
@@ -100,14 +104,14 @@ func boundSynthesisFacts(facts []CanonicalFact, ranking factRanking, overflow *M
 	byKind := make(map[FactKind][]int)
 	for index, fact := range facts {
 		scores[index] = ranking.score(fact)
-		if _, ok := protected[fact.Subject.CanonicalID]; !ok {
+		if _, ok := protected[subjectKey{fact.Subject.Kind, fact.Subject.CanonicalID}]; !ok {
 			byKind[fact.Kind] = append(byKind[fact.Kind], index)
 		}
 	}
 	selection := SynthesisInputSelectionPosition
 	keep := make([]bool, len(facts))
 	for index, fact := range facts {
-		if _, ok := protected[fact.Subject.CanonicalID]; ok {
+		if _, ok := protected[subjectKey{fact.Subject.Kind, fact.Subject.CanonicalID}]; ok {
 			keep[index] = true
 		}
 	}

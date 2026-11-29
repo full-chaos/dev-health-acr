@@ -174,3 +174,17 @@ func TestBoundSynthesisFactsReportsPositionWhenOnlyTheCutTailMoves(t *testing.T)
 		t.Fatalf("selection = %q, want position: the first four read are the named four", selection)
 	}
 }
+
+func TestBoundSynthesisFactsProtectsOnlyTheCommittedKindNotAnotherKindWithTheSameID(t *testing.T) {
+	team := relevanceFact(FactWork, "shared", *atDay(1), nil)
+	team.Subject.Kind = SubjectTeam
+	project := relevanceFact(FactWork, "shared", *atDay(1), nil)
+	project.Subject.Kind = SubjectProject
+	ranking := factRanking{committed: []SubjectRef{team.Subject}}
+
+	bounded, reduced, _ := boundSynthesisFacts([]CanonicalFact{team, project}, ranking, &ModelInputOverflow{Bytes: 200, MaxBytes: 100})
+
+	if !reduced || len(bounded) != 1 || bounded[0].Subject.Kind != SubjectTeam {
+		t.Fatalf("kept = %+v reduced = %v, want only the committed team fact: the project fact shares its id, not its kind", bounded, reduced)
+	}
+}
