@@ -33,6 +33,46 @@ const (
 	handleMentioned
 )
 
+// traceExplicitHandleDecisions puts the subjects the explicit-handle step added to,
+// or took out of, Committed into the decision trace: a "committed" line for each
+// addition and a "displaced" line for each removal, both under the evidence
+// census gate. Without them the trace names only the commits made before the step.
+func traceExplicitHandleDecisions(tracer ResolutionTracer, requestID string, before, after []contextfabric.SubjectRef, bases contextfabric.CommitBasisSet) {
+	if tracer == nil {
+		return
+	}
+	var added, removed []contextfabric.SubjectRef
+	for _, subject := range after {
+		if !slices.Contains(before, subject) {
+			added = append(added, subject)
+		}
+	}
+	for _, subject := range before {
+		if !slices.Contains(after, subject) {
+			removed = append(removed, subject)
+		}
+	}
+	total := len(added) + len(removed)
+	index := 0
+	for _, subject := range removed {
+		index++
+		tracer.Trace(ResolutionTraceEvent{
+			RequestID: requestID, Stage: "decision", Subject: subject,
+			Outcome: "displaced", CommitGate: commitGateExplicitHandleCensus, PopulationBasis: "none",
+			Index: index, Total: total,
+		})
+	}
+	for _, subject := range added {
+		index++
+		tracer.Trace(ResolutionTraceEvent{
+			RequestID: requestID, Stage: "decision", Subject: subject,
+			Outcome: "committed", WinningMechanism: string(contextfabric.MatchExact), CommitGate: commitGateExplicitHandleCensus,
+			CommitBasis: string(bases.For(subject)), PopulationBasis: "none",
+			Index: index, Total: total,
+		})
+	}
+}
+
 // namedHandles is what the turn names beside what it committed. Only a named or an
 // absent frame can claim a handle: in a cohort or a grouped question a handle is an
 // example, and committing it would change what the answer is about. bound is the
