@@ -404,7 +404,6 @@ type AnchorBindingTransitionFields struct {
 	ServedCountKind                 string
 	ServedCountID                   string
 	SubstitutionGuard               string
-	RequestID                       string
 	// constructed (CHAOS-5516 r1 fix): an UNEXPORTED marker, generated on
 	// every AnchorBindingTransitionFields uniformly, set ONLY by NewAnchorBindingTransitionFields below. A caller
 	// outside this package cannot set an unexported field via a composite
@@ -418,7 +417,7 @@ type AnchorBindingTransitionFields struct {
 
 // NewAnchorBindingTransitionFields is the generated constructor for AnchorBindingTransitionFields -- every
 // field AnchorBindingTransition.Fields declares is a required parameter.
-func NewAnchorBindingTransitionFields(orgID string, resultID string, parentResultID string, site string, evaluation string, parentBinding string, bindingAdmission string, admissionRememberedCheck string, admissionRememberedReason string, admissionRememberedContextError string, admissionAgeSeconds int, fromState string, fromKind string, fromID string, fromProof string, fromReason string, fromOriginResultID string, fromGraphEpoch int, fromContenderKind string, fromContenderID string, fromProvenFreshnessEpoch int, fromProvenFreshnessDigest string, fromPolicyVersion string, fromProvenAt string, fromWitness []string, parentGraphEpoch int, graphEpoch int, frameExpressionKind string, frameMemberKind string, anchorTermCount int, anchorTermMatchedIDs []string, committedSubjects []string, modelAnchorKind string, namedExpectedKind string, receiptAnchorKind string, receiptAnchorID string, callerHintIDs []string, provenAnchorIDs []string, effectiveKind string, freshnessAcquisition string, boundAnchorKind string, boundAnchorCarry string, freshnessServingEpoch int, freshnessOwnershipDigest string, toState string, toKind string, toID string, proof string, reason string, originResultID string, toGraphEpoch int, contenderKind string, contenderID string, toProvenFreshnessEpoch int, toProvenFreshnessDigest string, policyVersion string, toProvenAt string, witness []string, ownershipMovement string, persisted string, shadowAgreement string, disagreementField string, servedAnchorKind string, servedAnchorID string, servedCountDecision string, servedCountKind string, servedCountID string, substitutionGuard string, requestID string) AnchorBindingTransitionFields {
+func NewAnchorBindingTransitionFields(orgID string, resultID string, parentResultID string, site string, evaluation string, parentBinding string, bindingAdmission string, admissionRememberedCheck string, admissionRememberedReason string, admissionRememberedContextError string, admissionAgeSeconds int, fromState string, fromKind string, fromID string, fromProof string, fromReason string, fromOriginResultID string, fromGraphEpoch int, fromContenderKind string, fromContenderID string, fromProvenFreshnessEpoch int, fromProvenFreshnessDigest string, fromPolicyVersion string, fromProvenAt string, fromWitness []string, parentGraphEpoch int, graphEpoch int, frameExpressionKind string, frameMemberKind string, anchorTermCount int, anchorTermMatchedIDs []string, committedSubjects []string, modelAnchorKind string, namedExpectedKind string, receiptAnchorKind string, receiptAnchorID string, callerHintIDs []string, provenAnchorIDs []string, effectiveKind string, freshnessAcquisition string, boundAnchorKind string, boundAnchorCarry string, freshnessServingEpoch int, freshnessOwnershipDigest string, toState string, toKind string, toID string, proof string, reason string, originResultID string, toGraphEpoch int, contenderKind string, contenderID string, toProvenFreshnessEpoch int, toProvenFreshnessDigest string, policyVersion string, toProvenAt string, witness []string, ownershipMovement string, persisted string, shadowAgreement string, disagreementField string, servedAnchorKind string, servedAnchorID string, servedCountDecision string, servedCountKind string, servedCountID string, substitutionGuard string) AnchorBindingTransitionFields {
 	valid := true
 	if fromWitness == nil {
 		valid = false
@@ -507,7 +506,6 @@ func NewAnchorBindingTransitionFields(orgID string, resultID string, parentResul
 		ServedCountKind:                 servedCountKind,
 		ServedCountID:                   servedCountID,
 		SubstitutionGuard:               substitutionGuard,
-		RequestID:                       requestID,
 		constructed:                     valid,
 	}
 }
@@ -593,7 +591,6 @@ func (f AnchorBindingTransitionFields) SlogArgs() []any {
 		"served_count_kind", contextfabric.SanitizeLogAttr(f.ServedCountKind),
 		"served_count_id", contextfabric.SanitizeLogAttr(f.ServedCountID),
 		"substitution_guard", contextfabric.SanitizeLogAttr(f.SubstitutionGuard),
-		"request_id", contextfabric.SanitizeLogAttr(f.RequestID),
 	}
 }
 
@@ -1153,7 +1150,6 @@ type ClientSynthesisDecisionFields struct {
 	FactsRead        int
 	FactsGiven       int
 	CommitsRetracted int
-	RequestID        string
 	// constructed (CHAOS-5516 r1 fix): an UNEXPORTED marker, generated on
 	// every ClientSynthesisDecisionFields uniformly, set ONLY by NewClientSynthesisDecisionFields below. A caller
 	// outside this package cannot set an unexported field via a composite
@@ -1167,7 +1163,7 @@ type ClientSynthesisDecisionFields struct {
 
 // NewClientSynthesisDecisionFields is the generated constructor for ClientSynthesisDecisionFields -- every
 // field ClientSynthesisDecision.Fields declares is a required parameter.
-func NewClientSynthesisDecisionFields(orgID string, outcome string, status string, bundleBytes int, maxBytes int, bounded bool, factsRead int, factsGiven int, commitsRetracted int, requestID string) ClientSynthesisDecisionFields {
+func NewClientSynthesisDecisionFields(orgID string, outcome string, status string, bundleBytes int, maxBytes int, bounded bool, factsRead int, factsGiven int, commitsRetracted int) ClientSynthesisDecisionFields {
 	return ClientSynthesisDecisionFields{
 		OrgID:            orgID,
 		Outcome:          outcome,
@@ -1178,7 +1174,6 @@ func NewClientSynthesisDecisionFields(orgID string, outcome string, status strin
 		FactsRead:        factsRead,
 		FactsGiven:       factsGiven,
 		CommitsRetracted: commitsRetracted,
-		RequestID:        requestID,
 		constructed:      true,
 	}
 }
@@ -1205,7 +1200,6 @@ func (f ClientSynthesisDecisionFields) SlogArgs() []any {
 		"facts_read", f.FactsRead,
 		"facts_given", f.FactsGiven,
 		"commits_retracted", f.CommitsRetracted,
-		"request_id", contextfabric.SanitizeLogAttr(f.RequestID),
 	}
 }
 
@@ -1222,7 +1216,6 @@ type CohortDriverNarrationFields struct {
 	AnswerNarrativeRecomposed bool
 	NarrationAllocator        string
 	NarrationAllocatedItems   int
-	RequestID                 string
 	// constructed (CHAOS-5516 r1 fix): an UNEXPORTED marker, generated on
 	// every CohortDriverNarrationFields uniformly, set ONLY by NewCohortDriverNarrationFields below. A caller
 	// outside this package cannot set an unexported field via a composite
@@ -1236,7 +1229,7 @@ type CohortDriverNarrationFields struct {
 
 // NewCohortDriverNarrationFields is the generated constructor for CohortDriverNarrationFields -- every
 // field CohortDriverNarration.Fields declares is a required parameter.
-func NewCohortDriverNarrationFields(orgID string, outcome string, judgmentsEmitted int, factsMinted int, membersNarrated int, membersSkippedNoEvidence int, driversSkipped map[string]int, answerNarrativeRecomposed bool, narrationAllocator string, narrationAllocatedItems int, requestID string) CohortDriverNarrationFields {
+func NewCohortDriverNarrationFields(orgID string, outcome string, judgmentsEmitted int, factsMinted int, membersNarrated int, membersSkippedNoEvidence int, driversSkipped map[string]int, answerNarrativeRecomposed bool, narrationAllocator string, narrationAllocatedItems int) CohortDriverNarrationFields {
 	return CohortDriverNarrationFields{
 		OrgID:                     orgID,
 		Outcome:                   outcome,
@@ -1248,7 +1241,6 @@ func NewCohortDriverNarrationFields(orgID string, outcome string, judgmentsEmitt
 		AnswerNarrativeRecomposed: answerNarrativeRecomposed,
 		NarrationAllocator:        narrationAllocator,
 		NarrationAllocatedItems:   narrationAllocatedItems,
-		RequestID:                 requestID,
 		constructed:               true,
 	}
 }
@@ -1276,22 +1268,15 @@ func (f CohortDriverNarrationFields) SlogArgs() []any {
 		"answer_narrative_recomposed", f.AnswerNarrativeRecomposed,
 		"narration_allocator", contextfabric.SanitizeLogAttr(f.NarrationAllocator),
 		"narration_allocated_items", f.NarrationAllocatedItems,
-		"request_id", contextfabric.SanitizeLogAttr(f.RequestID),
 	}
 }
 
 // CohortKindFulltextFields is contextfabric.cohort_kind_fulltext's generated typed construction interface
 // (CHAOS-5516): one Go field per Field CohortKindFulltext.Fields declares in spec.go.
 type CohortKindFulltextFields struct {
-	OrgID                 string
-	Decision              string
-	MemberKind            string
-	Members               int
-	Truncated             bool
-	AddedByKindArm        int
-	DuplicatesWithGeneral int
-	Error                 string
-	RequestID             string
+	OrgID      string
+	Decision   string
+	MemberKind string
 	// constructed (CHAOS-5516 r1 fix): an UNEXPORTED marker, generated on
 	// every CohortKindFulltextFields uniformly, set ONLY by NewCohortKindFulltextFields below. A caller
 	// outside this package cannot set an unexported field via a composite
@@ -1305,18 +1290,12 @@ type CohortKindFulltextFields struct {
 
 // NewCohortKindFulltextFields is the generated constructor for CohortKindFulltextFields -- every
 // field CohortKindFulltext.Fields declares is a required parameter.
-func NewCohortKindFulltextFields(orgID string, decision string, memberKind string, members int, truncated bool, addedByKindArm int, duplicatesWithGeneral int, error string, requestID string) CohortKindFulltextFields {
+func NewCohortKindFulltextFields(orgID string, decision string, memberKind string) CohortKindFulltextFields {
 	return CohortKindFulltextFields{
-		OrgID:                 orgID,
-		Decision:              decision,
-		MemberKind:            memberKind,
-		Members:               members,
-		Truncated:             truncated,
-		AddedByKindArm:        addedByKindArm,
-		DuplicatesWithGeneral: duplicatesWithGeneral,
-		Error:                 error,
-		RequestID:             requestID,
-		constructed:           true,
+		OrgID:       orgID,
+		Decision:    decision,
+		MemberKind:  memberKind,
+		constructed: true,
 	}
 }
 
@@ -1336,12 +1315,6 @@ func (f CohortKindFulltextFields) SlogArgs() []any {
 		"org_id", contextfabric.SanitizeLogAttr(f.OrgID),
 		"decision", contextfabric.SanitizeLogAttr(f.Decision),
 		"member_kind", contextfabric.SanitizeLogAttr(f.MemberKind),
-		"members", f.Members,
-		"truncated", f.Truncated,
-		"added_by_kind_arm", f.AddedByKindArm,
-		"duplicates_with_general", f.DuplicatesWithGeneral,
-		"error", contextfabric.SanitizeLogAttr(f.Error),
-		"request_id", contextfabric.SanitizeLogAttr(f.RequestID),
 	}
 }
 
@@ -1420,7 +1393,6 @@ type CohortRankedFields struct {
 	InvestmentMixSourceCounts map[string]int
 	ReadAttributionCarried    bool
 	DeficiencyZeroWithheld    int
-	RequestID                 string
 	// constructed (CHAOS-5516 r1 fix): an UNEXPORTED marker, generated on
 	// every CohortRankedFields uniformly, set ONLY by NewCohortRankedFields below. A caller
 	// outside this package cannot set an unexported field via a composite
@@ -1434,7 +1406,7 @@ type CohortRankedFields struct {
 
 // NewCohortRankedFields is the generated constructor for CohortRankedFields -- every
 // field CohortRanked.Fields declares is a required parameter.
-func NewCohortRankedFields(orgID string, cohortKind string, memberCount int, formulaVersion string, scoreMeaning string, judgmentMismatch bool, requestedJudgmentKind string, degradedMemberCount int, signalsAvailable map[string]int, outcomeCounts map[string]int, investmentMixSourceCounts map[string]int, readAttributionCarried bool, deficiencyZeroWithheld int, requestID string) CohortRankedFields {
+func NewCohortRankedFields(orgID string, cohortKind string, memberCount int, formulaVersion string, scoreMeaning string, judgmentMismatch bool, requestedJudgmentKind string, degradedMemberCount int, signalsAvailable map[string]int, outcomeCounts map[string]int, investmentMixSourceCounts map[string]int, readAttributionCarried bool, deficiencyZeroWithheld int) CohortRankedFields {
 	return CohortRankedFields{
 		OrgID:                     orgID,
 		CohortKind:                cohortKind,
@@ -1449,7 +1421,6 @@ func NewCohortRankedFields(orgID string, cohortKind string, memberCount int, for
 		InvestmentMixSourceCounts: investmentMixSourceCounts,
 		ReadAttributionCarried:    readAttributionCarried,
 		DeficiencyZeroWithheld:    deficiencyZeroWithheld,
-		RequestID:                 requestID,
 		constructed:               true,
 	}
 }
@@ -1480,7 +1451,6 @@ func (f CohortRankedFields) SlogArgs() []any {
 		"investment_mix_source_counts", f.InvestmentMixSourceCounts,
 		"read_attribution_carried", f.ReadAttributionCarried,
 		"deficiency_zero_withheld", f.DeficiencyZeroWithheld,
-		"request_id", contextfabric.SanitizeLogAttr(f.RequestID),
 	}
 }
 
@@ -1862,7 +1832,6 @@ type ConfirmedNeedLedgerFields struct {
 	SubstitutionParentChainDepth       int
 	SubstitutionParentChainError       string
 	CandidateHintEvicted               bool
-	RequestID                          string
 	// constructed (CHAOS-5516 r1 fix): an UNEXPORTED marker, generated on
 	// every ConfirmedNeedLedgerFields uniformly, set ONLY by NewConfirmedNeedLedgerFields below. A caller
 	// outside this package cannot set an unexported field via a composite
@@ -1876,7 +1845,7 @@ type ConfirmedNeedLedgerFields struct {
 
 // NewConfirmedNeedLedgerFields is the generated constructor for ConfirmedNeedLedgerFields -- every
 // field ConfirmedNeedLedger.Fields declares is a required parameter.
-func NewConfirmedNeedLedgerFields(orgID string, outcome string, sourceResultID string, appliedMembers string, appliedExpectedKind string, appliedAnchorKind string, appliedAnchorValueHash string, appliedAnchorBasis string, appliedCandidateKind string, appliedCandidateValueHash string, appliedHandleKind string, appliedHandleValueHash string, droppedMembers string, anchorAgreement string, anchorDisposition string, captureDecision string, captureSkipReason string, substitutionGuard string, substitutionOrigin string, substitutionParentKind string, substitutionParentID string, substitutionCommittedIDs []string, substitutionOriginResultID string, substitutionOriginReceiptID string, substitutionParentResultID string, substitutionOriginIssuedFor string, substitutionRememberedCheck string, substitutionRememberedReason string, substitutionRememberedContextError string, substitutionParentResultKind string, substitutionParentChain string, substitutionParentChainDepth int, substitutionParentChainError string, candidateHintEvicted bool, requestID string) ConfirmedNeedLedgerFields {
+func NewConfirmedNeedLedgerFields(orgID string, outcome string, sourceResultID string, appliedMembers string, appliedExpectedKind string, appliedAnchorKind string, appliedAnchorValueHash string, appliedAnchorBasis string, appliedCandidateKind string, appliedCandidateValueHash string, appliedHandleKind string, appliedHandleValueHash string, droppedMembers string, anchorAgreement string, anchorDisposition string, captureDecision string, captureSkipReason string, substitutionGuard string, substitutionOrigin string, substitutionParentKind string, substitutionParentID string, substitutionCommittedIDs []string, substitutionOriginResultID string, substitutionOriginReceiptID string, substitutionParentResultID string, substitutionOriginIssuedFor string, substitutionRememberedCheck string, substitutionRememberedReason string, substitutionRememberedContextError string, substitutionParentResultKind string, substitutionParentChain string, substitutionParentChainDepth int, substitutionParentChainError string, candidateHintEvicted bool) ConfirmedNeedLedgerFields {
 	valid := true
 	if substitutionCommittedIDs == nil {
 		valid = false
@@ -1916,7 +1885,6 @@ func NewConfirmedNeedLedgerFields(orgID string, outcome string, sourceResultID s
 		SubstitutionParentChainDepth:       substitutionParentChainDepth,
 		SubstitutionParentChainError:       substitutionParentChainError,
 		CandidateHintEvicted:               candidateHintEvicted,
-		RequestID:                          requestID,
 		constructed:                        valid,
 	}
 }
@@ -1968,7 +1936,6 @@ func (f ConfirmedNeedLedgerFields) SlogArgs() []any {
 		"substitution_parent_chain_depth", f.SubstitutionParentChainDepth,
 		"substitution_parent_chain_error", contextfabric.SanitizeLogAttr(f.SubstitutionParentChainError),
 		"candidate_hint_evicted", f.CandidateHintEvicted,
-		"request_id", contextfabric.SanitizeLogAttr(f.RequestID),
 	}
 }
 
@@ -2048,7 +2015,6 @@ type CountPopulationScopeFields struct {
 	Reused                bool
 	SubjectKind           string
 	SubjectID             string
-	RequestID             string
 	// constructed (CHAOS-5516 r1 fix): an UNEXPORTED marker, generated on
 	// every CountPopulationScopeFields uniformly, set ONLY by NewCountPopulationScopeFields below. A caller
 	// outside this package cannot set an unexported field via a composite
@@ -2062,7 +2028,7 @@ type CountPopulationScopeFields struct {
 
 // NewCountPopulationScopeFields is the generated constructor for CountPopulationScopeFields -- every
 // field CountPopulationScope.Fields declares is a required parameter.
-func NewCountPopulationScopeFields(orgID string, expressionKind string, memberKind string, requirement string, committed int, committedAnchors int, committedUnbound int, anchorKind string, anchorID string, candidates int, anchorCandidates int, anchorTermMatches int, anchorIdentityMatches int, memberSource string, memberSetResolved bool, members int, decision string, assembledOutcome string, counted bool, served int, reused bool, subjectKind string, subjectID string, requestID string) CountPopulationScopeFields {
+func NewCountPopulationScopeFields(orgID string, expressionKind string, memberKind string, requirement string, committed int, committedAnchors int, committedUnbound int, anchorKind string, anchorID string, candidates int, anchorCandidates int, anchorTermMatches int, anchorIdentityMatches int, memberSource string, memberSetResolved bool, members int, decision string, assembledOutcome string, counted bool, served int, reused bool, subjectKind string, subjectID string) CountPopulationScopeFields {
 	return CountPopulationScopeFields{
 		OrgID:                 orgID,
 		ExpressionKind:        expressionKind,
@@ -2087,7 +2053,6 @@ func NewCountPopulationScopeFields(orgID string, expressionKind string, memberKi
 		Reused:                reused,
 		SubjectKind:           subjectKind,
 		SubjectID:             subjectID,
-		RequestID:             requestID,
 		constructed:           true,
 	}
 }
@@ -2128,7 +2093,6 @@ func (f CountPopulationScopeFields) SlogArgs() []any {
 		"reused", f.Reused,
 		"subject_kind", contextfabric.SanitizeLogAttr(f.SubjectKind),
 		"subject_id", contextfabric.SanitizeLogAttr(f.SubjectID),
-		"request_id", contextfabric.SanitizeLogAttr(f.RequestID),
 	}
 }
 
@@ -2300,10 +2264,6 @@ type DirectReadFields struct {
 	Count        int
 	Status       string
 	LatencyMs    int
-	ErrorClass   string
-	Anchor       string
-	ReferenceRow string
-	RequestID    string
 	// constructed (CHAOS-5516 r1 fix): an UNEXPORTED marker, generated on
 	// every DirectReadFields uniformly, set ONLY by NewDirectReadFields below. A caller
 	// outside this package cannot set an unexported field via a composite
@@ -2317,7 +2277,7 @@ type DirectReadFields struct {
 
 // NewDirectReadFields is the generated constructor for DirectReadFields -- every
 // field DirectRead.Fields declares is a required parameter.
-func NewDirectReadFields(orgID string, tool string, mode string, kinds []string, subjectKinds []string, count int, status string, latencyMs int, errorClass string, anchor string, referenceRow string, requestID string) DirectReadFields {
+func NewDirectReadFields(orgID string, tool string, mode string, kinds []string, subjectKinds []string, count int, status string, latencyMs int) DirectReadFields {
 	valid := true
 	if kinds == nil {
 		valid = false
@@ -2334,10 +2294,6 @@ func NewDirectReadFields(orgID string, tool string, mode string, kinds []string,
 		Count:        count,
 		Status:       status,
 		LatencyMs:    latencyMs,
-		ErrorClass:   errorClass,
-		Anchor:       anchor,
-		ReferenceRow: referenceRow,
-		RequestID:    requestID,
 		constructed:  valid,
 	}
 }
@@ -2363,10 +2319,6 @@ func (f DirectReadFields) SlogArgs() []any {
 		"count", f.Count,
 		"status", contextfabric.SanitizeLogAttr(f.Status),
 		"latency_ms", f.LatencyMs,
-		"error_class", contextfabric.SanitizeLogAttr(f.ErrorClass),
-		"anchor", contextfabric.SanitizeLogAttr(f.Anchor),
-		"reference_row", contextfabric.SanitizeLogAttr(f.ReferenceRow),
-		"request_id", contextfabric.SanitizeLogAttr(f.RequestID),
 	}
 }
 
@@ -2392,8 +2344,6 @@ type DirectReadAuthorizationFields struct {
 	RemovedTeamCount          int
 	RemovedLookupFailures     int
 	RefusedKinds              []string
-	ErrorClass                string
-	RequestID                 string
 	// constructed (CHAOS-5516 r1 fix): an UNEXPORTED marker, generated on
 	// every DirectReadAuthorizationFields uniformly, set ONLY by NewDirectReadAuthorizationFields below. A caller
 	// outside this package cannot set an unexported field via a composite
@@ -2407,7 +2357,7 @@ type DirectReadAuthorizationFields struct {
 
 // NewDirectReadAuthorizationFields is the generated constructor for DirectReadAuthorizationFields -- every
 // field DirectReadAuthorization.Fields declares is a required parameter.
-func NewDirectReadAuthorizationFields(orgID string, principalClass string, repositoryScopeCount int, grantClass string, projectScopeCount int, decision string, reason string, subjectCount int, admittedCount int, deniedCount int, absentCount int, ownershipUnprovenCount int, organizationMismatchCount int, invalidCount int, inactiveTeamCount int, inactiveLookupFailures int, removedTeamCount int, removedLookupFailures int, refusedKinds []string, errorClass string, requestID string) DirectReadAuthorizationFields {
+func NewDirectReadAuthorizationFields(orgID string, principalClass string, repositoryScopeCount int, grantClass string, projectScopeCount int, decision string, reason string, subjectCount int, admittedCount int, deniedCount int, absentCount int, ownershipUnprovenCount int, organizationMismatchCount int, invalidCount int, inactiveTeamCount int, inactiveLookupFailures int, removedTeamCount int, removedLookupFailures int, refusedKinds []string) DirectReadAuthorizationFields {
 	valid := true
 	if refusedKinds == nil {
 		valid = false
@@ -2432,8 +2382,6 @@ func NewDirectReadAuthorizationFields(orgID string, principalClass string, repos
 		RemovedTeamCount:          removedTeamCount,
 		RemovedLookupFailures:     removedLookupFailures,
 		RefusedKinds:              refusedKinds,
-		ErrorClass:                errorClass,
-		RequestID:                 requestID,
 		constructed:               valid,
 	}
 }
@@ -2470,8 +2418,6 @@ func (f DirectReadAuthorizationFields) SlogArgs() []any {
 		"removed_team_count", f.RemovedTeamCount,
 		"removed_lookup_failures", f.RemovedLookupFailures,
 		"refused_kinds", contextfabric.SanitizeLogStrings(f.RefusedKinds),
-		"error_class", contextfabric.SanitizeLogAttr(f.ErrorClass),
-		"request_id", contextfabric.SanitizeLogAttr(f.RequestID),
 	}
 }
 
@@ -2505,11 +2451,6 @@ type DirectRelationshipsReadFields struct {
 	LinkTierUnserved                 int
 	EdgesDroppedInactive             int
 	LatencyMs                        int
-	TruncatedBy                      string
-	CursorIn                         string
-	CursorOut                        string
-	FailureClass                     string
-	RequestID                        string
 	// constructed (CHAOS-5516 r1 fix): an UNEXPORTED marker, generated on
 	// every DirectRelationshipsReadFields uniformly, set ONLY by NewDirectRelationshipsReadFields below. A caller
 	// outside this package cannot set an unexported field via a composite
@@ -2523,7 +2464,7 @@ type DirectRelationshipsReadFields struct {
 
 // NewDirectRelationshipsReadFields is the generated constructor for DirectRelationshipsReadFields -- every
 // field DirectRelationshipsRead.Fields declares is a required parameter.
-func NewDirectRelationshipsReadFields(tool string, orgID string, principalClass string, grantClass string, projectScopeCount int, status string, subjectKind string, depth int, hop int, typeCount int, direction string, windowMode string, edgesExamined int, edgesReturned int, edgesNotVisible int, edgesWithheldReasons []string, edgesWithheldAttributes int, edgesWithheldSource int, edgesWithheldTarget int, edgesWithheldAttributionRelation int, edgesWithheldProjectList int, evidenceRefsWithheld int, endNodesGated int, endNodesRefused int, linkTierUnserved int, edgesDroppedInactive int, latencyMs int, truncatedBy string, cursorIn string, cursorOut string, failureClass string, requestID string) DirectRelationshipsReadFields {
+func NewDirectRelationshipsReadFields(tool string, orgID string, principalClass string, grantClass string, projectScopeCount int, status string, subjectKind string, depth int, hop int, typeCount int, direction string, windowMode string, edgesExamined int, edgesReturned int, edgesNotVisible int, edgesWithheldReasons []string, edgesWithheldAttributes int, edgesWithheldSource int, edgesWithheldTarget int, edgesWithheldAttributionRelation int, edgesWithheldProjectList int, evidenceRefsWithheld int, endNodesGated int, endNodesRefused int, linkTierUnserved int, edgesDroppedInactive int, latencyMs int) DirectRelationshipsReadFields {
 	valid := true
 	if edgesWithheldReasons == nil {
 		valid = false
@@ -2556,11 +2497,6 @@ func NewDirectRelationshipsReadFields(tool string, orgID string, principalClass 
 		LinkTierUnserved:                 linkTierUnserved,
 		EdgesDroppedInactive:             edgesDroppedInactive,
 		LatencyMs:                        latencyMs,
-		TruncatedBy:                      truncatedBy,
-		CursorIn:                         cursorIn,
-		CursorOut:                        cursorOut,
-		FailureClass:                     failureClass,
-		RequestID:                        requestID,
 		constructed:                      valid,
 	}
 }
@@ -2605,11 +2541,6 @@ func (f DirectRelationshipsReadFields) SlogArgs() []any {
 		"link_tier_unserved", f.LinkTierUnserved,
 		"edges_dropped_inactive", f.EdgesDroppedInactive,
 		"latency_ms", f.LatencyMs,
-		"truncated_by", contextfabric.SanitizeLogAttr(f.TruncatedBy),
-		"cursor_in", contextfabric.SanitizeLogAttr(f.CursorIn),
-		"cursor_out", contextfabric.SanitizeLogAttr(f.CursorOut),
-		"failure_class", contextfabric.SanitizeLogAttr(f.FailureClass),
-		"request_id", contextfabric.SanitizeLogAttr(f.RequestID),
 	}
 }
 
@@ -2771,7 +2702,6 @@ type EngineFactGateInfoFields struct {
 	FieldsWithheld       int
 	EvidenceWithheld     int
 	FieldsUndeclared     int
-	RequestID            string
 	// constructed (CHAOS-5516 r1 fix): an UNEXPORTED marker, generated on
 	// every EngineFactGateInfoFields uniformly, set ONLY by NewEngineFactGateInfoFields below. A caller
 	// outside this package cannot set an unexported field via a composite
@@ -2785,7 +2715,7 @@ type EngineFactGateInfoFields struct {
 
 // NewEngineFactGateInfoFields is the generated constructor for EngineFactGateInfoFields -- every
 // field EngineFactGateInfo.Fields declares is a required parameter.
-func NewEngineFactGateInfoFields(orgID string, surface string, decision string, reason string, repositoryScopeCount int, factsChecked int, factsUndeclared int, factsWithheldFrom int, referencesChecked int, referencesRefused int, rowsWithheld int, fieldsWithheld int, evidenceWithheld int, fieldsUndeclared int, requestID string) EngineFactGateInfoFields {
+func NewEngineFactGateInfoFields(orgID string, surface string, decision string, reason string, repositoryScopeCount int, factsChecked int, factsUndeclared int, factsWithheldFrom int, referencesChecked int, referencesRefused int, rowsWithheld int, fieldsWithheld int, evidenceWithheld int, fieldsUndeclared int) EngineFactGateInfoFields {
 	return EngineFactGateInfoFields{
 		OrgID:                orgID,
 		Surface:              surface,
@@ -2801,7 +2731,6 @@ func NewEngineFactGateInfoFields(orgID string, surface string, decision string, 
 		FieldsWithheld:       fieldsWithheld,
 		EvidenceWithheld:     evidenceWithheld,
 		FieldsUndeclared:     fieldsUndeclared,
-		RequestID:            requestID,
 		constructed:          true,
 	}
 }
@@ -2833,7 +2762,6 @@ func (f EngineFactGateInfoFields) SlogArgs() []any {
 		"fields_withheld", f.FieldsWithheld,
 		"evidence_withheld", f.EvidenceWithheld,
 		"fields_undeclared", f.FieldsUndeclared,
-		"request_id", contextfabric.SanitizeLogAttr(f.RequestID),
 	}
 }
 
@@ -2854,7 +2782,6 @@ type EngineFactGateWarnFields struct {
 	FieldsWithheld       int
 	EvidenceWithheld     int
 	FieldsUndeclared     int
-	RequestID            string
 	// constructed (CHAOS-5516 r1 fix): an UNEXPORTED marker, generated on
 	// every EngineFactGateWarnFields uniformly, set ONLY by NewEngineFactGateWarnFields below. A caller
 	// outside this package cannot set an unexported field via a composite
@@ -2868,7 +2795,7 @@ type EngineFactGateWarnFields struct {
 
 // NewEngineFactGateWarnFields is the generated constructor for EngineFactGateWarnFields -- every
 // field EngineFactGateWarn.Fields declares is a required parameter.
-func NewEngineFactGateWarnFields(orgID string, surface string, decision string, reason string, repositoryScopeCount int, factsChecked int, factsUndeclared int, factsWithheldFrom int, referencesChecked int, referencesRefused int, rowsWithheld int, fieldsWithheld int, evidenceWithheld int, fieldsUndeclared int, requestID string) EngineFactGateWarnFields {
+func NewEngineFactGateWarnFields(orgID string, surface string, decision string, reason string, repositoryScopeCount int, factsChecked int, factsUndeclared int, factsWithheldFrom int, referencesChecked int, referencesRefused int, rowsWithheld int, fieldsWithheld int, evidenceWithheld int, fieldsUndeclared int) EngineFactGateWarnFields {
 	return EngineFactGateWarnFields{
 		OrgID:                orgID,
 		Surface:              surface,
@@ -2884,7 +2811,6 @@ func NewEngineFactGateWarnFields(orgID string, surface string, decision string, 
 		FieldsWithheld:       fieldsWithheld,
 		EvidenceWithheld:     evidenceWithheld,
 		FieldsUndeclared:     fieldsUndeclared,
-		RequestID:            requestID,
 		constructed:          true,
 	}
 }
@@ -2916,33 +2842,23 @@ func (f EngineFactGateWarnFields) SlogArgs() []any {
 		"fields_withheld", f.FieldsWithheld,
 		"evidence_withheld", f.EvidenceWithheld,
 		"fields_undeclared", f.FieldsUndeclared,
-		"request_id", contextfabric.SanitizeLogAttr(f.RequestID),
 	}
 }
 
 // EvidenceExpansionFields is contextfabric.evidence_expansion's generated typed construction interface
 // (CHAOS-5516): one Go field per Field EvidenceExpansion.Fields declares in spec.go.
 type EvidenceExpansionFields struct {
-	OrgID                    string
-	Reason                   string
-	EntityType               string
-	CandidateCount           int
-	CitingCount              int
-	UnreadableCount          int
-	AdmittedCount            int
-	DeniedCount              int
-	UnavailableCount         int
-	WithheldCount            int
-	AuthorizationReason      string
-	SourceReason             string
-	SourceQuery              string
-	SourceGrammar            string
-	SourceRepositories       int
-	SourceAdmitted           int
-	SourceRows               int
-	SourceParentKeyNotUnique bool
-	ErrorClass               string
-	RequestID                string
+	OrgID            string
+	Reason           string
+	EntityType       string
+	CandidateCount   int
+	CitingCount      int
+	UnreadableCount  int
+	AdmittedCount    int
+	DeniedCount      int
+	UnavailableCount int
+	WithheldCount    int
+	SourceReason     string
 	// constructed (CHAOS-5516 r1 fix): an UNEXPORTED marker, generated on
 	// every EvidenceExpansionFields uniformly, set ONLY by NewEvidenceExpansionFields below. A caller
 	// outside this package cannot set an unexported field via a composite
@@ -2956,29 +2872,20 @@ type EvidenceExpansionFields struct {
 
 // NewEvidenceExpansionFields is the generated constructor for EvidenceExpansionFields -- every
 // field EvidenceExpansion.Fields declares is a required parameter.
-func NewEvidenceExpansionFields(orgID string, reason string, entityType string, candidateCount int, citingCount int, unreadableCount int, admittedCount int, deniedCount int, unavailableCount int, withheldCount int, authorizationReason string, sourceReason string, sourceQuery string, sourceGrammar string, sourceRepositories int, sourceAdmitted int, sourceRows int, sourceParentKeyNotUnique bool, errorClass string, requestID string) EvidenceExpansionFields {
+func NewEvidenceExpansionFields(orgID string, reason string, entityType string, candidateCount int, citingCount int, unreadableCount int, admittedCount int, deniedCount int, unavailableCount int, withheldCount int, sourceReason string) EvidenceExpansionFields {
 	return EvidenceExpansionFields{
-		OrgID:                    orgID,
-		Reason:                   reason,
-		EntityType:               entityType,
-		CandidateCount:           candidateCount,
-		CitingCount:              citingCount,
-		UnreadableCount:          unreadableCount,
-		AdmittedCount:            admittedCount,
-		DeniedCount:              deniedCount,
-		UnavailableCount:         unavailableCount,
-		WithheldCount:            withheldCount,
-		AuthorizationReason:      authorizationReason,
-		SourceReason:             sourceReason,
-		SourceQuery:              sourceQuery,
-		SourceGrammar:            sourceGrammar,
-		SourceRepositories:       sourceRepositories,
-		SourceAdmitted:           sourceAdmitted,
-		SourceRows:               sourceRows,
-		SourceParentKeyNotUnique: sourceParentKeyNotUnique,
-		ErrorClass:               errorClass,
-		RequestID:                requestID,
-		constructed:              true,
+		OrgID:            orgID,
+		Reason:           reason,
+		EntityType:       entityType,
+		CandidateCount:   candidateCount,
+		CitingCount:      citingCount,
+		UnreadableCount:  unreadableCount,
+		AdmittedCount:    admittedCount,
+		DeniedCount:      deniedCount,
+		UnavailableCount: unavailableCount,
+		WithheldCount:    withheldCount,
+		SourceReason:     sourceReason,
+		constructed:      true,
 	}
 }
 
@@ -3005,16 +2912,7 @@ func (f EvidenceExpansionFields) SlogArgs() []any {
 		"denied_count", f.DeniedCount,
 		"unavailable_count", f.UnavailableCount,
 		"withheld_count", f.WithheldCount,
-		"authorization_reason", contextfabric.SanitizeLogAttr(f.AuthorizationReason),
 		"source_reason", contextfabric.SanitizeLogAttr(f.SourceReason),
-		"source_query", contextfabric.SanitizeLogAttr(f.SourceQuery),
-		"source_grammar", contextfabric.SanitizeLogAttr(f.SourceGrammar),
-		"source_repositories", f.SourceRepositories,
-		"source_admitted", f.SourceAdmitted,
-		"source_rows", f.SourceRows,
-		"source_parent_key_not_unique", f.SourceParentKeyNotUnique,
-		"error_class", contextfabric.SanitizeLogAttr(f.ErrorClass),
-		"request_id", contextfabric.SanitizeLogAttr(f.RequestID),
 	}
 }
 
@@ -3077,7 +2975,6 @@ type FactEvaluationCoverageFields struct {
 	LatestWindowEnd      string
 	FreshnessWindowDays  int
 	WithheldCappedRead   bool
-	RequestID            string
 	// constructed (CHAOS-5516 r1 fix): an UNEXPORTED marker, generated on
 	// every FactEvaluationCoverageFields uniformly, set ONLY by NewFactEvaluationCoverageFields below. A caller
 	// outside this package cannot set an unexported field via a composite
@@ -3091,7 +2988,7 @@ type FactEvaluationCoverageFields struct {
 
 // NewFactEvaluationCoverageFields is the generated constructor for FactEvaluationCoverageFields -- every
 // field FactEvaluationCoverage.Fields declares is a required parameter.
-func NewFactEvaluationCoverageFields(orgID string, kind string, evaluatedCovered int, evaluatedFired int, evaluatedStale int, evaluatedBeforeRange int, neverEvaluated int, measuredZeroCredited int, rulesEvaluated int, latestWindowEnd string, freshnessWindowDays int, withheldCappedRead bool, requestID string) FactEvaluationCoverageFields {
+func NewFactEvaluationCoverageFields(orgID string, kind string, evaluatedCovered int, evaluatedFired int, evaluatedStale int, evaluatedBeforeRange int, neverEvaluated int, measuredZeroCredited int, rulesEvaluated int, latestWindowEnd string, freshnessWindowDays int, withheldCappedRead bool) FactEvaluationCoverageFields {
 	return FactEvaluationCoverageFields{
 		OrgID:                orgID,
 		Kind:                 kind,
@@ -3105,7 +3002,6 @@ func NewFactEvaluationCoverageFields(orgID string, kind string, evaluatedCovered
 		LatestWindowEnd:      latestWindowEnd,
 		FreshnessWindowDays:  freshnessWindowDays,
 		WithheldCappedRead:   withheldCappedRead,
-		RequestID:            requestID,
 		constructed:          true,
 	}
 }
@@ -3135,7 +3031,6 @@ func (f FactEvaluationCoverageFields) SlogArgs() []any {
 		"latest_window_end", contextfabric.SanitizeLogAttr(f.LatestWindowEnd),
 		"freshness_window_days", f.FreshnessWindowDays,
 		"withheld_capped_read", f.WithheldCappedRead,
-		"request_id", contextfabric.SanitizeLogAttr(f.RequestID),
 	}
 }
 
@@ -3150,7 +3045,6 @@ type FactReadFields struct {
 	SubjectKinds string
 	Facts        int
 	Truncated    bool
-	RequestID    string
 	// constructed (CHAOS-5516 r1 fix): an UNEXPORTED marker, generated on
 	// every FactReadFields uniformly, set ONLY by NewFactReadFields below. A caller
 	// outside this package cannot set an unexported field via a composite
@@ -3164,7 +3058,7 @@ type FactReadFields struct {
 
 // NewFactReadFields is the generated constructor for FactReadFields -- every
 // field FactRead.Fields declares is a required parameter.
-func NewFactReadFields(orgID string, kind string, outcome string, state string, subjects int, subjectKinds string, facts int, truncated bool, requestID string) FactReadFields {
+func NewFactReadFields(orgID string, kind string, outcome string, state string, subjects int, subjectKinds string, facts int, truncated bool) FactReadFields {
 	return FactReadFields{
 		OrgID:        orgID,
 		Kind:         kind,
@@ -3174,7 +3068,6 @@ func NewFactReadFields(orgID string, kind string, outcome string, state string, 
 		SubjectKinds: subjectKinds,
 		Facts:        facts,
 		Truncated:    truncated,
-		RequestID:    requestID,
 		constructed:  true,
 	}
 }
@@ -3200,7 +3093,6 @@ func (f FactReadFields) SlogArgs() []any {
 		"subject_kinds", contextfabric.SanitizeLogAttr(f.SubjectKinds),
 		"facts", f.Facts,
 		"truncated", f.Truncated,
-		"request_id", contextfabric.SanitizeLogAttr(f.RequestID),
 	}
 }
 
@@ -3210,8 +3102,6 @@ type FactReadFailedFields struct {
 	Kind           string
 	ErrorType      string
 	ProviderReason string
-	ClickhouseCode int
-	RequestID      string
 	// constructed (CHAOS-5516 r1 fix): an UNEXPORTED marker, generated on
 	// every FactReadFailedFields uniformly, set ONLY by NewFactReadFailedFields below. A caller
 	// outside this package cannot set an unexported field via a composite
@@ -3225,13 +3115,11 @@ type FactReadFailedFields struct {
 
 // NewFactReadFailedFields is the generated constructor for FactReadFailedFields -- every
 // field FactReadFailed.Fields declares is a required parameter.
-func NewFactReadFailedFields(kind string, errorType string, providerReason string, clickhouseCode int, requestID string) FactReadFailedFields {
+func NewFactReadFailedFields(kind string, errorType string, providerReason string) FactReadFailedFields {
 	return FactReadFailedFields{
 		Kind:           kind,
 		ErrorType:      errorType,
 		ProviderReason: providerReason,
-		ClickhouseCode: clickhouseCode,
-		RequestID:      requestID,
 		constructed:    true,
 	}
 }
@@ -3252,8 +3140,6 @@ func (f FactReadFailedFields) SlogArgs() []any {
 		"kind", contextfabric.SanitizeLogAttr(f.Kind),
 		"error_type", contextfabric.SanitizeLogAttr(f.ErrorType),
 		"provider_reason", contextfabric.SanitizeLogAttr(f.ProviderReason),
-		"clickhouse_code", f.ClickhouseCode,
-		"request_id", contextfabric.SanitizeLogAttr(f.RequestID),
 	}
 }
 
@@ -3266,7 +3152,6 @@ type FactResultRejectedFields struct {
 	Subjects       int
 	SubjectKinds   string
 	Facts          int
-	RequestID      string
 	// constructed (CHAOS-5516 r1 fix): an UNEXPORTED marker, generated on
 	// every FactResultRejectedFields uniformly, set ONLY by NewFactResultRejectedFields below. A caller
 	// outside this package cannot set an unexported field via a composite
@@ -3280,7 +3165,7 @@ type FactResultRejectedFields struct {
 
 // NewFactResultRejectedFields is the generated constructor for FactResultRejectedFields -- every
 // field FactResultRejected.Fields declares is a required parameter.
-func NewFactResultRejectedFields(orgID string, kind string, rejectionCause string, subjects int, subjectKinds string, facts int, requestID string) FactResultRejectedFields {
+func NewFactResultRejectedFields(orgID string, kind string, rejectionCause string, subjects int, subjectKinds string, facts int) FactResultRejectedFields {
 	return FactResultRejectedFields{
 		OrgID:          orgID,
 		Kind:           kind,
@@ -3288,7 +3173,6 @@ func NewFactResultRejectedFields(orgID string, kind string, rejectionCause strin
 		Subjects:       subjects,
 		SubjectKinds:   subjectKinds,
 		Facts:          facts,
-		RequestID:      requestID,
 		constructed:    true,
 	}
 }
@@ -3312,7 +3196,6 @@ func (f FactResultRejectedFields) SlogArgs() []any {
 		"subjects", f.Subjects,
 		"subject_kinds", contextfabric.SanitizeLogAttr(f.SubjectKinds),
 		"facts", f.Facts,
-		"request_id", contextfabric.SanitizeLogAttr(f.RequestID),
 	}
 }
 
@@ -3325,7 +3208,6 @@ type FactRootRefusedFields struct {
 	DeniedCount  int
 	AbsentCount  int
 	RefusedKinds []string
-	RequestID    string
 	// constructed (CHAOS-5516 r1 fix): an UNEXPORTED marker, generated on
 	// every FactRootRefusedFields uniformly, set ONLY by NewFactRootRefusedFields below. A caller
 	// outside this package cannot set an unexported field via a composite
@@ -3339,7 +3221,7 @@ type FactRootRefusedFields struct {
 
 // NewFactRootRefusedFields is the generated constructor for FactRootRefusedFields -- every
 // field FactRootRefused.Fields declares is a required parameter.
-func NewFactRootRefusedFields(orgID string, reason string, refusedCount int, deniedCount int, absentCount int, refusedKinds []string, requestID string) FactRootRefusedFields {
+func NewFactRootRefusedFields(orgID string, reason string, refusedCount int, deniedCount int, absentCount int, refusedKinds []string) FactRootRefusedFields {
 	valid := true
 	if refusedKinds == nil {
 		valid = false
@@ -3351,7 +3233,6 @@ func NewFactRootRefusedFields(orgID string, reason string, refusedCount int, den
 		DeniedCount:  deniedCount,
 		AbsentCount:  absentCount,
 		RefusedKinds: refusedKinds,
-		RequestID:    requestID,
 		constructed:  valid,
 	}
 }
@@ -3375,7 +3256,6 @@ func (f FactRootRefusedFields) SlogArgs() []any {
 		"denied_count", f.DeniedCount,
 		"absent_count", f.AbsentCount,
 		"refused_kinds", contextfabric.SanitizeLogStrings(f.RefusedKinds),
-		"request_id", contextfabric.SanitizeLogAttr(f.RequestID),
 	}
 }
 
@@ -3429,7 +3309,6 @@ type FactScopeExpansionDecisionFields struct {
 	RootsComplete                      bool
 	SharedTargetCount                  int
 	DecisionReason                     string
-	RequestID                          string
 	// constructed (CHAOS-5516 r1 fix): an UNEXPORTED marker, generated on
 	// every FactScopeExpansionDecisionFields uniformly, set ONLY by NewFactScopeExpansionDecisionFields below. A caller
 	// outside this package cannot set an unexported field via a composite
@@ -3443,7 +3322,7 @@ type FactScopeExpansionDecisionFields struct {
 
 // NewFactScopeExpansionDecisionFields is the generated constructor for FactScopeExpansionDecisionFields -- every
 // field FactScopeExpansionDecision.Fields declares is a required parameter.
-func NewFactScopeExpansionDecisionFields(orgID string, requirementKind string, originKind string, targetKind string, policy string, basis string, axis string, outcome string, originCount int, candidateCount int, admittedCount int, authorizationDroppedCount int, temporalDroppedCount int, unboundedValidityCount int, malformedTouchCount int, duplicateAddCount int, missingNextHopCount int, targetKindMismatchCount int, truncated bool, failureClass string, attributionSourceCounts map[string]int, targetLimit int, censusComplete bool, authorizedCount int, repoLessCandidateCount int, repoLessAdmittedCount int, repoLessAuthorizationDroppedCount int, organizationGrantAuthorizedCount int, directRepoAuthorizedCount int, projectOwnershipAuthorizedCount int, prLinkAuthorizedCount int, projectOwnershipAdmittedCount int, prLinkAdmittedCount int, excludedExplicitTextLinkCount int, excludedHeuristicLinkCount int, authorizationGrantMeasured bool, authorizationGrantOrganizationWide bool, authorizationGrantExactSelectors int, authorizationGrantOwnerSelectors int, orphanedRepositoryCount int, ambiguousOriginCount int, unknownAttributionSourceCount int, scopeQueryCount int, scopeRowsReturned int, rootsComplete bool, sharedTargetCount int, decisionReason string, requestID string) FactScopeExpansionDecisionFields {
+func NewFactScopeExpansionDecisionFields(orgID string, requirementKind string, originKind string, targetKind string, policy string, basis string, axis string, outcome string, originCount int, candidateCount int, admittedCount int, authorizationDroppedCount int, temporalDroppedCount int, unboundedValidityCount int, malformedTouchCount int, duplicateAddCount int, missingNextHopCount int, targetKindMismatchCount int, truncated bool, failureClass string, attributionSourceCounts map[string]int, targetLimit int, censusComplete bool, authorizedCount int, repoLessCandidateCount int, repoLessAdmittedCount int, repoLessAuthorizationDroppedCount int, organizationGrantAuthorizedCount int, directRepoAuthorizedCount int, projectOwnershipAuthorizedCount int, prLinkAuthorizedCount int, projectOwnershipAdmittedCount int, prLinkAdmittedCount int, excludedExplicitTextLinkCount int, excludedHeuristicLinkCount int, authorizationGrantMeasured bool, authorizationGrantOrganizationWide bool, authorizationGrantExactSelectors int, authorizationGrantOwnerSelectors int, orphanedRepositoryCount int, ambiguousOriginCount int, unknownAttributionSourceCount int, scopeQueryCount int, scopeRowsReturned int, rootsComplete bool, sharedTargetCount int, decisionReason string) FactScopeExpansionDecisionFields {
 	return FactScopeExpansionDecisionFields{
 		OrgID:                              orgID,
 		RequirementKind:                    requirementKind,
@@ -3492,7 +3371,6 @@ func NewFactScopeExpansionDecisionFields(orgID string, requirementKind string, o
 		RootsComplete:                      rootsComplete,
 		SharedTargetCount:                  sharedTargetCount,
 		DecisionReason:                     decisionReason,
-		RequestID:                          requestID,
 		constructed:                        true,
 	}
 }
@@ -3557,7 +3435,6 @@ func (f FactScopeExpansionDecisionFields) SlogArgs() []any {
 		"roots_complete", f.RootsComplete,
 		"shared_target_count", f.SharedTargetCount,
 		"decision_reason", contextfabric.SanitizeLogAttr(f.DecisionReason),
-		"request_id", contextfabric.SanitizeLogAttr(f.RequestID),
 	}
 }
 
@@ -3611,7 +3488,6 @@ type FactScopeExpansionGapFields struct {
 	RootsComplete                      bool
 	SharedTargetCount                  int
 	DecisionReason                     string
-	RequestID                          string
 	// constructed (CHAOS-5516 r1 fix): an UNEXPORTED marker, generated on
 	// every FactScopeExpansionGapFields uniformly, set ONLY by NewFactScopeExpansionGapFields below. A caller
 	// outside this package cannot set an unexported field via a composite
@@ -3625,7 +3501,7 @@ type FactScopeExpansionGapFields struct {
 
 // NewFactScopeExpansionGapFields is the generated constructor for FactScopeExpansionGapFields -- every
 // field FactScopeExpansionGap.Fields declares is a required parameter.
-func NewFactScopeExpansionGapFields(orgID string, requirementKind string, originKind string, targetKind string, policy string, basis string, axis string, outcome string, originCount int, candidateCount int, admittedCount int, authorizationDroppedCount int, temporalDroppedCount int, unboundedValidityCount int, malformedTouchCount int, duplicateAddCount int, missingNextHopCount int, targetKindMismatchCount int, truncated bool, failureClass string, attributionSourceCounts map[string]int, targetLimit int, censusComplete bool, authorizedCount int, repoLessCandidateCount int, repoLessAdmittedCount int, repoLessAuthorizationDroppedCount int, organizationGrantAuthorizedCount int, directRepoAuthorizedCount int, projectOwnershipAuthorizedCount int, prLinkAuthorizedCount int, projectOwnershipAdmittedCount int, prLinkAdmittedCount int, excludedExplicitTextLinkCount int, excludedHeuristicLinkCount int, authorizationGrantMeasured bool, authorizationGrantOrganizationWide bool, authorizationGrantExactSelectors int, authorizationGrantOwnerSelectors int, orphanedRepositoryCount int, ambiguousOriginCount int, unknownAttributionSourceCount int, scopeQueryCount int, scopeRowsReturned int, rootsComplete bool, sharedTargetCount int, decisionReason string, requestID string) FactScopeExpansionGapFields {
+func NewFactScopeExpansionGapFields(orgID string, requirementKind string, originKind string, targetKind string, policy string, basis string, axis string, outcome string, originCount int, candidateCount int, admittedCount int, authorizationDroppedCount int, temporalDroppedCount int, unboundedValidityCount int, malformedTouchCount int, duplicateAddCount int, missingNextHopCount int, targetKindMismatchCount int, truncated bool, failureClass string, attributionSourceCounts map[string]int, targetLimit int, censusComplete bool, authorizedCount int, repoLessCandidateCount int, repoLessAdmittedCount int, repoLessAuthorizationDroppedCount int, organizationGrantAuthorizedCount int, directRepoAuthorizedCount int, projectOwnershipAuthorizedCount int, prLinkAuthorizedCount int, projectOwnershipAdmittedCount int, prLinkAdmittedCount int, excludedExplicitTextLinkCount int, excludedHeuristicLinkCount int, authorizationGrantMeasured bool, authorizationGrantOrganizationWide bool, authorizationGrantExactSelectors int, authorizationGrantOwnerSelectors int, orphanedRepositoryCount int, ambiguousOriginCount int, unknownAttributionSourceCount int, scopeQueryCount int, scopeRowsReturned int, rootsComplete bool, sharedTargetCount int, decisionReason string) FactScopeExpansionGapFields {
 	return FactScopeExpansionGapFields{
 		OrgID:                              orgID,
 		RequirementKind:                    requirementKind,
@@ -3674,7 +3550,6 @@ func NewFactScopeExpansionGapFields(orgID string, requirementKind string, origin
 		RootsComplete:                      rootsComplete,
 		SharedTargetCount:                  sharedTargetCount,
 		DecisionReason:                     decisionReason,
-		RequestID:                          requestID,
 		constructed:                        true,
 	}
 }
@@ -3739,7 +3614,6 @@ func (f FactScopeExpansionGapFields) SlogArgs() []any {
 		"roots_complete", f.RootsComplete,
 		"shared_target_count", f.SharedTargetCount,
 		"decision_reason", contextfabric.SanitizeLogAttr(f.DecisionReason),
-		"request_id", contextfabric.SanitizeLogAttr(f.RequestID),
 	}
 }
 
@@ -3751,7 +3625,6 @@ type FactTableDeclarationFields struct {
 	Shape        string
 	KeyArity     int
 	MeasureCount int
-	RequestID    string
 	// constructed (CHAOS-5516 r1 fix): an UNEXPORTED marker, generated on
 	// every FactTableDeclarationFields uniformly, set ONLY by NewFactTableDeclarationFields below. A caller
 	// outside this package cannot set an unexported field via a composite
@@ -3765,14 +3638,13 @@ type FactTableDeclarationFields struct {
 
 // NewFactTableDeclarationFields is the generated constructor for FactTableDeclarationFields -- every
 // field FactTableDeclaration.Fields declares is a required parameter.
-func NewFactTableDeclarationFields(orgID string, kind string, shape string, keyArity int, measureCount int, requestID string) FactTableDeclarationFields {
+func NewFactTableDeclarationFields(orgID string, kind string, shape string, keyArity int, measureCount int) FactTableDeclarationFields {
 	return FactTableDeclarationFields{
 		OrgID:        orgID,
 		Kind:         kind,
 		Shape:        shape,
 		KeyArity:     keyArity,
 		MeasureCount: measureCount,
-		RequestID:    requestID,
 		constructed:  true,
 	}
 }
@@ -3795,18 +3667,16 @@ func (f FactTableDeclarationFields) SlogArgs() []any {
 		"shape", contextfabric.SanitizeLogAttr(f.Shape),
 		"key_arity", f.KeyArity,
 		"measure_count", f.MeasureCount,
-		"request_id", contextfabric.SanitizeLogAttr(f.RequestID),
 	}
 }
 
 // FactTableDeclarationRejectedFields is contextfabric.fact_table_declaration_rejected's generated typed construction interface
 // (CHAOS-5516): one Go field per Field FactTableDeclarationRejected.Fields declares in spec.go.
 type FactTableDeclarationRejectedFields struct {
-	OrgID     string
-	Kind      string
-	Reason    string
-	Tables    int
-	RequestID string
+	OrgID  string
+	Kind   string
+	Reason string
+	Tables int
 	// constructed (CHAOS-5516 r1 fix): an UNEXPORTED marker, generated on
 	// every FactTableDeclarationRejectedFields uniformly, set ONLY by NewFactTableDeclarationRejectedFields below. A caller
 	// outside this package cannot set an unexported field via a composite
@@ -3820,13 +3690,12 @@ type FactTableDeclarationRejectedFields struct {
 
 // NewFactTableDeclarationRejectedFields is the generated constructor for FactTableDeclarationRejectedFields -- every
 // field FactTableDeclarationRejected.Fields declares is a required parameter.
-func NewFactTableDeclarationRejectedFields(orgID string, kind string, reason string, tables int, requestID string) FactTableDeclarationRejectedFields {
+func NewFactTableDeclarationRejectedFields(orgID string, kind string, reason string, tables int) FactTableDeclarationRejectedFields {
 	return FactTableDeclarationRejectedFields{
 		OrgID:       orgID,
 		Kind:        kind,
 		Reason:      reason,
 		Tables:      tables,
-		RequestID:   requestID,
 		constructed: true,
 	}
 }
@@ -3848,7 +3717,6 @@ func (f FactTableDeclarationRejectedFields) SlogArgs() []any {
 		"kind", contextfabric.SanitizeLogAttr(f.Kind),
 		"reason", contextfabric.SanitizeLogAttr(f.Reason),
 		"tables", f.Tables,
-		"request_id", contextfabric.SanitizeLogAttr(f.RequestID),
 	}
 }
 
@@ -3859,7 +3727,6 @@ type FactTableDeclarationsCappedFields struct {
 	Kind              string
 	TableLinesDropped int
 	Cap               int
-	RequestID         string
 	// constructed (CHAOS-5516 r1 fix): an UNEXPORTED marker, generated on
 	// every FactTableDeclarationsCappedFields uniformly, set ONLY by NewFactTableDeclarationsCappedFields below. A caller
 	// outside this package cannot set an unexported field via a composite
@@ -3873,13 +3740,12 @@ type FactTableDeclarationsCappedFields struct {
 
 // NewFactTableDeclarationsCappedFields is the generated constructor for FactTableDeclarationsCappedFields -- every
 // field FactTableDeclarationsCapped.Fields declares is a required parameter.
-func NewFactTableDeclarationsCappedFields(orgID string, kind string, tableLinesDropped int, cap int, requestID string) FactTableDeclarationsCappedFields {
+func NewFactTableDeclarationsCappedFields(orgID string, kind string, tableLinesDropped int, cap int) FactTableDeclarationsCappedFields {
 	return FactTableDeclarationsCappedFields{
 		OrgID:             orgID,
 		Kind:              kind,
 		TableLinesDropped: tableLinesDropped,
 		Cap:               cap,
-		RequestID:         requestID,
 		constructed:       true,
 	}
 }
@@ -3901,7 +3767,6 @@ func (f FactTableDeclarationsCappedFields) SlogArgs() []any {
 		"kind", contextfabric.SanitizeLogAttr(f.Kind),
 		"table_lines_dropped", f.TableLinesDropped,
 		"cap", f.Cap,
-		"request_id", contextfabric.SanitizeLogAttr(f.RequestID),
 	}
 }
 
@@ -4019,7 +3884,6 @@ type FrameValidationFields struct {
 	RequirementComputedInputKindFileHotspots                     int
 	RequirementComputedStepServerExecuted                        int
 	RequirementComputedStepDeclaredOnly                          int
-	RequestID                                                    string
 	// constructed (CHAOS-5516 r1 fix): an UNEXPORTED marker, generated on
 	// every FrameValidationFields uniformly, set ONLY by NewFrameValidationFields below. A caller
 	// outside this package cannot set an unexported field via a composite
@@ -4033,7 +3897,7 @@ type FrameValidationFields struct {
 
 // NewFrameValidationFields is the generated constructor for FrameValidationFields -- every
 // field FrameValidation.Fields declares is a required parameter.
-func NewFrameValidationFields(orgID string, outcome string, failedInvariant string, failedPhase string, failureDetail string, proposedKind string, proposedGoals []string, acceptedGoals []string, acceptedJudgment string, orderingPresent bool, predictedStrippedObligations []string, derivedObligationCount int, widenedObligationCount int, shapeDiverged bool, emittedShape string, derivedShape string, frameVersion string, cohortDiscoverability string, frameGate string, refuseBasis string, requestedGroupHint string, groupHintSource string, requestedMemberHint string, proposedGroupKind string, proposedMemberKind string, groupAxis string, repairDecision string, repair string, repairInvariant string, repairKindBefore string, repairKindAfter string, repairMemberKind string, repairTermsMatch string, repairAttempts int, repairCarryScopeAnchorKind string, requirementDerivationVersion string, requirementCellsDerived int, requirementCellsServed int, requirementCellsUnserved int, requirementAccounting string, requirementUnavailableSubjectKindUnsupported int, requirementUnavailableNoDeclaringProducer int, requirementUnavailableTableShapeUndeclared int, requirementUnavailableComputedPopulationAbsent int, requirementComputedPopulationAbsentNotAPopulation int, requirementComputedPopulationAbsentUnresolvableMemberSet int, requirementComputedPopulationAbsentNonComputedRow int, requirementComputedInputKindUnplannedIdentity int, requirementComputedInputKindUnplannedMembership int, requirementComputedInputKindUnplannedStatus int, requirementComputedInputKindUnplannedActualCompletion int, requirementComputedInputKindUnplannedWork int, requirementComputedInputKindUnplannedBlockers int, requirementComputedInputKindUnplannedRequiredChildren int, requirementComputedInputKindUnplannedPullRequests int, requirementComputedInputKindUnplannedReviews int, requirementComputedInputKindUnplannedContinuousIntegration int, requirementComputedInputKindUnplannedDeployments int, requirementComputedInputKindUnplannedIncidents int, requirementComputedInputKindUnplannedMetrics int, requirementComputedInputKindUnplannedHealth int, requirementComputedInputKindUnplannedWorkload int, requirementComputedInputKindUnplannedInvestment int, requirementComputedInputKindUnplannedReadiness int, requirementComputedInputKindUnplannedOperationalDeficiencies int, requirementComputedInputKindUnplannedSourceHealth int, requirementComputedInputKindUnplannedEvidence int, requirementComputedInputKindUnplannedFlow int, requirementComputedInputKindUnplannedLandscape int, requirementComputedInputKindUnplannedSecurityAlerts int, requirementComputedInputKindUnplannedCommitment int, requirementComputedInputKindUnplannedFileHotspots int, requirementQuantifierAtLeastOne int, requirementQuantifierCorroborated int, requirementQuantifierExact int, requirementQuantifierAll int, requirementQuantifierNone int, requirementRoleSubject int, requirementRoleMember int, requirementRoleGroup int, requirementRoleOperand int, requirementComputedRowsWithInputs int, requirementComputedInputClassFactKinds int, requirementComputedInputClassResolvedMemberSet int, requirementComputedInputKindIdentity int, requirementComputedInputKindMembership int, requirementComputedInputKindStatus int, requirementComputedInputKindActualCompletion int, requirementComputedInputKindWork int, requirementComputedInputKindBlockers int, requirementComputedInputKindRequiredChildren int, requirementComputedInputKindPullRequests int, requirementComputedInputKindReviews int, requirementComputedInputKindContinuousIntegration int, requirementComputedInputKindDeployments int, requirementComputedInputKindIncidents int, requirementComputedInputKindMetrics int, requirementComputedInputKindHealth int, requirementComputedInputKindWorkload int, requirementComputedInputKindInvestment int, requirementComputedInputKindReadiness int, requirementComputedInputKindOperationalDeficiencies int, requirementComputedInputKindSourceHealth int, requirementComputedInputKindEvidence int, requirementComputedInputKindFlow int, requirementComputedInputKindLandscape int, requirementComputedInputKindSecurityAlerts int, requirementComputedInputKindCommitment int, requirementComputedInputKindFileHotspots int, requirementComputedStepServerExecuted int, requirementComputedStepDeclaredOnly int, requestID string) FrameValidationFields {
+func NewFrameValidationFields(orgID string, outcome string, failedInvariant string, failedPhase string, failureDetail string, proposedKind string, proposedGoals []string, acceptedGoals []string, acceptedJudgment string, orderingPresent bool, predictedStrippedObligations []string, derivedObligationCount int, widenedObligationCount int, shapeDiverged bool, emittedShape string, derivedShape string, frameVersion string, cohortDiscoverability string, frameGate string, refuseBasis string, requestedGroupHint string, groupHintSource string, requestedMemberHint string, proposedGroupKind string, proposedMemberKind string, groupAxis string, repairDecision string, repair string, repairInvariant string, repairKindBefore string, repairKindAfter string, repairMemberKind string, repairTermsMatch string, repairAttempts int, repairCarryScopeAnchorKind string, requirementDerivationVersion string, requirementCellsDerived int, requirementCellsServed int, requirementCellsUnserved int, requirementAccounting string, requirementUnavailableSubjectKindUnsupported int, requirementUnavailableNoDeclaringProducer int, requirementUnavailableTableShapeUndeclared int, requirementUnavailableComputedPopulationAbsent int, requirementComputedPopulationAbsentNotAPopulation int, requirementComputedPopulationAbsentUnresolvableMemberSet int, requirementComputedPopulationAbsentNonComputedRow int, requirementComputedInputKindUnplannedIdentity int, requirementComputedInputKindUnplannedMembership int, requirementComputedInputKindUnplannedStatus int, requirementComputedInputKindUnplannedActualCompletion int, requirementComputedInputKindUnplannedWork int, requirementComputedInputKindUnplannedBlockers int, requirementComputedInputKindUnplannedRequiredChildren int, requirementComputedInputKindUnplannedPullRequests int, requirementComputedInputKindUnplannedReviews int, requirementComputedInputKindUnplannedContinuousIntegration int, requirementComputedInputKindUnplannedDeployments int, requirementComputedInputKindUnplannedIncidents int, requirementComputedInputKindUnplannedMetrics int, requirementComputedInputKindUnplannedHealth int, requirementComputedInputKindUnplannedWorkload int, requirementComputedInputKindUnplannedInvestment int, requirementComputedInputKindUnplannedReadiness int, requirementComputedInputKindUnplannedOperationalDeficiencies int, requirementComputedInputKindUnplannedSourceHealth int, requirementComputedInputKindUnplannedEvidence int, requirementComputedInputKindUnplannedFlow int, requirementComputedInputKindUnplannedLandscape int, requirementComputedInputKindUnplannedSecurityAlerts int, requirementComputedInputKindUnplannedCommitment int, requirementComputedInputKindUnplannedFileHotspots int, requirementQuantifierAtLeastOne int, requirementQuantifierCorroborated int, requirementQuantifierExact int, requirementQuantifierAll int, requirementQuantifierNone int, requirementRoleSubject int, requirementRoleMember int, requirementRoleGroup int, requirementRoleOperand int, requirementComputedRowsWithInputs int, requirementComputedInputClassFactKinds int, requirementComputedInputClassResolvedMemberSet int, requirementComputedInputKindIdentity int, requirementComputedInputKindMembership int, requirementComputedInputKindStatus int, requirementComputedInputKindActualCompletion int, requirementComputedInputKindWork int, requirementComputedInputKindBlockers int, requirementComputedInputKindRequiredChildren int, requirementComputedInputKindPullRequests int, requirementComputedInputKindReviews int, requirementComputedInputKindContinuousIntegration int, requirementComputedInputKindDeployments int, requirementComputedInputKindIncidents int, requirementComputedInputKindMetrics int, requirementComputedInputKindHealth int, requirementComputedInputKindWorkload int, requirementComputedInputKindInvestment int, requirementComputedInputKindReadiness int, requirementComputedInputKindOperationalDeficiencies int, requirementComputedInputKindSourceHealth int, requirementComputedInputKindEvidence int, requirementComputedInputKindFlow int, requirementComputedInputKindLandscape int, requirementComputedInputKindSecurityAlerts int, requirementComputedInputKindCommitment int, requirementComputedInputKindFileHotspots int, requirementComputedStepServerExecuted int, requirementComputedStepDeclaredOnly int) FrameValidationFields {
 	valid := true
 	if proposedGoals == nil {
 		valid = false
@@ -4156,7 +4020,6 @@ func NewFrameValidationFields(orgID string, outcome string, failedInvariant stri
 		RequirementComputedInputKindFileHotspots:                     requirementComputedInputKindFileHotspots,
 		RequirementComputedStepServerExecuted:                        requirementComputedStepServerExecuted,
 		RequirementComputedStepDeclaredOnly:                          requirementComputedStepDeclaredOnly,
-		RequestID:                                                    requestID,
 		constructed:                                                  valid,
 	}
 }
@@ -4285,7 +4148,6 @@ func (f FrameValidationFields) SlogArgs() []any {
 		"requirement_computed_input_kind_file_hotspots", f.RequirementComputedInputKindFileHotspots,
 		"requirement_computed_step_server_executed", f.RequirementComputedStepServerExecuted,
 		"requirement_computed_step_declared_only", f.RequirementComputedStepDeclaredOnly,
-		"request_id", contextfabric.SanitizeLogAttr(f.RequestID),
 	}
 }
 
@@ -4380,35 +4242,25 @@ func (f GatedOfferResolutionFailureFields) SlogArgs() []any {
 // GraphQLQueryFields is contextfabric.graphql_query's generated typed construction interface
 // (CHAOS-5516): one Go field per Field GraphQLQuery.Fields declares in spec.go.
 type GraphQLQueryFields struct {
-	OrgID          string
-	CallerClass    string
-	ScopeClass     string
-	Decision       string
-	RootFields     []string
-	Operations     []string
-	RootCount      int
-	AliasCount     int
-	Depth          int
-	FieldCount     int
-	Complexity     int
-	ForcedByGrant  bool
-	RowsChecked    int
-	RowsForeign    int
-	PathsRemoved   int
-	Completeness   string
-	Bytes          int
-	LatencyMs      int
-	SchemaDigest   string
-	QueryDigest    string
-	Result         string
-	RefusalCode    string
-	ErrorClass     string
-	UpstreamStatus int
-	GraphqlCode    string
-	Variable       string
-	ErrorMessage   string
-	ReadBudget     string
-	RequestID      string
+	OrgID         string
+	CallerClass   string
+	ScopeClass    string
+	Decision      string
+	RootFields    []string
+	Operations    []string
+	RootCount     int
+	AliasCount    int
+	Depth         int
+	FieldCount    int
+	Complexity    int
+	ForcedByGrant bool
+	RowsChecked   int
+	RowsForeign   int
+	PathsRemoved  int
+	Completeness  string
+	Bytes         int
+	LatencyMs     int
+	SchemaDigest  string
 	// constructed (CHAOS-5516 r1 fix): an UNEXPORTED marker, generated on
 	// every GraphQLQueryFields uniformly, set ONLY by NewGraphQLQueryFields below. A caller
 	// outside this package cannot set an unexported field via a composite
@@ -4422,7 +4274,7 @@ type GraphQLQueryFields struct {
 
 // NewGraphQLQueryFields is the generated constructor for GraphQLQueryFields -- every
 // field GraphQLQuery.Fields declares is a required parameter.
-func NewGraphQLQueryFields(orgID string, callerClass string, scopeClass string, decision string, rootFields []string, operations []string, rootCount int, aliasCount int, depth int, fieldCount int, complexity int, forcedByGrant bool, rowsChecked int, rowsForeign int, pathsRemoved int, completeness string, bytes int, latencyMs int, schemaDigest string, queryDigest string, result string, refusalCode string, errorClass string, upstreamStatus int, graphqlCode string, variable string, errorMessage string, readBudget string, requestID string) GraphQLQueryFields {
+func NewGraphQLQueryFields(orgID string, callerClass string, scopeClass string, decision string, rootFields []string, operations []string, rootCount int, aliasCount int, depth int, fieldCount int, complexity int, forcedByGrant bool, rowsChecked int, rowsForeign int, pathsRemoved int, completeness string, bytes int, latencyMs int, schemaDigest string) GraphQLQueryFields {
 	valid := true
 	if rootFields == nil {
 		valid = false
@@ -4431,36 +4283,26 @@ func NewGraphQLQueryFields(orgID string, callerClass string, scopeClass string, 
 		valid = false
 	}
 	return GraphQLQueryFields{
-		OrgID:          orgID,
-		CallerClass:    callerClass,
-		ScopeClass:     scopeClass,
-		Decision:       decision,
-		RootFields:     rootFields,
-		Operations:     operations,
-		RootCount:      rootCount,
-		AliasCount:     aliasCount,
-		Depth:          depth,
-		FieldCount:     fieldCount,
-		Complexity:     complexity,
-		ForcedByGrant:  forcedByGrant,
-		RowsChecked:    rowsChecked,
-		RowsForeign:    rowsForeign,
-		PathsRemoved:   pathsRemoved,
-		Completeness:   completeness,
-		Bytes:          bytes,
-		LatencyMs:      latencyMs,
-		SchemaDigest:   schemaDigest,
-		QueryDigest:    queryDigest,
-		Result:         result,
-		RefusalCode:    refusalCode,
-		ErrorClass:     errorClass,
-		UpstreamStatus: upstreamStatus,
-		GraphqlCode:    graphqlCode,
-		Variable:       variable,
-		ErrorMessage:   errorMessage,
-		ReadBudget:     readBudget,
-		RequestID:      requestID,
-		constructed:    valid,
+		OrgID:         orgID,
+		CallerClass:   callerClass,
+		ScopeClass:    scopeClass,
+		Decision:      decision,
+		RootFields:    rootFields,
+		Operations:    operations,
+		RootCount:     rootCount,
+		AliasCount:    aliasCount,
+		Depth:         depth,
+		FieldCount:    fieldCount,
+		Complexity:    complexity,
+		ForcedByGrant: forcedByGrant,
+		RowsChecked:   rowsChecked,
+		RowsForeign:   rowsForeign,
+		PathsRemoved:  pathsRemoved,
+		Completeness:  completeness,
+		Bytes:         bytes,
+		LatencyMs:     latencyMs,
+		SchemaDigest:  schemaDigest,
+		constructed:   valid,
 	}
 }
 
@@ -4496,16 +4338,6 @@ func (f GraphQLQueryFields) SlogArgs() []any {
 		"bytes", f.Bytes,
 		"latency_ms", f.LatencyMs,
 		"schema_digest", contextfabric.SanitizeLogAttr(f.SchemaDigest),
-		"query_digest", contextfabric.SanitizeLogAttr(f.QueryDigest),
-		"result", contextfabric.SanitizeLogAttr(f.Result),
-		"refusal_code", contextfabric.SanitizeLogAttr(f.RefusalCode),
-		"error_class", contextfabric.SanitizeLogAttr(f.ErrorClass),
-		"upstream_status", f.UpstreamStatus,
-		"graphql_code", contextfabric.SanitizeLogAttr(f.GraphqlCode),
-		"variable", contextfabric.SanitizeLogAttr(f.Variable),
-		"error_message", contextfabric.SanitizeLogAttr(f.ErrorMessage),
-		"read_budget", contextfabric.SanitizeLogAttr(f.ReadBudget),
-		"request_id", contextfabric.SanitizeLogAttr(f.RequestID),
 	}
 }
 
@@ -4627,7 +4459,6 @@ type InterpretationEnsembleGapFields struct {
 	FallbackServed   int
 	Failed           int
 	QuorumMet        bool
-	RequestID        string
 	// constructed (CHAOS-5516 r1 fix): an UNEXPORTED marker, generated on
 	// every InterpretationEnsembleGapFields uniformly, set ONLY by NewInterpretationEnsembleGapFields below. A caller
 	// outside this package cannot set an unexported field via a composite
@@ -4641,7 +4472,7 @@ type InterpretationEnsembleGapFields struct {
 
 // NewInterpretationEnsembleGapFields is the generated constructor for InterpretationEnsembleGapFields -- every
 // field InterpretationEnsembleGap.Fields declares is a required parameter.
-func NewInterpretationEnsembleGapFields(orgID string, requested int, primarySucceeded int, fallbackServed int, failed int, quorumMet bool, requestID string) InterpretationEnsembleGapFields {
+func NewInterpretationEnsembleGapFields(orgID string, requested int, primarySucceeded int, fallbackServed int, failed int, quorumMet bool) InterpretationEnsembleGapFields {
 	return InterpretationEnsembleGapFields{
 		OrgID:            orgID,
 		Requested:        requested,
@@ -4649,7 +4480,6 @@ func NewInterpretationEnsembleGapFields(orgID string, requested int, primarySucc
 		FallbackServed:   fallbackServed,
 		Failed:           failed,
 		QuorumMet:        quorumMet,
-		RequestID:        requestID,
 		constructed:      true,
 	}
 }
@@ -4673,7 +4503,6 @@ func (f InterpretationEnsembleGapFields) SlogArgs() []any {
 		"fallback_served", f.FallbackServed,
 		"failed", f.Failed,
 		"quorum_met", f.QuorumMet,
-		"request_id", contextfabric.SanitizeLogAttr(f.RequestID),
 	}
 }
 
@@ -4686,7 +4515,6 @@ type InterpretationEnsembleResolvedFields struct {
 	FallbackServed   int
 	Failed           int
 	QuorumMet        bool
-	RequestID        string
 	// constructed (CHAOS-5516 r1 fix): an UNEXPORTED marker, generated on
 	// every InterpretationEnsembleResolvedFields uniformly, set ONLY by NewInterpretationEnsembleResolvedFields below. A caller
 	// outside this package cannot set an unexported field via a composite
@@ -4700,7 +4528,7 @@ type InterpretationEnsembleResolvedFields struct {
 
 // NewInterpretationEnsembleResolvedFields is the generated constructor for InterpretationEnsembleResolvedFields -- every
 // field InterpretationEnsembleResolved.Fields declares is a required parameter.
-func NewInterpretationEnsembleResolvedFields(orgID string, requested int, primarySucceeded int, fallbackServed int, failed int, quorumMet bool, requestID string) InterpretationEnsembleResolvedFields {
+func NewInterpretationEnsembleResolvedFields(orgID string, requested int, primarySucceeded int, fallbackServed int, failed int, quorumMet bool) InterpretationEnsembleResolvedFields {
 	return InterpretationEnsembleResolvedFields{
 		OrgID:            orgID,
 		Requested:        requested,
@@ -4708,7 +4536,6 @@ func NewInterpretationEnsembleResolvedFields(orgID string, requested int, primar
 		FallbackServed:   fallbackServed,
 		Failed:           failed,
 		QuorumMet:        quorumMet,
-		RequestID:        requestID,
 		constructed:      true,
 	}
 }
@@ -4732,7 +4559,6 @@ func (f InterpretationEnsembleResolvedFields) SlogArgs() []any {
 		"fallback_served", f.FallbackServed,
 		"failed", f.Failed,
 		"quorum_met", f.QuorumMet,
-		"request_id", contextfabric.SanitizeLogAttr(f.RequestID),
 	}
 }
 
@@ -5252,16 +5078,6 @@ type OperationReadFields struct {
 	Bytes             int
 	LatencyMs         int
 	SchemaDigest      string
-	DocumentDigest    string
-	QueryPath         string
-	Result            string
-	RefusalCode       string
-	ErrorClass        string
-	UpstreamStatus    int
-	GraphqlCode       string
-	Variable          string
-	ErrorMessage      string
-	RequestID         string
 	// constructed (CHAOS-5516 r1 fix): an UNEXPORTED marker, generated on
 	// every OperationReadFields uniformly, set ONLY by NewOperationReadFields below. A caller
 	// outside this package cannot set an unexported field via a composite
@@ -5275,7 +5091,7 @@ type OperationReadFields struct {
 
 // NewOperationReadFields is the generated constructor for OperationReadFields -- every
 // field OperationRead.Fields declares is a required parameter.
-func NewOperationReadFields(orgID string, operation string, callerClass string, scopeClass string, decision string, forcedByGrant bool, variablesRejected int, rowsChecked int, rowsForeign int, pathsRemoved int, completeness string, bytes int, latencyMs int, schemaDigest string, documentDigest string, queryPath string, result string, refusalCode string, errorClass string, upstreamStatus int, graphqlCode string, variable string, errorMessage string, requestID string) OperationReadFields {
+func NewOperationReadFields(orgID string, operation string, callerClass string, scopeClass string, decision string, forcedByGrant bool, variablesRejected int, rowsChecked int, rowsForeign int, pathsRemoved int, completeness string, bytes int, latencyMs int, schemaDigest string) OperationReadFields {
 	return OperationReadFields{
 		OrgID:             orgID,
 		Operation:         operation,
@@ -5291,16 +5107,6 @@ func NewOperationReadFields(orgID string, operation string, callerClass string, 
 		Bytes:             bytes,
 		LatencyMs:         latencyMs,
 		SchemaDigest:      schemaDigest,
-		DocumentDigest:    documentDigest,
-		QueryPath:         queryPath,
-		Result:            result,
-		RefusalCode:       refusalCode,
-		ErrorClass:        errorClass,
-		UpstreamStatus:    upstreamStatus,
-		GraphqlCode:       graphqlCode,
-		Variable:          variable,
-		ErrorMessage:      errorMessage,
-		RequestID:         requestID,
 		constructed:       true,
 	}
 }
@@ -5332,16 +5138,6 @@ func (f OperationReadFields) SlogArgs() []any {
 		"bytes", f.Bytes,
 		"latency_ms", f.LatencyMs,
 		"schema_digest", contextfabric.SanitizeLogAttr(f.SchemaDigest),
-		"document_digest", contextfabric.SanitizeLogAttr(f.DocumentDigest),
-		"query_path", contextfabric.SanitizeLogAttr(f.QueryPath),
-		"result", contextfabric.SanitizeLogAttr(f.Result),
-		"refusal_code", contextfabric.SanitizeLogAttr(f.RefusalCode),
-		"error_class", contextfabric.SanitizeLogAttr(f.ErrorClass),
-		"upstream_status", f.UpstreamStatus,
-		"graphql_code", contextfabric.SanitizeLogAttr(f.GraphqlCode),
-		"variable", contextfabric.SanitizeLogAttr(f.Variable),
-		"error_message", contextfabric.SanitizeLogAttr(f.ErrorMessage),
-		"request_id", contextfabric.SanitizeLogAttr(f.RequestID),
 	}
 }
 
@@ -5353,7 +5149,6 @@ type OrganizationSubjectReadFields struct {
 	SurveyMemberKind      string
 	OrganizationFactsRead int
 	OrganizationFactKinds []string
-	RequestID             string
 	// constructed (CHAOS-5516 r1 fix): an UNEXPORTED marker, generated on
 	// every OrganizationSubjectReadFields uniformly, set ONLY by NewOrganizationSubjectReadFields below. A caller
 	// outside this package cannot set an unexported field via a composite
@@ -5367,7 +5162,7 @@ type OrganizationSubjectReadFields struct {
 
 // NewOrganizationSubjectReadFields is the generated constructor for OrganizationSubjectReadFields -- every
 // field OrganizationSubjectRead.Fields declares is a required parameter.
-func NewOrganizationSubjectReadFields(orgID string, reason string, surveyMemberKind string, organizationFactsRead int, organizationFactKinds []string, requestID string) OrganizationSubjectReadFields {
+func NewOrganizationSubjectReadFields(orgID string, reason string, surveyMemberKind string, organizationFactsRead int, organizationFactKinds []string) OrganizationSubjectReadFields {
 	valid := true
 	if organizationFactKinds == nil {
 		valid = false
@@ -5378,7 +5173,6 @@ func NewOrganizationSubjectReadFields(orgID string, reason string, surveyMemberK
 		SurveyMemberKind:      surveyMemberKind,
 		OrganizationFactsRead: organizationFactsRead,
 		OrganizationFactKinds: organizationFactKinds,
-		RequestID:             requestID,
 		constructed:           valid,
 	}
 }
@@ -5401,7 +5195,6 @@ func (f OrganizationSubjectReadFields) SlogArgs() []any {
 		"survey_member_kind", contextfabric.SanitizeLogAttr(f.SurveyMemberKind),
 		"organization_facts_read", f.OrganizationFactsRead,
 		"organization_fact_kinds", contextfabric.SanitizeLogStrings(f.OrganizationFactKinds),
-		"request_id", contextfabric.SanitizeLogAttr(f.RequestID),
 	}
 }
 
@@ -5413,11 +5206,6 @@ type OwnershipRoutingFields struct {
 	AnchorKind  string
 	AnchorBasis string
 	Committed   int
-	Census      int
-	Owners      int
-	Truncated   bool
-	Error       string
-	RequestID   string
 	// constructed (CHAOS-5516 r1 fix): an UNEXPORTED marker, generated on
 	// every OwnershipRoutingFields uniformly, set ONLY by NewOwnershipRoutingFields below. A caller
 	// outside this package cannot set an unexported field via a composite
@@ -5431,18 +5219,13 @@ type OwnershipRoutingFields struct {
 
 // NewOwnershipRoutingFields is the generated constructor for OwnershipRoutingFields -- every
 // field OwnershipRouting.Fields declares is a required parameter.
-func NewOwnershipRoutingFields(orgID string, outcome string, anchorKind string, anchorBasis string, committed int, census int, owners int, truncated bool, error string, requestID string) OwnershipRoutingFields {
+func NewOwnershipRoutingFields(orgID string, outcome string, anchorKind string, anchorBasis string, committed int) OwnershipRoutingFields {
 	return OwnershipRoutingFields{
 		OrgID:       orgID,
 		Outcome:     outcome,
 		AnchorKind:  anchorKind,
 		AnchorBasis: anchorBasis,
 		Committed:   committed,
-		Census:      census,
-		Owners:      owners,
-		Truncated:   truncated,
-		Error:       error,
-		RequestID:   requestID,
 		constructed: true,
 	}
 }
@@ -5465,11 +5248,6 @@ func (f OwnershipRoutingFields) SlogArgs() []any {
 		"anchor_kind", contextfabric.SanitizeLogAttr(f.AnchorKind),
 		"anchor_basis", contextfabric.SanitizeLogAttr(f.AnchorBasis),
 		"committed", f.Committed,
-		"census", f.Census,
-		"owners", f.Owners,
-		"truncated", f.Truncated,
-		"error", contextfabric.SanitizeLogAttr(f.Error),
-		"request_id", contextfabric.SanitizeLogAttr(f.RequestID),
 	}
 }
 
@@ -6169,19 +5947,11 @@ func (f PriorSubjectReceiptsSkippedFields) SlogArgs() []any {
 // ProjectDeploymentWalkFields is contextfabric.project_deployment_walk's generated typed construction interface
 // (CHAOS-5516): one Go field per Field ProjectDeploymentWalk.Fields declares in spec.go.
 type ProjectDeploymentWalkFields struct {
-	OrgID              string
-	Outcome            string
-	AnchorKind         string
-	AnchorBasis        string
-	Committed          int
-	Issues             int
-	LinkedPullRequests int
-	Members            int
-	Denied             int
-	Truncated          bool
-	AnchorOutOfScope   bool
-	Error              string
-	RequestID          string
+	OrgID       string
+	Outcome     string
+	AnchorKind  string
+	AnchorBasis string
+	Committed   int
 	// constructed (CHAOS-5516 r1 fix): an UNEXPORTED marker, generated on
 	// every ProjectDeploymentWalkFields uniformly, set ONLY by NewProjectDeploymentWalkFields below. A caller
 	// outside this package cannot set an unexported field via a composite
@@ -6195,22 +5965,14 @@ type ProjectDeploymentWalkFields struct {
 
 // NewProjectDeploymentWalkFields is the generated constructor for ProjectDeploymentWalkFields -- every
 // field ProjectDeploymentWalk.Fields declares is a required parameter.
-func NewProjectDeploymentWalkFields(orgID string, outcome string, anchorKind string, anchorBasis string, committed int, issues int, linkedPullRequests int, members int, denied int, truncated bool, anchorOutOfScope bool, error string, requestID string) ProjectDeploymentWalkFields {
+func NewProjectDeploymentWalkFields(orgID string, outcome string, anchorKind string, anchorBasis string, committed int) ProjectDeploymentWalkFields {
 	return ProjectDeploymentWalkFields{
-		OrgID:              orgID,
-		Outcome:            outcome,
-		AnchorKind:         anchorKind,
-		AnchorBasis:        anchorBasis,
-		Committed:          committed,
-		Issues:             issues,
-		LinkedPullRequests: linkedPullRequests,
-		Members:            members,
-		Denied:             denied,
-		Truncated:          truncated,
-		AnchorOutOfScope:   anchorOutOfScope,
-		Error:              error,
-		RequestID:          requestID,
-		constructed:        true,
+		OrgID:       orgID,
+		Outcome:     outcome,
+		AnchorKind:  anchorKind,
+		AnchorBasis: anchorBasis,
+		Committed:   committed,
+		constructed: true,
 	}
 }
 
@@ -6232,14 +5994,6 @@ func (f ProjectDeploymentWalkFields) SlogArgs() []any {
 		"anchor_kind", contextfabric.SanitizeLogAttr(f.AnchorKind),
 		"anchor_basis", contextfabric.SanitizeLogAttr(f.AnchorBasis),
 		"committed", f.Committed,
-		"issues", f.Issues,
-		"linked_pull_requests", f.LinkedPullRequests,
-		"members", f.Members,
-		"denied", f.Denied,
-		"truncated", f.Truncated,
-		"anchor_out_of_scope", f.AnchorOutOfScope,
-		"error", contextfabric.SanitizeLogAttr(f.Error),
-		"request_id", contextfabric.SanitizeLogAttr(f.RequestID),
 	}
 }
 
@@ -6307,7 +6061,6 @@ type ProjectStatusDriversFields struct {
 	MissingStates  []string
 	PartialKinds   []string
 	PartialStates  []string
-	RequestID      string
 	// constructed (CHAOS-5516 r1 fix): an UNEXPORTED marker, generated on
 	// every ProjectStatusDriversFields uniformly, set ONLY by NewProjectStatusDriversFields below. A caller
 	// outside this package cannot set an unexported field via a composite
@@ -6321,7 +6074,7 @@ type ProjectStatusDriversFields struct {
 
 // NewProjectStatusDriversFields is the generated constructor for ProjectStatusDriversFields -- every
 // field ProjectStatusDrivers.Fields declares is a required parameter.
-func NewProjectStatusDriversFields(orgID string, emitted int, skippedBudget int, skippedIDClash int, rowsAttached int, rowsShared int, rowsCut int, missingKinds []string, missingStates []string, partialKinds []string, partialStates []string, requestID string) ProjectStatusDriversFields {
+func NewProjectStatusDriversFields(orgID string, emitted int, skippedBudget int, skippedIDClash int, rowsAttached int, rowsShared int, rowsCut int, missingKinds []string, missingStates []string, partialKinds []string, partialStates []string) ProjectStatusDriversFields {
 	valid := true
 	if missingKinds == nil {
 		valid = false
@@ -6347,7 +6100,6 @@ func NewProjectStatusDriversFields(orgID string, emitted int, skippedBudget int,
 		MissingStates:  missingStates,
 		PartialKinds:   partialKinds,
 		PartialStates:  partialStates,
-		RequestID:      requestID,
 		constructed:    valid,
 	}
 }
@@ -6376,7 +6128,6 @@ func (f ProjectStatusDriversFields) SlogArgs() []any {
 		"missing_states", contextfabric.SanitizeLogStrings(f.MissingStates),
 		"partial_kinds", contextfabric.SanitizeLogStrings(f.PartialKinds),
 		"partial_states", contextfabric.SanitizeLogStrings(f.PartialStates),
-		"request_id", contextfabric.SanitizeLogAttr(f.RequestID),
 	}
 }
 
@@ -6481,14 +6232,6 @@ type PullRequestStatusFilterFields struct {
 	Outcome    string
 	MemberKind string
 	Status     string
-	Site       string
-	Candidates int
-	Kept       int
-	PoolCut    bool
-	OutsideSet int
-	Pool       int
-	Error      string
-	RequestID  string
 	// constructed (CHAOS-5516 r1 fix): an UNEXPORTED marker, generated on
 	// every PullRequestStatusFilterFields uniformly, set ONLY by NewPullRequestStatusFilterFields below. A caller
 	// outside this package cannot set an unexported field via a composite
@@ -6502,20 +6245,12 @@ type PullRequestStatusFilterFields struct {
 
 // NewPullRequestStatusFilterFields is the generated constructor for PullRequestStatusFilterFields -- every
 // field PullRequestStatusFilter.Fields declares is a required parameter.
-func NewPullRequestStatusFilterFields(orgID string, outcome string, memberKind string, status string, site string, candidates int, kept int, poolCut bool, outsideSet int, pool int, error string, requestID string) PullRequestStatusFilterFields {
+func NewPullRequestStatusFilterFields(orgID string, outcome string, memberKind string, status string) PullRequestStatusFilterFields {
 	return PullRequestStatusFilterFields{
 		OrgID:       orgID,
 		Outcome:     outcome,
 		MemberKind:  memberKind,
 		Status:      status,
-		Site:        site,
-		Candidates:  candidates,
-		Kept:        kept,
-		PoolCut:     poolCut,
-		OutsideSet:  outsideSet,
-		Pool:        pool,
-		Error:       error,
-		RequestID:   requestID,
 		constructed: true,
 	}
 }
@@ -6537,14 +6272,6 @@ func (f PullRequestStatusFilterFields) SlogArgs() []any {
 		"outcome", contextfabric.SanitizeLogAttr(f.Outcome),
 		"member_kind", contextfabric.SanitizeLogAttr(f.MemberKind),
 		"status", contextfabric.SanitizeLogAttr(f.Status),
-		"site", contextfabric.SanitizeLogAttr(f.Site),
-		"candidates", f.Candidates,
-		"kept", f.Kept,
-		"pool_cut", f.PoolCut,
-		"outside_set", f.OutsideSet,
-		"pool", f.Pool,
-		"error", contextfabric.SanitizeLogAttr(f.Error),
-		"request_id", contextfabric.SanitizeLogAttr(f.RequestID),
 	}
 }
 
@@ -6574,7 +6301,6 @@ type QuestionFamilyResolutionFields struct {
 	RouteClass               string
 	RouteDisposition         string
 	RouteSwitched            bool
-	RequestID                string
 	// constructed (CHAOS-5516 r1 fix): an UNEXPORTED marker, generated on
 	// every QuestionFamilyResolutionFields uniformly, set ONLY by NewQuestionFamilyResolutionFields below. A caller
 	// outside this package cannot set an unexported field via a composite
@@ -6588,7 +6314,7 @@ type QuestionFamilyResolutionFields struct {
 
 // NewQuestionFamilyResolutionFields is the generated constructor for QuestionFamilyResolutionFields -- every
 // field QuestionFamilyResolution.Fields declares is a required parameter.
-func NewQuestionFamilyResolutionFields(orgID string, family string, source string, ensembleSize int, downgradedCount int, consensusFieldDivergence int, familyVersion string, sampleFamilies map[string]int, samples []map[string]any, samplesOmitted int, shadowFrameObserved bool, shadowFrameOutcome string, shadowProjectionVersion string, shadowProjectedFamily string, shadowProjectedRow string, shadowPrecedenceFamily string, shadowPrecedenceRow string, shadowAgreementClass string, shadowAgreed bool, familySource string, routeClass string, routeDisposition string, routeSwitched bool, requestID string) QuestionFamilyResolutionFields {
+func NewQuestionFamilyResolutionFields(orgID string, family string, source string, ensembleSize int, downgradedCount int, consensusFieldDivergence int, familyVersion string, sampleFamilies map[string]int, samples []map[string]any, samplesOmitted int, shadowFrameObserved bool, shadowFrameOutcome string, shadowProjectionVersion string, shadowProjectedFamily string, shadowProjectedRow string, shadowPrecedenceFamily string, shadowPrecedenceRow string, shadowAgreementClass string, shadowAgreed bool, familySource string, routeClass string, routeDisposition string, routeSwitched bool) QuestionFamilyResolutionFields {
 	valid := true
 	if samples == nil {
 		valid = false
@@ -6617,7 +6343,6 @@ func NewQuestionFamilyResolutionFields(orgID string, family string, source strin
 		RouteClass:               routeClass,
 		RouteDisposition:         routeDisposition,
 		RouteSwitched:            routeSwitched,
-		RequestID:                requestID,
 		constructed:              valid,
 	}
 }
@@ -6658,7 +6383,6 @@ func (f QuestionFamilyResolutionFields) SlogArgs() []any {
 		"route_class", contextfabric.SanitizeLogAttr(f.RouteClass),
 		"route_disposition", contextfabric.SanitizeLogAttr(f.RouteDisposition),
 		"route_switched", f.RouteSwitched,
-		"request_id", contextfabric.SanitizeLogAttr(f.RequestID),
 	}
 }
 
@@ -6879,7 +6603,6 @@ type RenderShapeRuleSkippedFields struct {
 	QuestionShape         string
 	RenderShapeRule       string
 	RenderShapeSkipReason string
-	RequestID             string
 	// constructed (CHAOS-5516 r1 fix): an UNEXPORTED marker, generated on
 	// every RenderShapeRuleSkippedFields uniformly, set ONLY by NewRenderShapeRuleSkippedFields below. A caller
 	// outside this package cannot set an unexported field via a composite
@@ -6893,13 +6616,12 @@ type RenderShapeRuleSkippedFields struct {
 
 // NewRenderShapeRuleSkippedFields is the generated constructor for RenderShapeRuleSkippedFields -- every
 // field RenderShapeRuleSkipped.Fields declares is a required parameter.
-func NewRenderShapeRuleSkippedFields(orgID string, questionShape string, renderShapeRule string, renderShapeSkipReason string, requestID string) RenderShapeRuleSkippedFields {
+func NewRenderShapeRuleSkippedFields(orgID string, questionShape string, renderShapeRule string, renderShapeSkipReason string) RenderShapeRuleSkippedFields {
 	return RenderShapeRuleSkippedFields{
 		OrgID:                 orgID,
 		QuestionShape:         questionShape,
 		RenderShapeRule:       renderShapeRule,
 		RenderShapeSkipReason: renderShapeSkipReason,
-		RequestID:             requestID,
 		constructed:           true,
 	}
 }
@@ -6921,7 +6643,6 @@ func (f RenderShapeRuleSkippedFields) SlogArgs() []any {
 		"question_shape", contextfabric.SanitizeLogAttr(f.QuestionShape),
 		"render_shape_rule", contextfabric.SanitizeLogAttr(f.RenderShapeRule),
 		"render_shape_skip_reason", contextfabric.SanitizeLogAttr(f.RenderShapeSkipReason),
-		"request_id", contextfabric.SanitizeLogAttr(f.RequestID),
 	}
 }
 
@@ -6939,7 +6660,6 @@ type RenderShapeSelectionSummaryFields struct {
 	RenderShapeTablesCadenceWithheld     int
 	RenderShapeAccounting                string
 	SelectedShapes                       []map[string]any
-	RequestID                            string
 	// constructed (CHAOS-5516 r1 fix): an UNEXPORTED marker, generated on
 	// every RenderShapeSelectionSummaryFields uniformly, set ONLY by NewRenderShapeSelectionSummaryFields below. A caller
 	// outside this package cannot set an unexported field via a composite
@@ -6953,7 +6673,7 @@ type RenderShapeSelectionSummaryFields struct {
 
 // NewRenderShapeSelectionSummaryFields is the generated constructor for RenderShapeSelectionSummaryFields -- every
 // field RenderShapeSelectionSummary.Fields declares is a required parameter.
-func NewRenderShapeSelectionSummaryFields(orgID string, questionShape string, renderShapesSelected int, renderShapeRulesSkipped int, renderShapeMembersTruncated int, renderShapeTrendsOmitted int, renderShapeComparisonMeasuresLeftOut int, renderShapeLandscapeSidesLeftOut int, renderShapeTablesCadenceWithheld int, renderShapeAccounting string, selectedShapes []map[string]any, requestID string) RenderShapeSelectionSummaryFields {
+func NewRenderShapeSelectionSummaryFields(orgID string, questionShape string, renderShapesSelected int, renderShapeRulesSkipped int, renderShapeMembersTruncated int, renderShapeTrendsOmitted int, renderShapeComparisonMeasuresLeftOut int, renderShapeLandscapeSidesLeftOut int, renderShapeTablesCadenceWithheld int, renderShapeAccounting string, selectedShapes []map[string]any) RenderShapeSelectionSummaryFields {
 	valid := true
 	if selectedShapes == nil {
 		valid = false
@@ -6970,7 +6690,6 @@ func NewRenderShapeSelectionSummaryFields(orgID string, questionShape string, re
 		RenderShapeTablesCadenceWithheld:     renderShapeTablesCadenceWithheld,
 		RenderShapeAccounting:                renderShapeAccounting,
 		SelectedShapes:                       selectedShapes,
-		RequestID:                            requestID,
 		constructed:                          valid,
 	}
 }
@@ -6999,32 +6718,17 @@ func (f RenderShapeSelectionSummaryFields) SlogArgs() []any {
 		"render_shape_tables_cadence_withheld", f.RenderShapeTablesCadenceWithheld,
 		"render_shape_accounting", contextfabric.SanitizeLogAttr(f.RenderShapeAccounting),
 		"selected_shapes", f.SelectedShapes,
-		"request_id", contextfabric.SanitizeLogAttr(f.RequestID),
 	}
 }
 
 // RepositoryWorkItemWalkFields is contextfabric.repository_work_item_walk's generated typed construction interface
 // (CHAOS-5516): one Go field per Field RepositoryWorkItemWalk.Fields declares in spec.go.
 type RepositoryWorkItemWalkFields struct {
-	OrgID                               string
-	Outcome                             string
-	AnchorKind                          string
-	Filtered                            bool
-	Restricted                          bool
-	PullRequests                        int
-	LinkedIssues                        int
-	Members                             int
-	Truncated                           bool
-	Denied                              int
-	ProjectNarrowingUnverified          bool
-	ProjectExcluded                     int
-	WalkCrossedPullRequestsExplicitText int
-	WalkCrossedPullRequestsHeuristic    int
-	TeamNarrowing                       string
-	TeamExcluded                        int
-	TeamFloorReason                     string
-	Reason                              string
-	RequestID                           string
+	OrgID      string
+	Outcome    string
+	AnchorKind string
+	Filtered   bool
+	Restricted bool
 	// constructed (CHAOS-5516 r1 fix): an UNEXPORTED marker, generated on
 	// every RepositoryWorkItemWalkFields uniformly, set ONLY by NewRepositoryWorkItemWalkFields below. A caller
 	// outside this package cannot set an unexported field via a composite
@@ -7038,28 +6742,14 @@ type RepositoryWorkItemWalkFields struct {
 
 // NewRepositoryWorkItemWalkFields is the generated constructor for RepositoryWorkItemWalkFields -- every
 // field RepositoryWorkItemWalk.Fields declares is a required parameter.
-func NewRepositoryWorkItemWalkFields(orgID string, outcome string, anchorKind string, filtered bool, restricted bool, pullRequests int, linkedIssues int, members int, truncated bool, denied int, projectNarrowingUnverified bool, projectExcluded int, walkCrossedPullRequestsExplicitText int, walkCrossedPullRequestsHeuristic int, teamNarrowing string, teamExcluded int, teamFloorReason string, reason string, requestID string) RepositoryWorkItemWalkFields {
+func NewRepositoryWorkItemWalkFields(orgID string, outcome string, anchorKind string, filtered bool, restricted bool) RepositoryWorkItemWalkFields {
 	return RepositoryWorkItemWalkFields{
-		OrgID:                               orgID,
-		Outcome:                             outcome,
-		AnchorKind:                          anchorKind,
-		Filtered:                            filtered,
-		Restricted:                          restricted,
-		PullRequests:                        pullRequests,
-		LinkedIssues:                        linkedIssues,
-		Members:                             members,
-		Truncated:                           truncated,
-		Denied:                              denied,
-		ProjectNarrowingUnverified:          projectNarrowingUnverified,
-		ProjectExcluded:                     projectExcluded,
-		WalkCrossedPullRequestsExplicitText: walkCrossedPullRequestsExplicitText,
-		WalkCrossedPullRequestsHeuristic:    walkCrossedPullRequestsHeuristic,
-		TeamNarrowing:                       teamNarrowing,
-		TeamExcluded:                        teamExcluded,
-		TeamFloorReason:                     teamFloorReason,
-		Reason:                              reason,
-		RequestID:                           requestID,
-		constructed:                         true,
+		OrgID:       orgID,
+		Outcome:     outcome,
+		AnchorKind:  anchorKind,
+		Filtered:    filtered,
+		Restricted:  restricted,
+		constructed: true,
 	}
 }
 
@@ -7081,20 +6771,6 @@ func (f RepositoryWorkItemWalkFields) SlogArgs() []any {
 		"anchor_kind", contextfabric.SanitizeLogAttr(f.AnchorKind),
 		"filtered", f.Filtered,
 		"restricted", f.Restricted,
-		"pull_requests", f.PullRequests,
-		"linked_issues", f.LinkedIssues,
-		"members", f.Members,
-		"truncated", f.Truncated,
-		"denied", f.Denied,
-		"project_narrowing_unverified", f.ProjectNarrowingUnverified,
-		"project_excluded", f.ProjectExcluded,
-		"walk_crossed_pull_requests_explicit_text", f.WalkCrossedPullRequestsExplicitText,
-		"walk_crossed_pull_requests_heuristic", f.WalkCrossedPullRequestsHeuristic,
-		"team_narrowing", contextfabric.SanitizeLogAttr(f.TeamNarrowing),
-		"team_excluded", f.TeamExcluded,
-		"team_floor_reason", contextfabric.SanitizeLogAttr(f.TeamFloorReason),
-		"reason", contextfabric.SanitizeLogAttr(f.Reason),
-		"request_id", contextfabric.SanitizeLogAttr(f.RequestID),
 	}
 }
 
@@ -7375,7 +7051,6 @@ type ServerStatusShadowLineFields struct {
 	Derived      bool
 	Disagreed    bool
 	Version      string
-	RequestID    string
 	// constructed (CHAOS-5516 r1 fix): an UNEXPORTED marker, generated on
 	// every ServerStatusShadowLineFields uniformly, set ONLY by NewServerStatusShadowLineFields below. A caller
 	// outside this package cannot set an unexported field via a composite
@@ -7389,7 +7064,7 @@ type ServerStatusShadowLineFields struct {
 
 // NewServerStatusShadowLineFields is the generated constructor for ServerStatusShadowLineFields -- every
 // field ServerStatusShadowLine.Fields declares is a required parameter.
-func NewServerStatusShadowLineFields(orgID string, modelStatus string, serverStatus string, basis string, derived bool, disagreed bool, version string, requestID string) ServerStatusShadowLineFields {
+func NewServerStatusShadowLineFields(orgID string, modelStatus string, serverStatus string, basis string, derived bool, disagreed bool, version string) ServerStatusShadowLineFields {
 	return ServerStatusShadowLineFields{
 		OrgID:        orgID,
 		ModelStatus:  modelStatus,
@@ -7398,7 +7073,6 @@ func NewServerStatusShadowLineFields(orgID string, modelStatus string, serverSta
 		Derived:      derived,
 		Disagreed:    disagreed,
 		Version:      version,
-		RequestID:    requestID,
 		constructed:  true,
 	}
 }
@@ -7423,7 +7097,6 @@ func (f ServerStatusShadowLineFields) SlogArgs() []any {
 		"derived", f.Derived,
 		"disagreed", f.Disagreed,
 		"version", contextfabric.SanitizeLogAttr(f.Version),
-		"request_id", contextfabric.SanitizeLogAttr(f.RequestID),
 	}
 }
 
@@ -7631,10 +7304,6 @@ type StoredResultAuthorizationFields struct {
 	GroupCount                int
 	GroupUnprovenCount        int
 	RefusedKinds              []string
-	StoredGrantDigestClass    string
-	GrantDigestEqual          bool
-	ErrorClass                string
-	RequestID                 string
 	// constructed (CHAOS-5516 r1 fix): an UNEXPORTED marker, generated on
 	// every StoredResultAuthorizationFields uniformly, set ONLY by NewStoredResultAuthorizationFields below. A caller
 	// outside this package cannot set an unexported field via a composite
@@ -7648,7 +7317,7 @@ type StoredResultAuthorizationFields struct {
 
 // NewStoredResultAuthorizationFields is the generated constructor for StoredResultAuthorizationFields -- every
 // field StoredResultAuthorization.Fields declares is a required parameter.
-func NewStoredResultAuthorizationFields(orgID string, surface string, principalScope string, repositoryScopeCount int, grantClass string, projectScopeCount int, grantDigestClass string, decision string, reason string, subjectCount int, graphSubjectCount int, unkindedSubjectCount int, admittedCount int, deniedCount int, absentCount int, organizationSubjectCount int, organizationMismatchCount int, groupCount int, groupUnprovenCount int, refusedKinds []string, storedGrantDigestClass string, grantDigestEqual bool, errorClass string, requestID string) StoredResultAuthorizationFields {
+func NewStoredResultAuthorizationFields(orgID string, surface string, principalScope string, repositoryScopeCount int, grantClass string, projectScopeCount int, grantDigestClass string, decision string, reason string, subjectCount int, graphSubjectCount int, unkindedSubjectCount int, admittedCount int, deniedCount int, absentCount int, organizationSubjectCount int, organizationMismatchCount int, groupCount int, groupUnprovenCount int, refusedKinds []string) StoredResultAuthorizationFields {
 	valid := true
 	if refusedKinds == nil {
 		valid = false
@@ -7674,10 +7343,6 @@ func NewStoredResultAuthorizationFields(orgID string, surface string, principalS
 		GroupCount:                groupCount,
 		GroupUnprovenCount:        groupUnprovenCount,
 		RefusedKinds:              refusedKinds,
-		StoredGrantDigestClass:    storedGrantDigestClass,
-		GrantDigestEqual:          grantDigestEqual,
-		ErrorClass:                errorClass,
-		RequestID:                 requestID,
 		constructed:               valid,
 	}
 }
@@ -7715,10 +7380,6 @@ func (f StoredResultAuthorizationFields) SlogArgs() []any {
 		"group_count", f.GroupCount,
 		"group_unproven_count", f.GroupUnprovenCount,
 		"refused_kinds", contextfabric.SanitizeLogStrings(f.RefusedKinds),
-		"stored_grant_digest_class", contextfabric.SanitizeLogAttr(f.StoredGrantDigestClass),
-		"grant_digest_equal", f.GrantDigestEqual,
-		"error_class", contextfabric.SanitizeLogAttr(f.ErrorClass),
-		"request_id", contextfabric.SanitizeLogAttr(f.RequestID),
 	}
 }
 
@@ -8103,7 +7764,6 @@ type SuppliedSynthesisDecisionFields struct {
 	RejectionReason  string
 	ClientModel      string
 	OutputBytes      int
-	RequestID        string
 	// constructed (CHAOS-5516 r1 fix): an UNEXPORTED marker, generated on
 	// every SuppliedSynthesisDecisionFields uniformly, set ONLY by NewSuppliedSynthesisDecisionFields below. A caller
 	// outside this package cannot set an unexported field via a composite
@@ -8117,7 +7777,7 @@ type SuppliedSynthesisDecisionFields struct {
 
 // NewSuppliedSynthesisDecisionFields is the generated constructor for SuppliedSynthesisDecisionFields -- every
 // field SuppliedSynthesisDecision.Fields declares is a required parameter.
-func NewSuppliedSynthesisDecisionFields(orgID string, outcome string, contractMismatch []string, rejectionReason string, clientModel string, outputBytes int, requestID string) SuppliedSynthesisDecisionFields {
+func NewSuppliedSynthesisDecisionFields(orgID string, outcome string, contractMismatch []string, rejectionReason string, clientModel string, outputBytes int) SuppliedSynthesisDecisionFields {
 	valid := true
 	if contractMismatch == nil {
 		valid = false
@@ -8129,7 +7789,6 @@ func NewSuppliedSynthesisDecisionFields(orgID string, outcome string, contractMi
 		RejectionReason:  rejectionReason,
 		ClientModel:      clientModel,
 		OutputBytes:      outputBytes,
-		RequestID:        requestID,
 		constructed:      valid,
 	}
 }
@@ -8153,7 +7812,6 @@ func (f SuppliedSynthesisDecisionFields) SlogArgs() []any {
 		"rejection_reason", contextfabric.SanitizeLogAttr(f.RejectionReason),
 		"client_model", contextfabric.SanitizeLogAttr(f.ClientModel),
 		"output_bytes", f.OutputBytes,
-		"request_id", contextfabric.SanitizeLogAttr(f.RequestID),
 	}
 }
 
@@ -8553,19 +8211,11 @@ func (f SynthesisStatusOverrideFields) SlogArgs() []any {
 // TeamAnchorWalkFields is contextfabric.team_anchor_walk's generated typed construction interface
 // (CHAOS-5516): one Go field per Field TeamAnchorWalk.Fields declares in spec.go.
 type TeamAnchorWalkFields struct {
-	OrgID                               string
-	Outcome                             string
-	AnchorKind                          string
-	MemberKind                          string
-	Committed                           int
-	Members                             int
-	Denied                              int
-	ProjectExcluded                     int
-	WalkCrossedPullRequestsExplicitText int
-	WalkCrossedPullRequestsHeuristic    int
-	Truncated                           bool
-	Error                               string
-	RequestID                           string
+	OrgID      string
+	Outcome    string
+	AnchorKind string
+	MemberKind string
+	Committed  int
 	// constructed (CHAOS-5516 r1 fix): an UNEXPORTED marker, generated on
 	// every TeamAnchorWalkFields uniformly, set ONLY by NewTeamAnchorWalkFields below. A caller
 	// outside this package cannot set an unexported field via a composite
@@ -8579,22 +8229,14 @@ type TeamAnchorWalkFields struct {
 
 // NewTeamAnchorWalkFields is the generated constructor for TeamAnchorWalkFields -- every
 // field TeamAnchorWalk.Fields declares is a required parameter.
-func NewTeamAnchorWalkFields(orgID string, outcome string, anchorKind string, memberKind string, committed int, members int, denied int, projectExcluded int, walkCrossedPullRequestsExplicitText int, walkCrossedPullRequestsHeuristic int, truncated bool, error string, requestID string) TeamAnchorWalkFields {
+func NewTeamAnchorWalkFields(orgID string, outcome string, anchorKind string, memberKind string, committed int) TeamAnchorWalkFields {
 	return TeamAnchorWalkFields{
-		OrgID:                               orgID,
-		Outcome:                             outcome,
-		AnchorKind:                          anchorKind,
-		MemberKind:                          memberKind,
-		Committed:                           committed,
-		Members:                             members,
-		Denied:                              denied,
-		ProjectExcluded:                     projectExcluded,
-		WalkCrossedPullRequestsExplicitText: walkCrossedPullRequestsExplicitText,
-		WalkCrossedPullRequestsHeuristic:    walkCrossedPullRequestsHeuristic,
-		Truncated:                           truncated,
-		Error:                               error,
-		RequestID:                           requestID,
-		constructed:                         true,
+		OrgID:       orgID,
+		Outcome:     outcome,
+		AnchorKind:  anchorKind,
+		MemberKind:  memberKind,
+		Committed:   committed,
+		constructed: true,
 	}
 }
 
@@ -8616,14 +8258,6 @@ func (f TeamAnchorWalkFields) SlogArgs() []any {
 		"anchor_kind", contextfabric.SanitizeLogAttr(f.AnchorKind),
 		"member_kind", contextfabric.SanitizeLogAttr(f.MemberKind),
 		"committed", f.Committed,
-		"members", f.Members,
-		"denied", f.Denied,
-		"project_excluded", f.ProjectExcluded,
-		"walk_crossed_pull_requests_explicit_text", f.WalkCrossedPullRequestsExplicitText,
-		"walk_crossed_pull_requests_heuristic", f.WalkCrossedPullRequestsHeuristic,
-		"truncated", f.Truncated,
-		"error", contextfabric.SanitizeLogAttr(f.Error),
-		"request_id", contextfabric.SanitizeLogAttr(f.RequestID),
 	}
 }
 
@@ -8639,7 +8273,6 @@ type TeamBlockersDriversFields struct {
 	SkippedIDClash   int
 	SkippedStale     int
 	SkippedDuplicate int
-	RequestID        string
 	// constructed (CHAOS-5516 r1 fix): an UNEXPORTED marker, generated on
 	// every TeamBlockersDriversFields uniformly, set ONLY by NewTeamBlockersDriversFields below. A caller
 	// outside this package cannot set an unexported field via a composite
@@ -8653,7 +8286,7 @@ type TeamBlockersDriversFields struct {
 
 // NewTeamBlockersDriversFields is the generated constructor for TeamBlockersDriversFields -- every
 // field TeamBlockersDrivers.Fields declares is a required parameter.
-func NewTeamBlockersDriversFields(orgID string, emitted int, truncatedServed int, skippedMissing int, skippedZero int, skippedBudget int, skippedIDClash int, skippedStale int, skippedDuplicate int, requestID string) TeamBlockersDriversFields {
+func NewTeamBlockersDriversFields(orgID string, emitted int, truncatedServed int, skippedMissing int, skippedZero int, skippedBudget int, skippedIDClash int, skippedStale int, skippedDuplicate int) TeamBlockersDriversFields {
 	return TeamBlockersDriversFields{
 		OrgID:            orgID,
 		Emitted:          emitted,
@@ -8664,7 +8297,6 @@ func NewTeamBlockersDriversFields(orgID string, emitted int, truncatedServed int
 		SkippedIDClash:   skippedIDClash,
 		SkippedStale:     skippedStale,
 		SkippedDuplicate: skippedDuplicate,
-		RequestID:        requestID,
 		constructed:      true,
 	}
 }
@@ -8691,7 +8323,6 @@ func (f TeamBlockersDriversFields) SlogArgs() []any {
 		"skipped_id_clash", f.SkippedIDClash,
 		"skipped_stale", f.SkippedStale,
 		"skipped_duplicate", f.SkippedDuplicate,
-		"request_id", contextfabric.SanitizeLogAttr(f.RequestID),
 	}
 }
 
@@ -8703,7 +8334,6 @@ type TeamNarrowingGeneralReadFields struct {
 	Decided        int
 	Excluded       int
 	Floor          string
-	RequestID      string
 	// constructed (CHAOS-5516 r1 fix): an UNEXPORTED marker, generated on
 	// every TeamNarrowingGeneralReadFields uniformly, set ONLY by NewTeamNarrowingGeneralReadFields below. A caller
 	// outside this package cannot set an unexported field via a composite
@@ -8717,14 +8347,13 @@ type TeamNarrowingGeneralReadFields struct {
 
 // NewTeamNarrowingGeneralReadFields is the generated constructor for TeamNarrowingGeneralReadFields -- every
 // field TeamNarrowingGeneralRead.Fields declares is a required parameter.
-func NewTeamNarrowingGeneralReadFields(orgID string, requestedTeams int, decided int, excluded int, floor string, requestID string) TeamNarrowingGeneralReadFields {
+func NewTeamNarrowingGeneralReadFields(orgID string, requestedTeams int, decided int, excluded int, floor string) TeamNarrowingGeneralReadFields {
 	return TeamNarrowingGeneralReadFields{
 		OrgID:          orgID,
 		RequestedTeams: requestedTeams,
 		Decided:        decided,
 		Excluded:       excluded,
 		Floor:          floor,
-		RequestID:      requestID,
 		constructed:    true,
 	}
 }
@@ -8747,18 +8376,16 @@ func (f TeamNarrowingGeneralReadFields) SlogArgs() []any {
 		"decided", f.Decided,
 		"excluded", f.Excluded,
 		"floor", contextfabric.SanitizeLogAttr(f.Floor),
-		"request_id", contextfabric.SanitizeLogAttr(f.RequestID),
 	}
 }
 
 // TerminalSaveSkippedFields is contextfabric.terminal_save_skipped's generated typed construction interface
 // (CHAOS-5516): one Go field per Field TerminalSaveSkipped.Fields declares in spec.go.
 type TerminalSaveSkippedFields struct {
-	OrgID     string
-	ResultID  string
-	Site      string
-	Outcome   string
-	RequestID string
+	OrgID    string
+	ResultID string
+	Site     string
+	Outcome  string
 	// constructed (CHAOS-5516 r1 fix): an UNEXPORTED marker, generated on
 	// every TerminalSaveSkippedFields uniformly, set ONLY by NewTerminalSaveSkippedFields below. A caller
 	// outside this package cannot set an unexported field via a composite
@@ -8772,13 +8399,12 @@ type TerminalSaveSkippedFields struct {
 
 // NewTerminalSaveSkippedFields is the generated constructor for TerminalSaveSkippedFields -- every
 // field TerminalSaveSkipped.Fields declares is a required parameter.
-func NewTerminalSaveSkippedFields(orgID string, resultID string, site string, outcome string, requestID string) TerminalSaveSkippedFields {
+func NewTerminalSaveSkippedFields(orgID string, resultID string, site string, outcome string) TerminalSaveSkippedFields {
 	return TerminalSaveSkippedFields{
 		OrgID:       orgID,
 		ResultID:    resultID,
 		Site:        site,
 		Outcome:     outcome,
-		RequestID:   requestID,
 		constructed: true,
 	}
 }
@@ -8800,7 +8426,6 @@ func (f TerminalSaveSkippedFields) SlogArgs() []any {
 		"result_id", contextfabric.SanitizeLogAttr(f.ResultID),
 		"site", contextfabric.SanitizeLogAttr(f.Site),
 		"outcome", contextfabric.SanitizeLogAttr(f.Outcome),
-		"request_id", contextfabric.SanitizeLogAttr(f.RequestID),
 	}
 }
 
@@ -9324,7 +8949,6 @@ type WorkItemAuthorizationGapFields struct {
 	ServedStatus         string
 	ServedMembers        int
 	LimitationDisclosed  bool
-	RequestID            string
 	// constructed (CHAOS-5516 r1 fix): an UNEXPORTED marker, generated on
 	// every WorkItemAuthorizationGapFields uniformly, set ONLY by NewWorkItemAuthorizationGapFields below. A caller
 	// outside this package cannot set an unexported field via a composite
@@ -9338,7 +8962,7 @@ type WorkItemAuthorizationGapFields struct {
 
 // NewWorkItemAuthorizationGapFields is the generated constructor for WorkItemAuthorizationGapFields -- every
 // field WorkItemAuthorizationGap.Fields declares is a required parameter.
-func NewWorkItemAuthorizationGapFields(orgID string, reason string, censusState string, observedPopulation int, authorizedPopulation int, deniedPopulation int, servedStatus string, servedMembers int, limitationDisclosed bool, requestID string) WorkItemAuthorizationGapFields {
+func NewWorkItemAuthorizationGapFields(orgID string, reason string, censusState string, observedPopulation int, authorizedPopulation int, deniedPopulation int, servedStatus string, servedMembers int, limitationDisclosed bool) WorkItemAuthorizationGapFields {
 	return WorkItemAuthorizationGapFields{
 		OrgID:                orgID,
 		Reason:               reason,
@@ -9349,7 +8973,6 @@ func NewWorkItemAuthorizationGapFields(orgID string, reason string, censusState 
 		ServedStatus:         servedStatus,
 		ServedMembers:        servedMembers,
 		LimitationDisclosed:  limitationDisclosed,
-		RequestID:            requestID,
 		constructed:          true,
 	}
 }
@@ -9376,7 +8999,6 @@ func (f WorkItemAuthorizationGapFields) SlogArgs() []any {
 		"served_status", contextfabric.SanitizeLogAttr(f.ServedStatus),
 		"served_members", f.ServedMembers,
 		"limitation_disclosed", f.LimitationDisclosed,
-		"request_id", contextfabric.SanitizeLogAttr(f.RequestID),
 	}
 }
 
@@ -9390,7 +9012,6 @@ type WorkItemLinkReachFields struct {
 	Rows      int
 	Failed    int
 	ElapsedMs int
-	RequestID string
 	// constructed (CHAOS-5516 r1 fix): an UNEXPORTED marker, generated on
 	// every WorkItemLinkReachFields uniformly, set ONLY by NewWorkItemLinkReachFields below. A caller
 	// outside this package cannot set an unexported field via a composite
@@ -9404,7 +9025,7 @@ type WorkItemLinkReachFields struct {
 
 // NewWorkItemLinkReachFields is the generated constructor for WorkItemLinkReachFields -- every
 // field WorkItemLinkReach.Fields declares is a required parameter.
-func NewWorkItemLinkReachFields(orgID string, outcome string, reads int, iDs int, rows int, failed int, elapsedMs int, requestID string) WorkItemLinkReachFields {
+func NewWorkItemLinkReachFields(orgID string, outcome string, reads int, iDs int, rows int, failed int, elapsedMs int) WorkItemLinkReachFields {
 	return WorkItemLinkReachFields{
 		OrgID:       orgID,
 		Outcome:     outcome,
@@ -9413,7 +9034,6 @@ func NewWorkItemLinkReachFields(orgID string, outcome string, reads int, iDs int
 		Rows:        rows,
 		Failed:      failed,
 		ElapsedMs:   elapsedMs,
-		RequestID:   requestID,
 		constructed: true,
 	}
 }
@@ -9438,7 +9058,6 @@ func (f WorkItemLinkReachFields) SlogArgs() []any {
 		"rows", f.Rows,
 		"failed", f.Failed,
 		"elapsed_ms", f.ElapsedMs,
-		"request_id", contextfabric.SanitizeLogAttr(f.RequestID),
 	}
 }
 
@@ -9451,7 +9070,6 @@ type WorkItemMembershipGateFields struct {
 	Queued        int
 	MaxInFlight   int
 	QueueCapacity int
-	RequestID     string
 	// constructed (CHAOS-5516 r1 fix): an UNEXPORTED marker, generated on
 	// every WorkItemMembershipGateFields uniformly, set ONLY by NewWorkItemMembershipGateFields below. A caller
 	// outside this package cannot set an unexported field via a composite
@@ -9465,7 +9083,7 @@ type WorkItemMembershipGateFields struct {
 
 // NewWorkItemMembershipGateFields is the generated constructor for WorkItemMembershipGateFields -- every
 // field WorkItemMembershipGate.Fields declares is a required parameter.
-func NewWorkItemMembershipGateFields(orgID string, outcome string, inFlight int, queued int, maxInFlight int, queueCapacity int, requestID string) WorkItemMembershipGateFields {
+func NewWorkItemMembershipGateFields(orgID string, outcome string, inFlight int, queued int, maxInFlight int, queueCapacity int) WorkItemMembershipGateFields {
 	return WorkItemMembershipGateFields{
 		OrgID:         orgID,
 		Outcome:       outcome,
@@ -9473,7 +9091,6 @@ func NewWorkItemMembershipGateFields(orgID string, outcome string, inFlight int,
 		Queued:        queued,
 		MaxInFlight:   maxInFlight,
 		QueueCapacity: queueCapacity,
-		RequestID:     requestID,
 		constructed:   true,
 	}
 }
@@ -9497,7 +9114,6 @@ func (f WorkItemMembershipGateFields) SlogArgs() []any {
 		"queued", f.Queued,
 		"max_in_flight", f.MaxInFlight,
 		"queue_capacity", f.QueueCapacity,
-		"request_id", contextfabric.SanitizeLogAttr(f.RequestID),
 	}
 }
 
@@ -9533,7 +9149,6 @@ type WorkItemMembershipS1Fields struct {
 	MaxRowsToRead                      int
 	MaxMemoryUsage                     int
 	MaxResultRows                      int
-	RequestID                          string
 	// constructed (CHAOS-5516 r1 fix): an UNEXPORTED marker, generated on
 	// every WorkItemMembershipS1Fields uniformly, set ONLY by NewWorkItemMembershipS1Fields below. A caller
 	// outside this package cannot set an unexported field via a composite
@@ -9547,7 +9162,7 @@ type WorkItemMembershipS1Fields struct {
 
 // NewWorkItemMembershipS1Fields is the generated constructor for WorkItemMembershipS1Fields -- every
 // field WorkItemMembershipS1.Fields declares is a required parameter.
-func NewWorkItemMembershipS1Fields(orgID string, state string, reason string, populationMeasured bool, populationComplete bool, cappedPopulation int, authorizedPopulation int, deniedPopulation int, grantOrganizationWide bool, grantExactSelectors int, grantOwnerSelectors int, grantRequestedSelectors bool, organizationGrantPopulation int, directRepoPopulation int, projectOwnershipPopulation int, prLinkPopulation int, repoLessPopulation int, repoLessDeniedPopulation int, deniedProjectLessPopulation int, excludedExplicitTextLinkPopulation int, excludedHeuristicLinkPopulation int, servedMembers int, censusLimit int, futureBoundaryCount int, transitionAssertionCount int, maxExecutionTimeSeconds int, maxRowsToRead int, maxMemoryUsage int, maxResultRows int, requestID string) WorkItemMembershipS1Fields {
+func NewWorkItemMembershipS1Fields(orgID string, state string, reason string, populationMeasured bool, populationComplete bool, cappedPopulation int, authorizedPopulation int, deniedPopulation int, grantOrganizationWide bool, grantExactSelectors int, grantOwnerSelectors int, grantRequestedSelectors bool, organizationGrantPopulation int, directRepoPopulation int, projectOwnershipPopulation int, prLinkPopulation int, repoLessPopulation int, repoLessDeniedPopulation int, deniedProjectLessPopulation int, excludedExplicitTextLinkPopulation int, excludedHeuristicLinkPopulation int, servedMembers int, censusLimit int, futureBoundaryCount int, transitionAssertionCount int, maxExecutionTimeSeconds int, maxRowsToRead int, maxMemoryUsage int, maxResultRows int) WorkItemMembershipS1Fields {
 	return WorkItemMembershipS1Fields{
 		OrgID:                              orgID,
 		State:                              state,
@@ -9578,7 +9193,6 @@ func NewWorkItemMembershipS1Fields(orgID string, state string, reason string, po
 		MaxRowsToRead:                      maxRowsToRead,
 		MaxMemoryUsage:                     maxMemoryUsage,
 		MaxResultRows:                      maxResultRows,
-		RequestID:                          requestID,
 		constructed:                        true,
 	}
 }
@@ -9625,7 +9239,6 @@ func (f WorkItemMembershipS1Fields) SlogArgs() []any {
 		"max_rows_to_read", f.MaxRowsToRead,
 		"max_memory_usage", f.MaxMemoryUsage,
 		"max_result_rows", f.MaxResultRows,
-		"request_id", contextfabric.SanitizeLogAttr(f.RequestID),
 	}
 }
 
@@ -9638,7 +9251,6 @@ type WorkItemReuseFields struct {
 	SemanticRead     string
 	CensusRead       string
 	RequestedTeamIDs []string
-	RequestID        string
 	// constructed (CHAOS-5516 r1 fix): an UNEXPORTED marker, generated on
 	// every WorkItemReuseFields uniformly, set ONLY by NewWorkItemReuseFields below. A caller
 	// outside this package cannot set an unexported field via a composite
@@ -9652,7 +9264,7 @@ type WorkItemReuseFields struct {
 
 // NewWorkItemReuseFields is the generated constructor for WorkItemReuseFields -- every
 // field WorkItemReuse.Fields declares is a required parameter.
-func NewWorkItemReuseFields(orgID string, decision string, rejectReason string, semanticRead string, censusRead string, requestedTeamIDs []string, requestID string) WorkItemReuseFields {
+func NewWorkItemReuseFields(orgID string, decision string, rejectReason string, semanticRead string, censusRead string, requestedTeamIDs []string) WorkItemReuseFields {
 	valid := true
 	if requestedTeamIDs == nil {
 		valid = false
@@ -9664,7 +9276,6 @@ func NewWorkItemReuseFields(orgID string, decision string, rejectReason string, 
 		SemanticRead:     semanticRead,
 		CensusRead:       censusRead,
 		RequestedTeamIDs: requestedTeamIDs,
-		RequestID:        requestID,
 		constructed:      valid,
 	}
 }
@@ -9688,7 +9299,6 @@ func (f WorkItemReuseFields) SlogArgs() []any {
 		"semantic_read", contextfabric.SanitizeLogAttr(f.SemanticRead),
 		"census_read", contextfabric.SanitizeLogAttr(f.CensusRead),
 		"requested_team_ids", contextfabric.SanitizeLogStrings(f.RequestedTeamIDs),
-		"request_id", contextfabric.SanitizeLogAttr(f.RequestID),
 	}
 }
 
@@ -9706,7 +9316,6 @@ type WorkItemStoredServingFields struct {
 	CoverageDetailsAfter  int
 	CoverageReasonsAfter  int
 	CoverageBound         int
-	RequestID             string
 	// constructed (CHAOS-5516 r1 fix): an UNEXPORTED marker, generated on
 	// every WorkItemStoredServingFields uniformly, set ONLY by NewWorkItemStoredServingFields below. A caller
 	// outside this package cannot set an unexported field via a composite
@@ -9720,7 +9329,7 @@ type WorkItemStoredServingFields struct {
 
 // NewWorkItemStoredServingFields is the generated constructor for WorkItemStoredServingFields -- every
 // field WorkItemStoredServing.Fields declares is a required parameter.
-func NewWorkItemStoredServingFields(orgID string, surface string, basis string, resultIDHash string, semanticRead string, censusRead string, coverageDetailsBefore int, coverageReasonsBefore int, coverageDetailsAfter int, coverageReasonsAfter int, coverageBound int, requestID string) WorkItemStoredServingFields {
+func NewWorkItemStoredServingFields(orgID string, surface string, basis string, resultIDHash string, semanticRead string, censusRead string, coverageDetailsBefore int, coverageReasonsBefore int, coverageDetailsAfter int, coverageReasonsAfter int, coverageBound int) WorkItemStoredServingFields {
 	return WorkItemStoredServingFields{
 		OrgID:                 orgID,
 		Surface:               surface,
@@ -9733,7 +9342,6 @@ func NewWorkItemStoredServingFields(orgID string, surface string, basis string, 
 		CoverageDetailsAfter:  coverageDetailsAfter,
 		CoverageReasonsAfter:  coverageReasonsAfter,
 		CoverageBound:         coverageBound,
-		RequestID:             requestID,
 		constructed:           true,
 	}
 }
@@ -9762,7 +9370,6 @@ func (f WorkItemStoredServingFields) SlogArgs() []any {
 		"coverage_details_after", f.CoverageDetailsAfter,
 		"coverage_reasons_after", f.CoverageReasonsAfter,
 		"coverage_bound", f.CoverageBound,
-		"request_id", contextfabric.SanitizeLogAttr(f.RequestID),
 	}
 }
 
@@ -9774,7 +9381,6 @@ type WorkItemTupleAdmissionFields struct {
 	StrippedObligations []string
 	MemberFilter        string
 	MemberTimeRole      string
-	RequestID           string
 	// constructed (CHAOS-5516 r1 fix): an UNEXPORTED marker, generated on
 	// every WorkItemTupleAdmissionFields uniformly, set ONLY by NewWorkItemTupleAdmissionFields below. A caller
 	// outside this package cannot set an unexported field via a composite
@@ -9788,7 +9394,7 @@ type WorkItemTupleAdmissionFields struct {
 
 // NewWorkItemTupleAdmissionFields is the generated constructor for WorkItemTupleAdmissionFields -- every
 // field WorkItemTupleAdmission.Fields declares is a required parameter.
-func NewWorkItemTupleAdmissionFields(orgID string, admitted bool, strippedObligations []string, memberFilter string, memberTimeRole string, requestID string) WorkItemTupleAdmissionFields {
+func NewWorkItemTupleAdmissionFields(orgID string, admitted bool, strippedObligations []string, memberFilter string, memberTimeRole string) WorkItemTupleAdmissionFields {
 	valid := true
 	if strippedObligations == nil {
 		valid = false
@@ -9799,7 +9405,6 @@ func NewWorkItemTupleAdmissionFields(orgID string, admitted bool, strippedObliga
 		StrippedObligations: strippedObligations,
 		MemberFilter:        memberFilter,
 		MemberTimeRole:      memberTimeRole,
-		RequestID:           requestID,
 		constructed:         valid,
 	}
 }
@@ -9822,7 +9427,6 @@ func (f WorkItemTupleAdmissionFields) SlogArgs() []any {
 		"stripped_obligations", contextfabric.SanitizeLogStrings(f.StrippedObligations),
 		"member_filter", contextfabric.SanitizeLogAttr(f.MemberFilter),
 		"member_time_role", contextfabric.SanitizeLogAttr(f.MemberTimeRole),
-		"request_id", contextfabric.SanitizeLogAttr(f.RequestID),
 	}
 }
 

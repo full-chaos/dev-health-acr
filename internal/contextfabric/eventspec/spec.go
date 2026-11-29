@@ -1758,12 +1758,13 @@ var factScopeExpansionServedOutcomes = []string{
 // writes when a fact family could not be fully reached from the resolved subjects
 // (the answer has a hole), once per (requirement, origin kind, policy).
 var FactScopeExpansionGap = Event{
-	ID:                 "contextfabric.fact_scope_expansion_gap",
-	Msg:                "context fabric fact scope expansion left a gap",
-	Level:              LevelWarn,
-	Multiplicity:       MultiplicityZeroOrOnePerRequest,
-	Attribution:        []string{"request_id", "requirement_kind", "origin_kind", "policy"},
-	BoundedAggregation: "at most one line per (requirement kind, origin kind, policy) decision the resolver reaches in a request.",
+	ID:                       "contextfabric.fact_scope_expansion_gap",
+	RequiredOnlyConstruction: true,
+	Msg:                      "context fabric fact scope expansion left a gap",
+	Level:                    LevelWarn,
+	Multiplicity:             MultiplicityZeroOrOnePerRequest,
+	Attribution:              []string{"request_id", "requirement_kind", "origin_kind", "policy"},
+	BoundedAggregation:       "at most one line per (requirement kind, origin kind, policy) decision the resolver reaches in a request.",
 	Fields: []Field{
 		{Key: "org_id", Type: FieldString, Presence: PresenceRequired},
 		{Key: "requirement_kind", Type: FieldString, Presence: PresenceRequired},
@@ -1820,12 +1821,13 @@ var FactScopeExpansionGap = Event{
 // FactScopeExpansionDecision is the Info line for the same decision when the
 // answer was not degraded (the system working).
 var FactScopeExpansionDecision = Event{
-	ID:                 "contextfabric.fact_scope_expansion_decision",
-	Msg:                "context fabric fact scope expansion outcome",
-	Level:              LevelInfo,
-	Multiplicity:       MultiplicityZeroOrOnePerRequest,
-	Attribution:        []string{"request_id", "requirement_kind", "origin_kind", "policy"},
-	BoundedAggregation: "at most one line per (requirement kind, origin kind, policy) decision the resolver reaches in a request.",
+	ID:                       "contextfabric.fact_scope_expansion_decision",
+	RequiredOnlyConstruction: true,
+	Msg:                      "context fabric fact scope expansion outcome",
+	Level:                    LevelInfo,
+	Multiplicity:             MultiplicityZeroOrOnePerRequest,
+	Attribution:              []string{"request_id", "requirement_kind", "origin_kind", "policy"},
+	BoundedAggregation:       "at most one line per (requirement kind, origin kind, policy) decision the resolver reaches in a request.",
 	Fields: []Field{
 		{Key: "org_id", Type: FieldString, Presence: PresenceRequired},
 		{Key: "requirement_kind", Type: FieldString, Presence: PresenceRequired},
@@ -1884,12 +1886,13 @@ var FactScopeExpansionDecision = Event{
 // vocabularies only, never a team name or a score. Its three count maps are
 // closed: the key sets are the producer's own constants.
 var CohortRanked = Event{
-	ID:                 "contextfabric.cohort_ranked",
-	Msg:                "context fabric cohort ranked",
-	Level:              LevelInfo,
-	Multiplicity:       MultiplicityZeroOrOnePerRequest,
-	Attribution:        []string{"request_id"},
-	BoundedAggregation: "at most one line per Investigate call that ranks a cohort.",
+	ID:                       "contextfabric.cohort_ranked",
+	RequiredOnlyConstruction: true,
+	Msg:                      "context fabric cohort ranked",
+	Level:                    LevelInfo,
+	Multiplicity:             MultiplicityZeroOrOnePerRequest,
+	Attribution:              []string{"request_id"},
+	BoundedAggregation:       "at most one line per Investigate call that ranks a cohort.",
 	Fields: []Field{
 		{Key: "org_id", Type: FieldString, Presence: PresenceRequired},
 		{Key: "cohort_kind", Type: FieldString, Presence: PresenceRequired},
@@ -1913,12 +1916,13 @@ var CohortRanked = Event{
 // pass, whatever its outcome (CHAOS-4398 PR3b). drivers_skipped is closed and
 // nullable: the early outcomes (no drivers, budget exhausted) leave the map nil.
 var CohortDriverNarration = Event{
-	ID:                 "contextfabric.cohort_driver_narration",
-	Msg:                "context fabric cohort driver narration",
-	Level:              LevelInfo,
-	Multiplicity:       MultiplicityZeroOrOnePerRequest,
-	Attribution:        []string{"request_id"},
-	BoundedAggregation: "at most one line per Investigate call that narrates cohort drivers.",
+	ID:                       "contextfabric.cohort_driver_narration",
+	RequiredOnlyConstruction: true,
+	Msg:                      "context fabric cohort driver narration",
+	Level:                    LevelInfo,
+	Multiplicity:             MultiplicityZeroOrOnePerRequest,
+	Attribution:              []string{"request_id"},
+	BoundedAggregation:       "at most one line per Investigate call that narrates cohort drivers.",
 	Fields: []Field{
 		{Key: "org_id", Type: FieldString, Presence: PresenceRequired},
 		{Key: "outcome", Type: FieldString, Presence: PresenceRequired, ClosedVocabulary: contextfabric.CohortDriverNarrationLineVocabulary("outcome")},
@@ -1983,12 +1987,13 @@ func serverStatusBasisLineTokens() []string {
 
 // RenderShapeSelectionSummary is the Info summary line of the render shape selector (CHAOS-4415): counts and an accounting verdict. The shapes the selector chose ride on this one record as a bounded list.
 var RenderShapeSelectionSummary = Event{
-	ID:                 "contextfabric.render_shape_selection_summary",
-	Msg:                "context fabric render shape selection",
-	Level:              LevelInfo,
-	Multiplicity:       MultiplicityExactlyOnePerRequest,
-	Attribution:        []string{"request_id"},
-	BoundedAggregation: "exactly one line per render shape selection pass, written even when nothing was selected so a zero is a statement and not an absent line.",
+	ID:                       "contextfabric.render_shape_selection_summary",
+	RequiredOnlyConstruction: true,
+	Msg:                      "context fabric render shape selection",
+	Level:                    LevelInfo,
+	Multiplicity:             MultiplicityExactlyOnePerRequest,
+	Attribution:              []string{"request_id"},
+	BoundedAggregation:       "exactly one line per render shape selection pass, written even when nothing was selected so a zero is a statement and not an absent line.",
 	Fields: []Field{
 		{Key: "org_id", Type: FieldString, Presence: PresenceRequired},
 		{Key: "question_shape", Type: FieldString, Presence: PresenceRequired, ClosedVocabulary: investigationShapeLineTokens()},
@@ -2013,12 +2018,13 @@ var RenderShapeSelectionSummary = Event{
 
 // RenderShapeRuleSkipped is the Info line for a render shape rule that chose nothing, with the closed reason it chose nothing.
 var RenderShapeRuleSkipped = Event{
-	ID:                 "contextfabric.render_shape_rule_skipped",
-	Msg:                "context fabric render shape rule skipped",
-	Level:              LevelInfo,
-	Multiplicity:       MultiplicityZeroOrOnePerRequest,
-	Attribution:        []string{"request_id", "render_shape_rule"},
-	BoundedAggregation: "at most one line per render shape rule per selection pass: the selector accounts every rule exactly once, selected or skipped.",
+	ID:                       "contextfabric.render_shape_rule_skipped",
+	RequiredOnlyConstruction: true,
+	Msg:                      "context fabric render shape rule skipped",
+	Level:                    LevelInfo,
+	Multiplicity:             MultiplicityZeroOrOnePerRequest,
+	Attribution:              []string{"request_id", "render_shape_rule"},
+	BoundedAggregation:       "at most one line per render shape rule per selection pass: the selector accounts every rule exactly once, selected or skipped.",
 	Fields: []Field{
 		{Key: "org_id", Type: FieldString, Presence: PresenceRequired},
 		{Key: "question_shape", Type: FieldString, Presence: PresenceRequired, ClosedVocabulary: investigationShapeLineTokens()},
@@ -2030,12 +2036,13 @@ var RenderShapeRuleSkipped = Event{
 
 // InterpretationEnsembleGap is the Warn line for an interpretation ensemble that did not reach quorum (CHAOS-5638): the turn was configured to measure agreement and did not.
 var InterpretationEnsembleGap = Event{
-	ID:                 "contextfabric.interpretation_ensemble_gap",
-	Msg:                "context fabric interpretation ensemble did not reach quorum",
-	Level:              LevelWarn,
-	Multiplicity:       MultiplicityZeroOrOnePerRequest,
-	Attribution:        []string{"request_id"},
-	BoundedAggregation: "at most one line per interpretation ensemble, written at Warn when quorum was not met.",
+	ID:                       "contextfabric.interpretation_ensemble_gap",
+	RequiredOnlyConstruction: true,
+	Msg:                      "context fabric interpretation ensemble did not reach quorum",
+	Level:                    LevelWarn,
+	Multiplicity:             MultiplicityZeroOrOnePerRequest,
+	Attribution:              []string{"request_id"},
+	BoundedAggregation:       "at most one line per interpretation ensemble, written at Warn when quorum was not met.",
 	Fields: []Field{
 		{Key: "org_id", Type: FieldString, Presence: PresenceRequired},
 		{Key: "requested", Type: FieldInt, Presence: PresenceRequired},
@@ -2049,12 +2056,13 @@ var InterpretationEnsembleGap = Event{
 
 // InterpretationEnsembleResolved is the Info line for an interpretation ensemble that reached quorum.
 var InterpretationEnsembleResolved = Event{
-	ID:                 "contextfabric.interpretation_ensemble_resolved",
-	Msg:                "context fabric interpretation ensemble resolved",
-	Level:              LevelInfo,
-	Multiplicity:       MultiplicityZeroOrOnePerRequest,
-	Attribution:        []string{"request_id"},
-	BoundedAggregation: "at most one line per interpretation ensemble, written at Info when quorum was met.",
+	ID:                       "contextfabric.interpretation_ensemble_resolved",
+	RequiredOnlyConstruction: true,
+	Msg:                      "context fabric interpretation ensemble resolved",
+	Level:                    LevelInfo,
+	Multiplicity:             MultiplicityZeroOrOnePerRequest,
+	Attribution:              []string{"request_id"},
+	BoundedAggregation:       "at most one line per interpretation ensemble, written at Info when quorum was met.",
 	Fields: []Field{
 		{Key: "org_id", Type: FieldString, Presence: PresenceRequired},
 		{Key: "requested", Type: FieldInt, Presence: PresenceRequired},
@@ -2068,12 +2076,13 @@ var InterpretationEnsembleResolved = Event{
 
 // ServerStatusShadowLine is the Info line comparing the model-reported status with the server-derived one (CHAOS-4452 stage 2).
 var ServerStatusShadowLine = Event{
-	ID:                 "contextfabric.server_status_shadow",
-	Msg:                "context fabric server status shadow",
-	Level:              LevelInfo,
-	Multiplicity:       MultiplicityZeroOrOnePerRequest,
-	Attribution:        []string{"request_id"},
-	BoundedAggregation: "at most one line per investigation that reaches assembly with a plan.",
+	ID:                       "contextfabric.server_status_shadow",
+	RequiredOnlyConstruction: true,
+	Msg:                      "context fabric server status shadow",
+	Level:                    LevelInfo,
+	Multiplicity:             MultiplicityZeroOrOnePerRequest,
+	Attribution:              []string{"request_id"},
+	BoundedAggregation:       "at most one line per investigation that reaches assembly with a plan.",
 	Fields: []Field{
 		{Key: "org_id", Type: FieldString, Presence: PresenceRequired},
 		{Key: "model_status", Type: FieldString, Presence: PresenceRequired, ClosedVocabulary: investigationStatusLineTokens()},
@@ -2089,12 +2098,13 @@ var ServerStatusShadowLine = Event{
 
 // FactRootRefused is the Warn line of a fact-root re-check refusal: resolution committed a subject the caller may not see. Counts and kinds only, never ids or labels.
 var FactRootRefused = Event{
-	ID:                 "contextfabric.fact_root_refused",
-	Msg:                "context fabric fact root refused",
-	Level:              LevelWarn,
-	Multiplicity:       MultiplicityZeroOrOnePerRequest,
-	Attribution:        []string{"request_id"},
-	BoundedAggregation: "at most one line per request: the fact-root re-check runs once after resolution commits its roots.",
+	ID:                       "contextfabric.fact_root_refused",
+	RequiredOnlyConstruction: true,
+	Msg:                      "context fabric fact root refused",
+	Level:                    LevelWarn,
+	Multiplicity:             MultiplicityZeroOrOnePerRequest,
+	Attribution:              []string{"request_id"},
+	BoundedAggregation:       "at most one line per request: the fact-root re-check runs once after resolution commits its roots.",
 	Fields: []Field{
 		{Key: "org_id", Type: FieldString, Presence: PresenceRequired},
 		{Key: "reason", Type: FieldString, Presence: PresenceRequired, ClosedVocabulary: arrayTokens(factRootRefusedReasonArr[:])},
@@ -3515,13 +3525,14 @@ func engineFactGateFields(decisions, reasons []string, undeclaredMax *int) []Fie
 
 // EngineFactGateWarn is the Warn line of the embedded-subject gate on a restricted caller's engine fact read that failed closed or removed a field its capability does not declare. Counts and closed values only, never the id or label of a withheld subject.
 var EngineFactGateWarn = Event{
-	ID:                 "contextfabric.engine_fact_gate_warn",
-	Msg:                "context fabric engine fact gate",
-	Level:              LevelWarn,
-	Multiplicity:       MultiplicityZeroOrManyPerRequest,
-	MaxLinesPerScope:   engineFactGateReadsPerRequest,
-	Attribution:        []string{"request_id"},
-	BoundedAggregation: "one line per gated engine fact read of a restricted caller: the main read, the group read and the period delta read, so at most engineFactGateReadsPerRequest lines per request.",
+	ID:                       "contextfabric.engine_fact_gate_warn",
+	RequiredOnlyConstruction: true,
+	Msg:                      "context fabric engine fact gate",
+	Level:                    LevelWarn,
+	Multiplicity:             MultiplicityZeroOrManyPerRequest,
+	MaxLinesPerScope:         engineFactGateReadsPerRequest,
+	Attribution:              []string{"request_id"},
+	BoundedAggregation:       "one line per gated engine fact read of a restricted caller: the main read, the group read and the period delta read, so at most engineFactGateReadsPerRequest lines per request.",
 	Fields: engineFactGateFields(
 		[]string{contextfabric.EngineFactGateFiltered, contextfabric.EngineFactGateUnavailable},
 		[]string{
@@ -3532,13 +3543,14 @@ var EngineFactGateWarn = Event{
 
 // EngineFactGateInfo is the Info line of the same gate for a clean read or one that only withheld subjects the caller may not see.
 var EngineFactGateInfo = Event{
-	ID:                 "contextfabric.engine_fact_gate_info",
-	Msg:                "context fabric engine fact gate",
-	Level:              LevelInfo,
-	Multiplicity:       MultiplicityZeroOrManyPerRequest,
-	MaxLinesPerScope:   engineFactGateReadsPerRequest,
-	Attribution:        []string{"request_id"},
-	BoundedAggregation: "one line per gated engine fact read of a restricted caller: the main read, the group read and the period delta read, so at most engineFactGateReadsPerRequest lines per request.",
+	ID:                       "contextfabric.engine_fact_gate_info",
+	RequiredOnlyConstruction: true,
+	Msg:                      "context fabric engine fact gate",
+	Level:                    LevelInfo,
+	Multiplicity:             MultiplicityZeroOrManyPerRequest,
+	MaxLinesPerScope:         engineFactGateReadsPerRequest,
+	Attribution:              []string{"request_id"},
+	BoundedAggregation:       "one line per gated engine fact read of a restricted caller: the main read, the group read and the period delta read, so at most engineFactGateReadsPerRequest lines per request.",
 	Fields: engineFactGateFields(
 		[]string{contextfabric.EngineFactGateClean, contextfabric.EngineFactGateFiltered},
 		[]string{"", contextfabric.EngineFactGateReasonUnseenSubjectsWithheld}, intPtr(0)),
@@ -3546,12 +3558,13 @@ var EngineFactGateInfo = Event{
 
 // OrganizationSubjectRead is the Info line of a turn that resolved no subject and was answered from the caller's organization subject.
 var OrganizationSubjectRead = Event{
-	ID:                 "contextfabric.organization_subject_read",
-	Msg:                "context fabric organization subject read",
-	Level:              LevelInfo,
-	Multiplicity:       MultiplicityZeroOrOnePerRequest,
-	Attribution:        []string{"request_id"},
-	BoundedAggregation: "at most one line per investigation that resolved no subject and read the organization subject.",
+	ID:                       "contextfabric.organization_subject_read",
+	RequiredOnlyConstruction: true,
+	Msg:                      "context fabric organization subject read",
+	Level:                    LevelInfo,
+	Multiplicity:             MultiplicityZeroOrOnePerRequest,
+	Attribution:              []string{"request_id"},
+	BoundedAggregation:       "at most one line per investigation that resolved no subject and read the organization subject.",
 	Fields: []Field{
 		{Key: "org_id", Type: FieldString, Presence: PresenceRequired},
 		{Key: "reason", Type: FieldString, Presence: PresenceRequired, ClosedVocabulary: contextfabric.OrganizationSubjectReadReasonVocabulary()},
@@ -3566,13 +3579,14 @@ var organizationFactKindArr = contractsv1.ContextFabricFactKindVocabulary()
 
 // FactRead is the Info line of one planned capability's read (the diagnosis-in-artifacts ledger): the branch that minted its coverage entry, the state, the subject kinds asked about and the fact count. Counts and closed values only.
 var FactRead = Event{
-	ID:                 "contextfabric.fact_read",
-	Msg:                "context fabric fact read",
-	Level:              LevelInfo,
-	Multiplicity:       MultiplicityZeroOrManyPerRequest,
-	MaxLinesPerScope:   contextfabric.EngineFactGateReadsPerRequest,
-	Attribution:        []string{"request_id", "kind"},
-	BoundedAggregation: "one line per planned capability per fact read, so at most one per kind for each of the main, group and period delta reads of a request.",
+	ID:                       "contextfabric.fact_read",
+	RequiredOnlyConstruction: true,
+	Msg:                      "context fabric fact read",
+	Level:                    LevelInfo,
+	Multiplicity:             MultiplicityZeroOrManyPerRequest,
+	MaxLinesPerScope:         contextfabric.EngineFactGateReadsPerRequest,
+	Attribution:              []string{"request_id", "kind"},
+	BoundedAggregation:       "one line per planned capability per fact read, so at most one per kind for each of the main, group and period delta reads of a request.",
 	Fields: []Field{
 		{Key: "org_id", Type: FieldString, Presence: PresenceRequired},
 		{Key: "kind", Type: FieldString, Presence: PresenceRequired, ClosedVocabulary: arrayTokens(organizationFactKindArr[:])},
@@ -3588,13 +3602,14 @@ var FactRead = Event{
 
 // FactEvaluationCoverage is the Info line of the evidence behind a measured zero: how many subjects a producer's evaluation covered, was stale for or never reached. Written only when the producer reports coverage.
 var FactEvaluationCoverage = Event{
-	ID:                 "contextfabric.fact_evaluation_coverage",
-	Msg:                "context fabric evaluation coverage",
-	Level:              LevelInfo,
-	Multiplicity:       MultiplicityZeroOrManyPerRequest,
-	MaxLinesPerScope:   contextfabric.EngineFactGateReadsPerRequest,
-	Attribution:        []string{"request_id", "kind"},
-	BoundedAggregation: "at most one line per capability per fact read that reports evaluation coverage.",
+	ID:                       "contextfabric.fact_evaluation_coverage",
+	RequiredOnlyConstruction: true,
+	Msg:                      "context fabric evaluation coverage",
+	Level:                    LevelInfo,
+	Multiplicity:             MultiplicityZeroOrManyPerRequest,
+	MaxLinesPerScope:         contextfabric.EngineFactGateReadsPerRequest,
+	Attribution:              []string{"request_id", "kind"},
+	BoundedAggregation:       "at most one line per capability per fact read that reports evaluation coverage.",
 	Fields: []Field{
 		{Key: "org_id", Type: FieldString, Presence: PresenceRequired},
 		{Key: "kind", Type: FieldString, Presence: PresenceRequired, ClosedVocabulary: arrayTokens(organizationFactKindArr[:])},
@@ -3615,13 +3630,14 @@ var FactEvaluationCoverage = Event{
 
 // FactTableDeclaration is the Info line of one table-shaped value a read returned: its shape, key arity and measure count.
 var FactTableDeclaration = Event{
-	ID:                 "contextfabric.fact_table_declaration",
-	Msg:                "context fabric fact table declaration",
-	Level:              LevelInfo,
-	Multiplicity:       MultiplicityZeroOrManyPerRequest,
-	MaxLinesPerScope:   contextfabric.FactTableDeclarationsPerReadCap * contextfabric.EngineFactGateReadsPerRequest,
-	Attribution:        []string{"request_id", "kind"},
-	BoundedAggregation: "one line per declared table of the facts a read returns, at most FactTableDeclarationsPerReadCap per read (the bundle fact cap), for each of the main, group and period delta reads.",
+	ID:                       "contextfabric.fact_table_declaration",
+	RequiredOnlyConstruction: true,
+	Msg:                      "context fabric fact table declaration",
+	Level:                    LevelInfo,
+	Multiplicity:             MultiplicityZeroOrManyPerRequest,
+	MaxLinesPerScope:         contextfabric.FactTableDeclarationsPerReadCap * contextfabric.EngineFactGateReadsPerRequest,
+	Attribution:              []string{"request_id", "kind"},
+	BoundedAggregation:       "one line per declared table of the facts a read returns, at most FactTableDeclarationsPerReadCap per read (the bundle fact cap), for each of the main, group and period delta reads.",
 	Fields: []Field{
 		{Key: "org_id", Type: FieldString, Presence: PresenceRequired},
 		{Key: "kind", Type: FieldString, Presence: PresenceRequired, ClosedVocabulary: arrayTokens(organizationFactKindArr[:])},
@@ -3634,13 +3650,14 @@ var FactTableDeclaration = Event{
 
 // FactTableDeclarationsCapped is the Info summary line written when a read carries more table declarations than the cap: how many lines were not written.
 var FactTableDeclarationsCapped = Event{
-	ID:                 "contextfabric.fact_table_declarations_capped",
-	Msg:                contextfabric.FactTableDeclarationsCappedLogMessage,
-	Level:              LevelInfo,
-	Multiplicity:       MultiplicityZeroOrManyPerRequest,
-	MaxLinesPerScope:   contextfabric.EngineFactGateReadsPerRequest,
-	Attribution:        []string{"request_id", "kind"},
-	BoundedAggregation: "at most one line per capability per fact read, written only when the read's table declarations exceed the cap.",
+	ID:                       "contextfabric.fact_table_declarations_capped",
+	RequiredOnlyConstruction: true,
+	Msg:                      contextfabric.FactTableDeclarationsCappedLogMessage,
+	Level:                    LevelInfo,
+	Multiplicity:             MultiplicityZeroOrManyPerRequest,
+	MaxLinesPerScope:         contextfabric.EngineFactGateReadsPerRequest,
+	Attribution:              []string{"request_id", "kind"},
+	BoundedAggregation:       "at most one line per capability per fact read, written only when the read's table declarations exceed the cap.",
 	Fields: []Field{
 		{Key: "org_id", Type: FieldString, Presence: PresenceRequired},
 		{Key: "kind", Type: FieldString, Presence: PresenceRequired, ClosedVocabulary: arrayTokens(organizationFactKindArr[:])},
@@ -3652,13 +3669,14 @@ var FactTableDeclarationsCapped = Event{
 
 // FactTableDeclarationRejected is the Warn line written when a read carries tables whose shape is outside the vocabulary: a closed reason and a count, no table content.
 var FactTableDeclarationRejected = Event{
-	ID:                 "contextfabric.fact_table_declaration_rejected",
-	Msg:                contextfabric.FactTableDeclarationRejectedLogMessage,
-	Level:              LevelWarn,
-	Multiplicity:       MultiplicityZeroOrManyPerRequest,
-	MaxLinesPerScope:   contextfabric.EngineFactGateReadsPerRequest,
-	Attribution:        []string{"request_id", "kind"},
-	BoundedAggregation: "at most one line per capability per fact read, written only when a table has a shape outside the vocabulary.",
+	ID:                       "contextfabric.fact_table_declaration_rejected",
+	RequiredOnlyConstruction: true,
+	Msg:                      contextfabric.FactTableDeclarationRejectedLogMessage,
+	Level:                    LevelWarn,
+	Multiplicity:             MultiplicityZeroOrManyPerRequest,
+	MaxLinesPerScope:         contextfabric.EngineFactGateReadsPerRequest,
+	Attribution:              []string{"request_id", "kind"},
+	BoundedAggregation:       "at most one line per capability per fact read, written only when a table has a shape outside the vocabulary.",
 	Fields: []Field{
 		{Key: "org_id", Type: FieldString, Presence: PresenceRequired},
 		{Key: "kind", Type: FieldString, Presence: PresenceRequired, ClosedVocabulary: arrayTokens(organizationFactKindArr[:])},
@@ -3670,13 +3688,14 @@ var FactTableDeclarationRejected = Event{
 
 // FactResultRejected is the Warn line of a provider result the merge refused, naming the closed check that refused it.
 var FactResultRejected = Event{
-	ID:                 "contextfabric.fact_result_rejected",
-	Msg:                "context fabric fact result rejected",
-	Level:              LevelWarn,
-	Multiplicity:       MultiplicityZeroOrManyPerRequest,
-	MaxLinesPerScope:   contextfabric.EngineFactGateReadsPerRequest,
-	Attribution:        []string{"request_id", "kind"},
-	BoundedAggregation: "at most one line per capability per fact read.",
+	ID:                       "contextfabric.fact_result_rejected",
+	RequiredOnlyConstruction: true,
+	Msg:                      "context fabric fact result rejected",
+	Level:                    LevelWarn,
+	Multiplicity:             MultiplicityZeroOrManyPerRequest,
+	MaxLinesPerScope:         contextfabric.EngineFactGateReadsPerRequest,
+	Attribution:              []string{"request_id", "kind"},
+	BoundedAggregation:       "at most one line per capability per fact read.",
 	Fields: []Field{
 		{Key: "org_id", Type: FieldString, Presence: PresenceRequired},
 		{Key: "kind", Type: FieldString, Presence: PresenceRequired, ClosedVocabulary: arrayTokens(organizationFactKindArr[:])},
@@ -3690,13 +3709,14 @@ var FactResultRejected = Event{
 
 // FactReadFailed is the Warn line of a failed or refused fact read. It carries no org_id, and the failure class in place of the provider's wording.
 var FactReadFailed = Event{
-	ID:                 "contextfabric.fact_read_failed",
-	Msg:                "context fabric fact read failed",
-	Level:              LevelWarn,
-	Multiplicity:       MultiplicityZeroOrManyPerRequest,
-	MaxLinesPerScope:   contextfabric.EngineFactGateReadsPerRequest,
-	Attribution:        []string{"request_id", "kind"},
-	BoundedAggregation: "at most one line per capability per fact read.",
+	ID:                       "contextfabric.fact_read_failed",
+	RequiredOnlyConstruction: true,
+	Msg:                      "context fabric fact read failed",
+	Level:                    LevelWarn,
+	Multiplicity:             MultiplicityZeroOrManyPerRequest,
+	MaxLinesPerScope:         contextfabric.EngineFactGateReadsPerRequest,
+	Attribution:              []string{"request_id", "kind"},
+	BoundedAggregation:       "at most one line per capability per fact read.",
 	Fields: []Field{
 		{Key: "kind", Type: FieldString, Presence: PresenceRequired, ClosedVocabulary: arrayTokens(organizationFactKindArr[:])},
 		// The Go type name of the error (%T), never its text.
@@ -3871,12 +3891,13 @@ var InvestmentSubcategoryBreakdownNoncanonicalKey = Event{
 
 // ProjectStatusDrivers is the Info line of one project status driver decision: how many drivers were emitted or skipped, how many fact rows the status claims carry, how many carry none because another claim already carries the rows of the same fact, and how many had their rows cut at the claimed fact row bound, and which fact kinds were missing or partial and in which state. Counts and closed names only, never a value or a subject.
 var ProjectStatusDrivers = Event{
-	ID:                 "contextfabric.project_status_drivers",
-	Msg:                "context fabric project status drivers",
-	Level:              LevelInfo,
-	Multiplicity:       MultiplicityZeroOrOnePerRequest,
-	Attribution:        []string{"request_id"},
-	BoundedAggregation: "at most one line per investigation that builds project status drivers.",
+	ID:                       "contextfabric.project_status_drivers",
+	RequiredOnlyConstruction: true,
+	Msg:                      "context fabric project status drivers",
+	Level:                    LevelInfo,
+	Multiplicity:             MultiplicityZeroOrOnePerRequest,
+	Attribution:              []string{"request_id"},
+	BoundedAggregation:       "at most one line per investigation that builds project status drivers.",
 	Fields: []Field{
 		{Key: "org_id", Type: FieldString, Presence: PresenceRequired},
 		{Key: "emitted", Type: FieldInt, Presence: PresenceRequired},
@@ -3895,12 +3916,13 @@ var ProjectStatusDrivers = Event{
 
 // TeamBlockersDrivers is the Info line of one team blockers driver decision: closed counts only, never a team, a count value or an id.
 var TeamBlockersDrivers = Event{
-	ID:                 "contextfabric.team_blockers_drivers",
-	Msg:                "context fabric team blockers drivers",
-	Level:              LevelInfo,
-	Multiplicity:       MultiplicityZeroOrOnePerRequest,
-	Attribution:        []string{"request_id"},
-	BoundedAggregation: "at most one line per investigation that builds team blockers drivers.",
+	ID:                       "contextfabric.team_blockers_drivers",
+	RequiredOnlyConstruction: true,
+	Msg:                      "context fabric team blockers drivers",
+	Level:                    LevelInfo,
+	Multiplicity:             MultiplicityZeroOrOnePerRequest,
+	Attribution:              []string{"request_id"},
+	BoundedAggregation:       "at most one line per investigation that builds team blockers drivers.",
 	Fields: []Field{
 		{Key: "org_id", Type: FieldString, Presence: PresenceRequired},
 		{Key: "emitted", Type: FieldInt, Presence: PresenceRequired},
@@ -3946,12 +3968,13 @@ func questionFamilySourceLineTokens() []string {
 
 // QuestionFamilyResolution is the Info line of the question family resolution (CHAOS-4579): the family served, where it came from, how the ensemble samples voted, the frame projection comparison and the routing decision. The per-sample rows ride as one bounded list; a sample past the ensemble bound is counted in samples_omitted. Closed values and counts only: no subject term, anchor or question text.
 var QuestionFamilyResolution = Event{
-	ID:                 "contextfabric.question_family_resolution",
-	Msg:                "context fabric question family resolution",
-	Level:              LevelInfo,
-	Multiplicity:       MultiplicityZeroOrOnePerRequest,
-	Attribution:        []string{"request_id"},
-	BoundedAggregation: "at most one line per interpretation; the sample list is bounded by the ensemble size (at most 7).",
+	ID:                       "contextfabric.question_family_resolution",
+	RequiredOnlyConstruction: true,
+	Msg:                      "context fabric question family resolution",
+	Level:                    LevelInfo,
+	Multiplicity:             MultiplicityZeroOrOnePerRequest,
+	Attribution:              []string{"request_id"},
+	BoundedAggregation:       "at most one line per interpretation; the sample list is bounded by the ensemble size (at most 7).",
 	Fields: []Field{
 		{Key: "org_id", Type: FieldString, Presence: PresenceRequired},
 		{Key: "family", Type: FieldString, Presence: PresenceRequired, ClosedVocabulary: withEmptyToken(questionFamilyLineTokens())},
@@ -4925,12 +4948,13 @@ var SynthesisInput = Event{
 // a fabricated zero population. The request id is conditional because the
 // existing request-id middleware is the producer's source for that field.
 var WorkItemMembershipS1 = Event{
-	ID:                 "contextfabric.work_item_membership_s1",
-	Msg:                "context fabric work item membership s1",
-	Level:              LevelInfo,
-	Multiplicity:       MultiplicityExactlyOnePerRequest,
-	Attribution:        []string{"org_id"},
-	BoundedAggregation: "exactly one Info line per BeginWorkItemMembership S1 call; the call emits one line after the atomic statement completes or fails, with fixed census and response caps carried on the line.",
+	ID:                       "contextfabric.work_item_membership_s1",
+	RequiredOnlyConstruction: true,
+	Msg:                      "context fabric work item membership s1",
+	Level:                    LevelInfo,
+	Multiplicity:             MultiplicityExactlyOnePerRequest,
+	Attribution:              []string{"org_id"},
+	BoundedAggregation:       "exactly one Info line per BeginWorkItemMembership S1 call; the call emits one line after the atomic statement completes or fails, with fixed census and response caps carried on the line.",
 	Fields: []Field{
 		{Key: "org_id", Type: FieldString, Presence: PresenceRequired},
 		{Key: "state", Type: FieldString, Presence: PresenceRequired, ClosedVocabulary: []string{"exact", "floor", "unmeasured"}},
@@ -4970,12 +4994,13 @@ var WorkItemMembershipS1 = Event{
 // absence is not a zero measurement because gate occupancy is present on every
 // refusal/cancellation line.
 var WorkItemMembershipGate = Event{
-	ID:                 "contextfabric.work_item_membership_gate",
-	Msg:                "context fabric work item membership gate",
-	Level:              LevelInfo,
-	Multiplicity:       MultiplicityZeroOrOnePerRequest,
-	Attribution:        []string{"org_id"},
-	BoundedAggregation: "at most one Info line per BeginWorkItemMembership admission attempt; the line exists only for refusal or cancellation and carries the bounded in-flight and queue occupancy.",
+	ID:                       "contextfabric.work_item_membership_gate",
+	RequiredOnlyConstruction: true,
+	Msg:                      "context fabric work item membership gate",
+	Level:                    LevelInfo,
+	Multiplicity:             MultiplicityZeroOrOnePerRequest,
+	Attribution:              []string{"org_id"},
+	BoundedAggregation:       "at most one Info line per BeginWorkItemMembership admission attempt; the line exists only for refusal or cancellation and carries the bounded in-flight and queue occupancy.",
 	Fields: []Field{
 		{Key: "org_id", Type: FieldString, Presence: PresenceRequired},
 		{Key: "outcome", Type: FieldString, Presence: PresenceRequired, ClosedVocabulary: []string{"refused", "context_canceled", "deadline_too_short", "owner_closed", "owner_lease_conflict"}},
@@ -4990,12 +5015,13 @@ var WorkItemMembershipGate = Event{
 // TerminalSaveSkipped records a terminal answer served without a stored copy
 // because the strict work-item tuple validator refused its reading.
 var TerminalSaveSkipped = Event{
-	ID:                 "contextfabric.terminal_save_skipped",
-	Msg:                "context fabric terminal save skipped",
-	Level:              LevelError,
-	Multiplicity:       MultiplicityZeroOrOnePerRequest,
-	Attribution:        []string{"org_id"},
-	BoundedAggregation: "at most one line per terminal exit, from the engine's terminal save helper; closed tokens and the result id only",
+	ID:                       "contextfabric.terminal_save_skipped",
+	RequiredOnlyConstruction: true,
+	Msg:                      "context fabric terminal save skipped",
+	Level:                    LevelError,
+	Multiplicity:             MultiplicityZeroOrOnePerRequest,
+	Attribution:              []string{"org_id"},
+	BoundedAggregation:       "at most one line per terminal exit, from the engine's terminal save helper; closed tokens and the result id only",
 	Fields: []Field{
 		{Key: "org_id", Type: FieldString, Presence: PresenceRequired},
 		{Key: "result_id", Type: FieldString, Presence: PresenceRequired},
@@ -5007,12 +5033,13 @@ var TerminalSaveSkipped = Event{
 
 // WorkItemReuse is the one tuple decision after stored clarification handling.
 var WorkItemReuse = Event{
-	ID:                 "contextfabric.work_item_reuse",
-	Msg:                "context fabric work item reuse",
-	Level:              LevelInfo,
-	Multiplicity:       MultiplicityZeroOrOnePerRequest,
-	Attribution:        []string{"org_id"},
-	BoundedAggregation: "at most one tuple candidate per request; one decision records the first declined guard or the hit, and the current requested team scope",
+	ID:                       "contextfabric.work_item_reuse",
+	RequiredOnlyConstruction: true,
+	Msg:                      "context fabric work item reuse",
+	Level:                    LevelInfo,
+	Multiplicity:             MultiplicityZeroOrOnePerRequest,
+	Attribution:              []string{"org_id"},
+	BoundedAggregation:       "at most one tuple candidate per request; one decision records the first declined guard or the hit, and the current requested team scope",
 	Fields: []Field{
 		{Key: "org_id", Type: FieldString, Presence: PresenceRequired},
 		{Key: "decision", Type: FieldString, Presence: PresenceRequired, ClosedVocabulary: []string{"reading_unavailable", "member_filter_not_reusable", "payload_rejected", "census_unavailable", "digest_changed", "anchor_unavailable", "membership_unavailable", "membership_changed", "project_narrowing_unverified", "coverage_invalid", "hit"}},
@@ -5047,7 +5074,8 @@ var (
 // the result-by-id route and on every engine read of a prior result.
 var StoredResultAuthorization = Event{
 	ID: "contextfabric.stored_result_authorization", Msg: "context fabric stored result authorization", Level: LevelInfo,
-	Multiplicity: MultiplicityZeroOrOnePerRequest, Attribution: []string{"org_id", "surface"},
+	RequiredOnlyConstruction: true,
+	Multiplicity:             MultiplicityZeroOrOnePerRequest, Attribution: []string{"org_id", "surface"},
 	BoundedAggregation: "one decision per stored result read (engine reads are memoised per request per result); counts and kinds only, never ids or labels",
 	Fields: []Field{
 		{Key: "org_id", Type: FieldString, Presence: PresenceRequired},
@@ -5093,7 +5121,8 @@ var (
 // apart so a refusal is diagnosable from the run's own trace.
 var DirectReadAuthorization = Event{
 	ID: "contextfabric.direct_read_authorization", Msg: gatevocab.AuthorizationLogMessage, Level: LevelInfo,
-	Multiplicity: MultiplicityZeroOrOnePerRequest, Attribution: []string{"org_id"},
+	RequiredOnlyConstruction: true,
+	Multiplicity:             MultiplicityZeroOrOnePerRequest, Attribution: []string{"org_id"},
 	BoundedAggregation: "one decision per direct read request; counts and kinds only, never ids, labels or repository names",
 	Fields: []Field{
 		{Key: "org_id", Type: FieldString, Presence: PresenceRequired},
@@ -5146,7 +5175,8 @@ var (
 // never written. No subject id, row value, variable value or credential.
 var OperationRead = Event{
 	ID: "contextfabric.operation_read", Msg: "context fabric operation read", Level: LevelInfo,
-	Multiplicity: MultiplicityZeroOrOnePerRequest, Attribution: []string{"org_id"},
+	RequiredOnlyConstruction: true,
+	Multiplicity:             MultiplicityZeroOrOnePerRequest, Attribution: []string{"org_id"},
 	BoundedAggregation: "one line per run_operation request; closed vocabularies, counts and digests only",
 	Fields: []Field{
 		{Key: "org_id", Type: FieldString, Presence: PresenceRequired},
@@ -5207,7 +5237,8 @@ var (
 // query_digest is the sha256 of the text acr rebuilt and sent.
 var GraphQLQuery = Event{
 	ID: "contextfabric.graphql_query", Msg: "context fabric graphql query", Level: LevelInfo,
-	Multiplicity: MultiplicityZeroOrOnePerRequest, Attribution: []string{"org_id"},
+	RequiredOnlyConstruction: true,
+	Multiplicity:             MultiplicityZeroOrOnePerRequest, Attribution: []string{"org_id"},
 	BoundedAggregation: "one line per graphql_query request; closed vocabularies, SDL field names, counts, digests, the upstream HTTP status and, on an upstream rejection, one GraphQL variable name (a GraphQL name of at most 64 characters, from the request document)",
 	Fields: []Field{
 		{Key: "org_id", Type: FieldString, Presence: PresenceRequired},
@@ -5260,7 +5291,8 @@ var (
 // terminal status and the latency. Never an id, a label or the query text.
 var DirectRead = Event{
 	ID: "contextfabric.direct_read", Msg: "context fabric direct read", Level: LevelInfo,
-	Multiplicity: MultiplicityZeroOrOnePerRequest, Attribution: []string{"org_id"},
+	RequiredOnlyConstruction: true,
+	Multiplicity:             MultiplicityZeroOrOnePerRequest, Attribution: []string{"org_id"},
 	BoundedAggregation: "one line per direct read request; closed vocabularies and counts only, never ids, labels or query text",
 	Fields: []Field{
 		{Key: "org_id", Type: FieldString, Presence: PresenceRequired},
@@ -5294,7 +5326,8 @@ var (
 // relationship id.
 var DirectRelationshipsRead = Event{
 	ID: "contextfabric.direct_relationships_read", Msg: gatevocab.RelationshipsReadLogMessage, Level: LevelInfo,
-	Multiplicity: MultiplicityExactlyOnePerRequest, Attribution: []string{"org_id"},
+	RequiredOnlyConstruction: true,
+	Multiplicity:             MultiplicityExactlyOnePerRequest, Attribution: []string{"org_id"},
 	BoundedAggregation: "one line per read_relationships request; counts and closed vocabularies only, never ids, labels or relationship ids",
 	Fields: []Field{
 		{Key: "tool", Type: FieldString, Presence: PresenceRequired, ClosedVocabulary: []string{"read_relationships"}},
@@ -5357,7 +5390,8 @@ var (
 // never on the wire.
 var EvidenceExpansion = Event{
 	ID: "contextfabric.evidence_expansion", Msg: contextfabric.EvidenceExpansionLogMessage, Level: LevelInfo,
-	Multiplicity: MultiplicityExactlyOnePerRequest, Attribution: []string{"org_id"},
+	RequiredOnlyConstruction: true,
+	Multiplicity:             MultiplicityExactlyOnePerRequest, Attribution: []string{"org_id"},
 	BoundedAggregation: "one line per evidence request whose ref is in the Context Fabric namespace; counts and kinds only, never ids or labels",
 	Fields: []Field{
 		{Key: "org_id", Type: FieldString, Presence: PresenceRequired},
@@ -5387,7 +5421,8 @@ var EvidenceExpansion = Event{
 // capacity on every stored serving surface, before any success is emitted.
 var WorkItemStoredServing = Event{
 	ID: "contextfabric.work_item_stored_serving", Msg: "context fabric work item stored serving", Level: LevelInfo,
-	Multiplicity: MultiplicityZeroOrOnePerRequest, Attribution: []string{"org_id"},
+	RequiredOnlyConstruction: true,
+	Multiplicity:             MultiplicityZeroOrOnePerRequest, Attribution: []string{"org_id"},
 	BoundedAggregation: "one classified stored tuple per request (evidence expansion: the served citing tuple, else the first withheld one, else the first unservable one); coverage counts contain no stored text",
 	Fields: []Field{
 		{Key: "org_id", Type: FieldString, Presence: PresenceRequired},
@@ -5484,12 +5519,13 @@ var RetainedRankingAccounting = Event{
 // stripped_obligations, never a missing line, so the mutation's absence
 // is as observable as its presence.
 var WorkItemTupleAdmission = Event{
-	ID:                 "contextfabric.work_item_tuple_admission",
-	Msg:                "context fabric work item tuple admission settled",
-	Level:              LevelInfo,
-	Multiplicity:       MultiplicityZeroOrOnePerRequest,
-	Attribution:        []string{"org_id"},
-	BoundedAggregation: "at most one line per request, emitted only when the frame is children_of_scope over work_item; every other frame emits none.",
+	ID:                       "contextfabric.work_item_tuple_admission",
+	RequiredOnlyConstruction: true,
+	Msg:                      "context fabric work item tuple admission settled",
+	Level:                    LevelInfo,
+	Multiplicity:             MultiplicityZeroOrOnePerRequest,
+	Attribution:              []string{"org_id"},
+	BoundedAggregation:       "at most one line per request, emitted only when the frame is children_of_scope over work_item; every other frame emits none.",
 	Fields: []Field{
 		{Key: "org_id", Type: FieldString, Presence: PresenceRequired},
 		{Key: "admitted", Type: FieldBool, Presence: PresenceRequired},
@@ -5505,12 +5541,13 @@ var WorkItemTupleAdmission = Event{
 // made from and the shape served, so a measured-but-denied project is never
 // read as an empty one.
 var WorkItemAuthorizationGap = Event{
-	ID:                 "contextfabric.work_item_authorization_gap",
-	Msg:                "context fabric work item authorization gap",
-	Level:              LevelInfo,
-	Multiplicity:       MultiplicityZeroOrOnePerRequest,
-	Attribution:        []string{"org_id"},
-	BoundedAggregation: "at most one line per fresh work-item tuple request, emitted only when the measured census has denied members; counts and closed states only.",
+	ID:                       "contextfabric.work_item_authorization_gap",
+	RequiredOnlyConstruction: true,
+	Msg:                      "context fabric work item authorization gap",
+	Level:                    LevelInfo,
+	Multiplicity:             MultiplicityZeroOrOnePerRequest,
+	Attribution:              []string{"org_id"},
+	BoundedAggregation:       "at most one line per fresh work-item tuple request, emitted only when the measured census has denied members; counts and closed states only.",
 	Fields: []Field{
 		{Key: "org_id", Type: FieldString, Presence: PresenceRequired},
 		{Key: "reason", Type: FieldString, Presence: PresenceRequired, ClosedVocabulary: []string{"none_authorized", "partially_authorized"}},
@@ -5597,12 +5634,13 @@ func frameInvariantTokens() []string {
 // comment for why every field below -- including the ones a valid frame
 // leaves at its zero value -- reaches this line unconditionally.
 var FrameValidation = Event{
-	ID:                 "contextfabric.frame_validation",
-	Msg:                "context fabric frame validation",
-	Level:              LevelInfo,
-	Multiplicity:       MultiplicityZeroOrOnePerRequest,
-	Attribution:        []string{"org_id"},
-	BoundedAggregation: "at most one line per request: RecordFrameValidation fires once per frame that reaches validation (including a valid one), from validateProposedFrame, the one call site the model's interpretation attempt runs through; a request whose answer never reaches a fresh interpretation (a reuse hit, a request that never investigates) emits none.",
+	ID:                       "contextfabric.frame_validation",
+	RequiredOnlyConstruction: true,
+	Msg:                      "context fabric frame validation",
+	Level:                    LevelInfo,
+	Multiplicity:             MultiplicityZeroOrOnePerRequest,
+	Attribution:              []string{"org_id"},
+	BoundedAggregation:       "at most one line per request: RecordFrameValidation fires once per frame that reaches validation (including a valid one), from validateProposedFrame, the one call site the model's interpretation attempt runs through; a request whose answer never reaches a fresh interpretation (a reuse hit, a request that never investigates) emits none.",
 	Fields: append([]Field{
 		{Key: "org_id", Type: FieldString, Presence: PresenceRequired},
 		{Key: "outcome", Type: FieldString, Presence: PresenceRequired, ClosedVocabulary: frameValidationOutcomeTokens},
@@ -5774,12 +5812,13 @@ var cohortKindFulltextDecision = []string{"ran", "read_failed", "team_anchor_rea
 // WHICH candidates this arm contributes, or their order, while leaving
 // members/truncated unchanged, would be invisible at Info.
 var CohortKindFulltext = Event{
-	ID:                 "contextfabric.cohort_kind_fulltext",
-	Msg:                "context_fabric: cohort kind fulltext",
-	Level:              LevelInfo,
-	Multiplicity:       MultiplicityZeroOrOnePerRequest,
-	Attribution:        []string{"org_id"},
-	BoundedAggregation: "at most one line per DiscoverContext call, emitted only when the frame declares a servable cohort member kind, the census is not already admitted for it, and no named anchor holds the member set (a deployment anchor reports no line; a committed team asked for its projects or repositories reports decision=team_anchor_reach)",
+	ID:                       "contextfabric.cohort_kind_fulltext",
+	RequiredOnlyConstruction: true,
+	Msg:                      "context_fabric: cohort kind fulltext",
+	Level:                    LevelInfo,
+	Multiplicity:             MultiplicityZeroOrOnePerRequest,
+	Attribution:              []string{"org_id"},
+	BoundedAggregation:       "at most one line per DiscoverContext call, emitted only when the frame declares a servable cohort member kind, the census is not already admitted for it, and no named anchor holds the member set (a deployment anchor reports no line; a committed team asked for its projects or repositories reports decision=team_anchor_reach)",
 	Fields: []Field{
 		{Key: "org_id", Type: FieldString, Presence: PresenceRequired},
 		{Key: "decision", Type: FieldString, Presence: PresenceRequired, ClosedVocabulary: cohortKindFulltextDecision},
@@ -5815,12 +5854,13 @@ var CohortKindFulltext = Event{
 // team_narrowing_undecided too). Log-only: no wire value changes. Counts and a
 // closed value only, never an id.
 var TeamNarrowingGeneralRead = Event{
-	ID:                 "contextfabric.team_narrowing_general_read",
-	Msg:                "context_fabric: team narrowing general read",
-	Level:              LevelInfo,
-	Multiplicity:       MultiplicityZeroOrOnePerRequest,
-	Attribution:        []string{"org_id"},
-	BoundedAggregation: "at most one line per DiscoverContext call, and only when the request names a team narrowing.",
+	ID:                       "contextfabric.team_narrowing_general_read",
+	RequiredOnlyConstruction: true,
+	Msg:                      "context_fabric: team narrowing general read",
+	Level:                    LevelInfo,
+	Multiplicity:             MultiplicityZeroOrOnePerRequest,
+	Attribution:              []string{"org_id"},
+	BoundedAggregation:       "at most one line per DiscoverContext call, and only when the request names a team narrowing.",
 	Fields: []Field{
 		{Key: "org_id", Type: FieldString, Presence: PresenceRequired},
 		{Key: "requested_teams", Type: FieldInt, Presence: PresenceRequired},
@@ -5843,12 +5883,13 @@ var workItemLinkReachOutcome = []string{"read", "failed"}
 // why, so a call with a failed read also writes a Warn line beside it. Counts and
 // a closed value only, never an id or a slug.
 var WorkItemLinkReach = Event{
-	ID:              "contextfabric.work_item_link_reach",
-	Msg:             "context_fabric: work item link reach",
-	Level:           LevelInfo,
-	Multiplicity:    MultiplicityZeroOrManyPerRequest,
-	Attribution:     []string{"org_id"},
-	UnboundedReason: "one line per adapter call of a restricted caller that reads the graph, so the count follows the graph calls a turn makes.",
+	ID:                       "contextfabric.work_item_link_reach",
+	RequiredOnlyConstruction: true,
+	Msg:                      "context_fabric: work item link reach",
+	Level:                    LevelInfo,
+	Multiplicity:             MultiplicityZeroOrManyPerRequest,
+	Attribution:              []string{"org_id"},
+	UnboundedReason:          "one line per adapter call of a restricted caller that reads the graph, so the count follows the graph calls a turn makes.",
 	Fields: []Field{
 		{Key: "org_id", Type: FieldString, Presence: PresenceRequired},
 		{Key: "outcome", Type: FieldString, Presence: PresenceRequired, ClosedVocabulary: workItemLinkReachOutcome},
@@ -5895,12 +5936,13 @@ var teamAnchorWalkOutcome = []string{"members", "no_members", "denied", "read_fa
 //
 // The line carries counts and closed values only, never a subject name or id.
 var TeamAnchorWalk = Event{
-	ID:                 "contextfabric.team_anchor_walk",
-	Msg:                "context_fabric: team anchor walk",
-	Level:              LevelInfo,
-	Multiplicity:       MultiplicityZeroOrOnePerRequest,
-	Attribution:        []string{"org_id"},
-	BoundedAggregation: "at most one line per DiscoverContext call, emitted only when the question asks for the members of a committed team, project or repository",
+	ID:                       "contextfabric.team_anchor_walk",
+	RequiredOnlyConstruction: true,
+	Msg:                      "context_fabric: team anchor walk",
+	Level:                    LevelInfo,
+	Multiplicity:             MultiplicityZeroOrOnePerRequest,
+	Attribution:              []string{"org_id"},
+	BoundedAggregation:       "at most one line per DiscoverContext call, emitted only when the question asks for the members of a committed team, project or repository",
 	Fields: []Field{
 		{Key: "org_id", Type: FieldString, Presence: PresenceRequired},
 		{Key: "outcome", Type: FieldString, Presence: PresenceRequired, ClosedVocabulary: teamAnchorWalkOutcome},
@@ -5943,12 +5985,13 @@ var pullRequestStatusFilterSite = []string{"walk", "pool"}
 //
 // The line carries counts and closed values only, never a subject name or id.
 var PullRequestStatusFilter = Event{
-	ID:                 "contextfabric.pull_request_status_filter",
-	Msg:                "context_fabric: pull request status filter",
-	Level:              LevelInfo,
-	Multiplicity:       MultiplicityZeroOrOnePerRequest,
-	Attribution:        []string{"org_id"},
-	BoundedAggregation: "at most one line per DiscoverContext call, emitted only when the frame filters pull request, project or incident members by a status (member_kind says which; the message text keeps its certified pull request wording)",
+	ID:                       "contextfabric.pull_request_status_filter",
+	RequiredOnlyConstruction: true,
+	Msg:                      "context_fabric: pull request status filter",
+	Level:                    LevelInfo,
+	Multiplicity:             MultiplicityZeroOrOnePerRequest,
+	Attribution:              []string{"org_id"},
+	BoundedAggregation:       "at most one line per DiscoverContext call, emitted only when the frame filters pull request, project or incident members by a status (member_kind says which; the message text keeps its certified pull request wording)",
 	Fields: []Field{
 		{Key: "org_id", Type: FieldString, Presence: PresenceRequired},
 		{Key: "outcome", Type: FieldString, Presence: PresenceRequired, ClosedVocabulary: pullRequestStatusFilterOutcome},
@@ -5979,12 +6022,13 @@ var PullRequestStatusFilter = Event{
 //
 // The line carries counts and closed values only, never a subject name or id.
 var OwnershipRouting = Event{
-	ID:                 "contextfabric.ownership_routing",
-	Msg:                "context_fabric: ownership routing",
-	Level:              LevelInfo,
-	Multiplicity:       MultiplicityZeroOrOnePerRequest,
-	Attribution:        []string{"org_id"},
-	BoundedAggregation: "at most one line per DiscoverContext call, emitted only when the frame asks for the team members of a named anchor",
+	ID:                       "contextfabric.ownership_routing",
+	RequiredOnlyConstruction: true,
+	Msg:                      "context_fabric: ownership routing",
+	Level:                    LevelInfo,
+	Multiplicity:             MultiplicityZeroOrOnePerRequest,
+	Attribution:              []string{"org_id"},
+	BoundedAggregation:       "at most one line per DiscoverContext call, emitted only when the frame asks for the team members of a named anchor",
 	Fields: []Field{
 		{Key: "org_id", Type: FieldString, Presence: PresenceRequired},
 		{Key: "outcome", Type: FieldString, Presence: PresenceRequired, ClosedVocabulary: ownershipRoutingOutcome},
@@ -6022,12 +6066,13 @@ var OwnershipRouting = Event{
 // The served reason for a repository-restricted caller stays the neutral one;
 // the counts here are the operator's.
 var ProjectDeploymentWalk = Event{
-	ID:                 "contextfabric.project_deployment_walk",
-	Msg:                "context_fabric: project deployment walk",
-	Level:              LevelInfo,
-	Multiplicity:       MultiplicityZeroOrOnePerRequest,
-	Attribution:        []string{"org_id"},
-	BoundedAggregation: "at most one line per DiscoverContext call, emitted only when the frame asks for the deployment members of a named anchor",
+	ID:                       "contextfabric.project_deployment_walk",
+	RequiredOnlyConstruction: true,
+	Msg:                      "context_fabric: project deployment walk",
+	Level:                    LevelInfo,
+	Multiplicity:             MultiplicityZeroOrOnePerRequest,
+	Attribution:              []string{"org_id"},
+	BoundedAggregation:       "at most one line per DiscoverContext call, emitted only when the frame asks for the deployment members of a named anchor",
 	Fields: []Field{
 		{Key: "org_id", Type: FieldString, Presence: PresenceRequired},
 		{Key: "outcome", Type: FieldString, Presence: PresenceRequired, ClosedVocabulary: projectDeploymentWalkOutcome},
@@ -6061,12 +6106,13 @@ var ProjectDeploymentWalk = Event{
 // every member; denied is withheld on a filtered read. Counts and closed
 // values only, never a subject name or id.
 var RepositoryWorkItemWalk = Event{
-	ID:                 "contextfabric.repository_work_item_walk",
-	Msg:                "context_fabric: repository work item walk",
-	Level:              LevelInfo,
-	Multiplicity:       MultiplicityZeroOrOnePerRequest,
-	Attribution:        []string{"org_id"},
-	BoundedAggregation: "at most one line per request, emitted only when the work-item members of a committed repository are read",
+	ID:                       "contextfabric.repository_work_item_walk",
+	RequiredOnlyConstruction: true,
+	Msg:                      "context_fabric: repository work item walk",
+	Level:                    LevelInfo,
+	Multiplicity:             MultiplicityZeroOrOnePerRequest,
+	Attribution:              []string{"org_id"},
+	BoundedAggregation:       "at most one line per request, emitted only when the work-item members of a committed repository are read",
 	Fields: []Field{
 		{Key: "org_id", Type: FieldString, Presence: PresenceRequired},
 		{Key: "outcome", Type: FieldString, Presence: PresenceRequired, ClosedVocabulary: contextfabric.RepositoryWorkItemWalkOutcomeVocabulary()},
@@ -6282,12 +6328,13 @@ var All = []Event{
 // states. Built by contextfabric.CountPopulationScopeLogArgs, emitted once per
 // served document that owes a count, on the fresh decisive exit and on reuse.
 var CountPopulationScope = Event{
-	ID:                 "contextfabric.count_population_scope",
-	Msg:                contextfabric.CountPopulationScopeLogMessage,
-	Level:              LevelInfo,
-	Multiplicity:       MultiplicityZeroOrOnePerRequest,
-	Attribution:        []string{"org_id"},
-	BoundedAggregation: "at most one per request: one served document, and a document owes at most one count requirement",
+	ID:                       "contextfabric.count_population_scope",
+	RequiredOnlyConstruction: true,
+	Msg:                      contextfabric.CountPopulationScopeLogMessage,
+	Level:                    LevelInfo,
+	Multiplicity:             MultiplicityZeroOrOnePerRequest,
+	Attribution:              []string{"org_id"},
+	BoundedAggregation:       "at most one per request: one served document, and a document owes at most one count requirement",
 	Fields: []Field{
 		{Key: "org_id", Type: FieldString, Presence: PresenceRequired},
 		// Open: the frame's subject expression kind and member kind, empty when
@@ -6369,12 +6416,13 @@ var (
 // unconditionally, on every exit, including the ones that never reach
 // resolution at all.
 var ConfirmedNeedLedger = Event{
-	ID:                 "contextfabric.confirmed_need_ledger",
-	Msg:                "context fabric confirmed need ledger",
-	Level:              LevelInfo,
-	Multiplicity:       MultiplicityExactlyOnePerRequest,
-	Attribution:        []string{"org_id"},
-	BoundedAggregation: "exactly one line per Investigate call: recordConfirmedNeedLedger is deferred above the ledger's own resolution, so every request -- on every exit, including one that ends before subject resolution or the capture check ever runs -- produces exactly one line.",
+	ID:                       "contextfabric.confirmed_need_ledger",
+	RequiredOnlyConstruction: true,
+	Msg:                      "context fabric confirmed need ledger",
+	Level:                    LevelInfo,
+	Multiplicity:             MultiplicityExactlyOnePerRequest,
+	Attribution:              []string{"org_id"},
+	BoundedAggregation:       "exactly one line per Investigate call: recordConfirmedNeedLedger is deferred above the ledger's own resolution, so every request -- on every exit, including one that ends before subject resolution or the capture check ever runs -- produces exactly one line.",
 	Fields: []Field{
 		{Key: "org_id", Type: FieldString, Presence: PresenceRequired},
 		{Key: "outcome", Type: FieldString, Presence: PresenceRequired, ClosedVocabulary: confirmedNeedLedgerOutcomeTokens},
@@ -6464,12 +6512,13 @@ var ConfirmedNeedLedger = Event{
 // emitted once per Save from the engine's single save site and once per reuse
 // serve.
 var AnchorBindingTransition = Event{
-	ID:                 "contextfabric.anchor_binding_transition",
-	Msg:                contextfabric.AnchorBindingTransitionLogMessage,
-	Level:              LevelInfo,
-	Multiplicity:       MultiplicityExactlyOnePerRequest,
-	Attribution:        []string{"org_id", "result_id", "site"},
-	BoundedAggregation: "exactly one line per attempt, and this event's attempt is its whole Attribution -- (org_id, result_id, site) -- because each Save and each reuse serve decides its own binding and emits its own line while the shadow runs. site is the discriminator a reader joins on: decisive is the one the request's answer is served from, and a request whose decisive Save loses a structure claim saves a second result at the structure_veto site, so one request carries as many lines as it saved results, never two for one result at one site.",
+	ID:                       "contextfabric.anchor_binding_transition",
+	RequiredOnlyConstruction: true,
+	Msg:                      contextfabric.AnchorBindingTransitionLogMessage,
+	Level:                    LevelInfo,
+	Multiplicity:             MultiplicityExactlyOnePerRequest,
+	Attribution:              []string{"org_id", "result_id", "site"},
+	BoundedAggregation:       "exactly one line per attempt, and this event's attempt is its whole Attribution -- (org_id, result_id, site) -- because each Save and each reuse serve decides its own binding and emits its own line while the shadow runs. site is the discriminator a reader joins on: decisive is the one the request's answer is served from, and a request whose decisive Save loses a structure claim saves a second result at the structure_veto site, so one request carries as many lines as it saved results, never two for one result at one site.",
 	Fields: []Field{
 		{Key: "org_id", Type: FieldString, Presence: PresenceRequired},
 		{Key: "result_id", Type: FieldString, Presence: PresenceRequired},
