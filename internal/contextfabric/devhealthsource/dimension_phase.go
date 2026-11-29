@@ -111,6 +111,8 @@ func (p sourcePlan) dimensionBatch(ctx context.Context, orgID, cursor string, at
 	if cursor == "" {
 		all = p.seedCandidates(orgID)
 	}
+	var items []candidate
+	judgedPage := false
 	rows, pages := 0, 0
 	for at.At < len(at.Tables) && pages < dimensionPagesPerBatch+maxOmittedPageSkips {
 		table, known := p.tableNamed(at.Tables[at.At])
@@ -131,27 +133,48 @@ func (p sourcePlan) dimensionBatch(ctx context.Context, orgID, cursor string, at
 			logTableReadFailure(ctx, p.logger, p.source, orgID, table.name, err)
 			return contextfabric.ProjectionBatch{}, false, &tableReadError{table: table.name, cause: err}
 		}
-		if len(all) > 0 && !withinBatchBounds(append(all[:len(all):len(all)], page...)) {
+		opens := len(all) == 0
+		if !opens && !withinBatchBounds(append(all[:len(all):len(all)], page...)) {
 			// The page does not fit beside what this batch holds: it opens
 			// the next batch. The position stays before it.
 			break
 		}
-		normalizeCandidates(page, p.observeNormalization)
+		cut := false
+		if opens && !withinBatchBounds(page) {
+			// A page past the batch item bounds on its own is the whole
+			// batch, judged and cut as the paged read cuts one
+			// (page_item_bound.go), at a row whose position the cursor fits.
+			judged, reach := page, at
+			reach.Rows += sourceRows(page)
+			page, items = judgePage(page, func(c candidate) bool {
+				reach.Since, reach.After = c.position(), c.sortKey
+				_, fits, err := reach.encode(p.cursorSpace())
+				return err == nil && fits
+			}, p.observeNormalization, p.quarantineObserver(orgID))
+			judgedPage = true
+			if cut = len(page) < len(judged); cut {
+				p.logItemBoundCut(ctx, orgID, "dimension", judged, page)
+			}
+		} else {
+			normalizeCandidates(page, p.observeNormalization)
+		}
 		p.notePage(page)
 		all = append(all, page...)
 		rows += sourceRows(page)
 		pages++
-		if truncated {
+		if truncated || cut {
 			last := page[len(page)-1]
 			at.Since, at.After = last.position(), last.sortKey
 		} else {
 			at.At, at.Since, at.After = at.At+1, time.Time{}, ""
 		}
-		if pages >= dimensionPagesPerBatch && carriesPayload(all) {
+		if judgedPage || pages >= dimensionPagesPerBatch && carriesPayload(all) {
 			break
 		}
 	}
-	items := partitionProjectableCandidates(all, p.quarantineObserver(orgID))
+	if !judgedPage {
+		items = partitionProjectableCandidates(all, p.quarantineObserver(orgID))
+	}
 	if !carriesPayload(items) {
 		if at.At >= len(at.Tables) {
 			return p.walkAfterDimensions(ctx, orgID, cursor, at)

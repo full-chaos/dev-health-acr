@@ -11,7 +11,8 @@ import (
 
 const itemBoundCutMessage = "devhealthsource page cut at the projection batch item bounds"
 
-// logItemBoundCut reports a page judgePage cut; path is paged or overlap.
+// logItemBoundCut reports a page judgePage cut; path is paged, overlap,
+// dimension or reconcile:<pass>.
 func (p sourcePlan) logItemBoundCut(ctx context.Context, orgID, path string, read, kept []candidate) {
 	if p.logger == nil {
 		return
