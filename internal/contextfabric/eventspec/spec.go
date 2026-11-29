@@ -3724,6 +3724,8 @@ var FactReadFailed = Event{
 		{Key: "provider_reason", Type: FieldString, Presence: PresenceRequired, ClosedVocabulary: contextfabric.FactReadFailureClassVocabulary()},
 		// The numeric ClickHouse exception code (241 = the per-statement memory cap), never the exception text.
 		{Key: "clickhouse_code", Type: FieldInt, Presence: PresenceConditional, Applicability: "written when the failed read carries a ClickHouse exception code"},
+		// True only: the statement reads the whole organization (or the caller's whole grant), so no advice to narrow the window or the subject is served.
+		{Key: "fixed_scope", Type: FieldBool, Presence: PresenceConditional, Applicability: "written, true, when the failed read is marked fixed-scope"},
 		{Key: "request_id", Type: FieldString, Presence: PresenceConditional, Applicability: "written when the request context carries a request ID"},
 	},
 }

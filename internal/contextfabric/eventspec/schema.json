@@ -4555,6 +4555,12 @@
         "applicability": "written when the failed read carries a ClickHouse exception code"
       },
       {
+        "key": "fixed_scope",
+        "type": "bool",
+        "presence": "conditional",
+        "applicability": "written, true, when the failed read is marked fixed-scope"
+      },
+      {
         "key": "request_id",
         "type": "string",
         "presence": "conditional",
