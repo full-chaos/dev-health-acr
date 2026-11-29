@@ -2784,14 +2784,15 @@ func combinedRowsExceedBytesBound(legacyRows, timeSeriesRows []contextfabric.Fac
 // package's own domain name -- "flow", "health", "readiness", "workload",
 // "metrics" -- and the fact's contextfabric.FactKind), matching this
 // repository's telemetry convention (AGENTS.md: "Structured logging uses
-// log/slog"); never a request id, subject label, or row content.
-func recordFactBytesBoundExceeded(producer string, kind contextfabric.FactKind) {
-	slog.Warn("context_fabric_fact_bytes_bound_exceeded",
+// log/slog"); never a subject label or row content; the request id is the one
+// conditional attribute.
+func recordFactBytesBoundExceeded(ctx context.Context, producer string, kind contextfabric.FactKind) {
+	slog.WarnContext(ctx, "context_fabric_fact_bytes_bound_exceeded", append([]any{
 		"producer", contextfabric.SanitizeLogAttr(producer),
 		"kind", contextfabric.SanitizeLogAttr(string(kind)),
 		"combined_cells_max", contractsv1.ContextFabricClaimedFactCombinedCellsMax,
 		"combined_bytes_max", contractsv1.ContextFabricClaimedFactCombinedContentBytesMax,
-	)
+	}, requestIDLogAttrs(ctx)...)...)
 }
 
 // factBytesBoundExceededReason is the CLOSED-vocabulary token a caller
@@ -2827,11 +2828,11 @@ const factBytesBoundExceededReason = "fact_bytes_bound_exceeded"
 // leaving it to every call site to remember, is deliberate: a caller
 // cannot construct the reason string without also supplying the count it
 // belongs with.
-func disclosedDualTableDrop(producer string, kind contextfabric.FactKind, legacyRows, timeSeriesRows []contextfabric.FactValueRow, preCapOmitted int) (drop bool, droppedRows int, reason string) {
+func disclosedDualTableDrop(ctx context.Context, producer string, kind contextfabric.FactKind, legacyRows, timeSeriesRows []contextfabric.FactValueRow, preCapOmitted int) (drop bool, droppedRows int, reason string) {
 	if !combinedRowsExceedBytesBound(legacyRows, timeSeriesRows) {
 		return false, 0, ""
 	}
-	recordFactBytesBoundExceeded(producer, kind)
+	recordFactBytesBoundExceeded(ctx, producer, kind)
 	return true, len(timeSeriesRows) + preCapOmitted, factBytesBoundExceededReason
 }
 
@@ -2851,12 +2852,12 @@ const subjectIDShapeRejectedReason = "subject_id_shape_rejected"
 // package's other decision branches use (see recordFactBytesBoundExceeded).
 // producer and kind are both closed, low-cardinality vocabulary; rejected is
 // a count, never a subject id or CanonicalID.
-func recordSubjectIDShapeRejected(producer string, kind contextfabric.FactKind, rejected int) {
-	slog.Warn("context_fabric_subject_id_shape_rejected",
+func recordSubjectIDShapeRejected(ctx context.Context, producer string, kind contextfabric.FactKind, rejected int) {
+	slog.WarnContext(ctx, "context_fabric_subject_id_shape_rejected", append([]any{
 		"producer", contextfabric.SanitizeLogAttr(producer),
 		"kind", contextfabric.SanitizeLogAttr(string(kind)),
 		"rejected", rejected,
-	)
+	}, requestIDLogAttrs(ctx)...)...)
 }
 
 // applySubjectShapeRejection folds rejected (the count subjectIndex/v2Index
@@ -2900,11 +2901,11 @@ func recordSubjectIDShapeRejected(producer string, kind contextfabric.FactKind, 
 // not include it, so it may carry zero OR more facts, matching a provider
 // that found real data for its well-shaped subjects and lost only the
 // rejected ones.
-func applySubjectShapeRejection(result *contextfabric.FactProviderResult, producer string, kind contextfabric.FactKind, rejected int) {
+func applySubjectShapeRejection(ctx context.Context, result *contextfabric.FactProviderResult, producer string, kind contextfabric.FactKind, rejected int) {
 	if rejected <= 0 {
 		return
 	}
-	recordSubjectIDShapeRejected(producer, kind, rejected)
+	recordSubjectIDShapeRejected(ctx, producer, kind, rejected)
 	result.OmittedCount += rejected
 	result.Truncated = true
 	result.State = contextfabric.SourceTruncated

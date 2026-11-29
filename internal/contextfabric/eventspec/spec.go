@@ -4061,49 +4061,55 @@ var DeficiencyRuleBasisDayInvalid = Event{
 
 // FactBytesBoundExceeded is the Warn line of a producer that dropped an additive time series because it, with the legacy rows, passed the joint cell or byte bound of a dual-table fact. The drop is also disclosed on the served fact; producer and kind are closed values, never row content.
 var FactBytesBoundExceeded = Event{
-	ID:                 "devhealthfacts.fact_bytes_bound_exceeded",
-	Msg:                "context_fabric_fact_bytes_bound_exceeded",
-	Level:              LevelWarn,
-	Multiplicity:       MultiplicityZeroOrManyPerRequest,
-	UnboundedReason:    "one line per dual-table fact a producer drops a time series from, so the count follows the facts a read returns; the line carries no request id (the producer helper has no context).",
-	Attribution:        []string{"producer", "kind"},
-	BoundedAggregation: "one line per dropped time series of a dual-table fact.",
+	RequiredOnlyConstruction: true,
+	ID:                       "devhealthfacts.fact_bytes_bound_exceeded",
+	Msg:                      "context_fabric_fact_bytes_bound_exceeded",
+	Level:                    LevelWarn,
+	Multiplicity:             MultiplicityZeroOrManyPerRequest,
+	UnboundedReason:          "one line per dual-table fact a producer drops a time series from, so the count follows the facts a read returns; the line carries the request ID when the request context has one.",
+	Attribution:              []string{"producer", "kind"},
+	BoundedAggregation:       "one line per dropped time series of a dual-table fact.",
 	Fields: []Field{
 		{Key: "producer", Type: FieldString, Presence: PresenceRequired, ClosedVocabulary: []string{"flow"}},
 		{Key: "kind", Type: FieldString, Presence: PresenceRequired, ClosedVocabulary: arrayTokens(organizationFactKindArr[:])},
 		{Key: "combined_cells_max", Type: FieldInt, Presence: PresenceRequired},
 		{Key: "combined_bytes_max", Type: FieldInt, Presence: PresenceRequired},
+		{Key: "request_id", Type: FieldString, Presence: PresenceConditional, Applicability: "written when the request context carries a request ID"},
 	},
 }
 
 // SubjectIDShapeRejected is the Warn line of a provider that could not match requested subjects to its row-key shape; the rejected subjects are disclosed on the served result as an omitted count and a truncated state. A count only, never a subject id.
 var SubjectIDShapeRejected = Event{
-	ID:                 "devhealthfacts.subject_id_shape_rejected",
-	Msg:                "context_fabric_subject_id_shape_rejected",
-	Level:              LevelWarn,
-	Multiplicity:       MultiplicityZeroOrManyPerRequest,
-	UnboundedReason:    "one line per provider read that rejects subjects, so the count follows the reads a request makes; the line carries no request id (the producer helper has no context).",
-	Attribution:        []string{"producer", "kind"},
-	BoundedAggregation: "one line per provider read with a positive rejected count.",
+	RequiredOnlyConstruction: true,
+	ID:                       "devhealthfacts.subject_id_shape_rejected",
+	Msg:                      "context_fabric_subject_id_shape_rejected",
+	Level:                    LevelWarn,
+	Multiplicity:             MultiplicityZeroOrManyPerRequest,
+	UnboundedReason:          "one line per provider read that rejects subjects, so the count follows the reads a request makes; the line carries the request ID when the request context has one.",
+	Attribution:              []string{"producer", "kind"},
+	BoundedAggregation:       "one line per provider read with a positive rejected count.",
 	Fields: []Field{
 		{Key: "producer", Type: FieldString, Presence: PresenceRequired, Pattern: `^devhealthfacts\.[a-z_]+$`, PatternExample: "devhealthfacts.flow"},
 		{Key: "kind", Type: FieldString, Presence: PresenceRequired, ClosedVocabulary: arrayTokens(organizationFactKindArr[:])},
 		{Key: "rejected", Type: FieldInt, Presence: PresenceRequired},
+		{Key: "request_id", Type: FieldString, Presence: PresenceConditional, Applicability: "written when the request context carries a request ID"},
 	},
 }
 
 // OwningTeamsTruncated is the Warn line of an identity read that had more owning teams for a repository than its table carries; the omitted count is also on the served fact and result.
 var OwningTeamsTruncated = Event{
-	ID:                 "devhealthfacts.owning_teams_truncated",
-	Msg:                "context_fabric_owning_teams_truncated",
-	Level:              LevelWarn,
-	Multiplicity:       MultiplicityZeroOrManyPerRequest,
-	UnboundedReason:    "one line per identity read that truncates owning teams, so the count follows the reads a request makes; the line carries no request id (the producer helper has no context).",
-	Attribution:        []string{"producer"},
-	BoundedAggregation: "one line per identity read with truncated owning teams.",
+	RequiredOnlyConstruction: true,
+	ID:                       "devhealthfacts.owning_teams_truncated",
+	Msg:                      "context_fabric_owning_teams_truncated",
+	Level:                    LevelWarn,
+	Multiplicity:             MultiplicityZeroOrManyPerRequest,
+	UnboundedReason:          "one line per identity read that truncates owning teams, so the count follows the reads a request makes; the line carries the request ID when the request context has one.",
+	Attribution:              []string{"producer"},
+	BoundedAggregation:       "one line per identity read with truncated owning teams.",
 	Fields: []Field{
 		{Key: "producer", Type: FieldString, Presence: PresenceRequired, ClosedVocabulary: []string{"devhealthfacts.identity"}},
 		{Key: "omitted", Type: FieldInt, Presence: PresenceRequired},
+		{Key: "request_id", Type: FieldString, Presence: PresenceConditional, Applicability: "written when the request context carries a request ID"},
 	},
 }
 

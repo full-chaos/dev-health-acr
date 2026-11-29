@@ -15180,7 +15180,7 @@
       "kind"
     ],
     "bounded_aggregation": "one line per dropped time series of a dual-table fact.",
-    "unbounded_reason": "one line per dual-table fact a producer drops a time series from, so the count follows the facts a read returns; the line carries no request id (the producer helper has no context).",
+    "unbounded_reason": "one line per dual-table fact a producer drops a time series from, so the count follows the facts a read returns; the line carries the request ID when the request context has one.",
     "fields": [
       {
         "key": "producer",
@@ -15231,6 +15231,12 @@
         "key": "combined_bytes_max",
         "type": "int",
         "presence": "required"
+      },
+      {
+        "key": "request_id",
+        "type": "string",
+        "presence": "conditional",
+        "applicability": "written when the request context carries a request ID"
       }
     ]
   },
@@ -15393,7 +15399,7 @@
       "producer"
     ],
     "bounded_aggregation": "one line per identity read with truncated owning teams.",
-    "unbounded_reason": "one line per identity read that truncates owning teams, so the count follows the reads a request makes; the line carries no request id (the producer helper has no context).",
+    "unbounded_reason": "one line per identity read that truncates owning teams, so the count follows the reads a request makes; the line carries the request ID when the request context has one.",
     "fields": [
       {
         "key": "producer",
@@ -15407,6 +15413,12 @@
         "key": "omitted",
         "type": "int",
         "presence": "required"
+      },
+      {
+        "key": "request_id",
+        "type": "string",
+        "presence": "conditional",
+        "applicability": "written when the request context carries a request ID"
       }
     ]
   },
@@ -15605,7 +15617,7 @@
       "kind"
     ],
     "bounded_aggregation": "one line per provider read with a positive rejected count.",
-    "unbounded_reason": "one line per provider read that rejects subjects, so the count follows the reads a request makes; the line carries no request id (the producer helper has no context).",
+    "unbounded_reason": "one line per provider read that rejects subjects, so the count follows the reads a request makes; the line carries the request ID when the request context has one.",
     "fields": [
       {
         "key": "producer",
@@ -15649,6 +15661,12 @@
         "key": "rejected",
         "type": "int",
         "presence": "required"
+      },
+      {
+        "key": "request_id",
+        "type": "string",
+        "presence": "conditional",
+        "applicability": "written when the request context carries a request ID"
       }
     ]
   },

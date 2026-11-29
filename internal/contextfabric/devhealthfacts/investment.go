@@ -158,7 +158,7 @@ func (p *InvestmentProvider) ReadFacts(ctx context.Context, principal storage.Pr
 	// subjectIndex/v2Index's own doc comments.
 	defer func() {
 		if err == nil {
-			applySubjectShapeRejection(&result, "devhealthfacts.investment", contextfabric.FactInvestment, rejectedCount)
+			applySubjectShapeRejection(ctx, &result, "devhealthfacts.investment", contextfabric.FactInvestment, rejectedCount)
 		}
 	}()
 

@@ -78,7 +78,7 @@ func (p *LandscapeProvider) ReadFacts(ctx context.Context, principal storage.Pri
 	// disclosure -- see ci.go's identical note.
 	defer func() {
 		if err == nil {
-			applySubjectShapeRejection(&result, "devhealthfacts.landscape", contextfabric.FactLandscape, rejectedCount)
+			applySubjectShapeRejection(ctx, &result, "devhealthfacts.landscape", contextfabric.FactLandscape, rejectedCount)
 		}
 	}()
 

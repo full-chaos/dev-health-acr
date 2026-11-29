@@ -82,7 +82,7 @@ func (p *SourceHealthProvider) ReadFacts(ctx context.Context, principal storage.
 	// shape-rejection note (same construction as every provider here).
 	defer func() {
 		if err == nil {
-			applySubjectShapeRejection(&result, "devhealthfacts.source_health", contextfabric.FactSourceHealth, rejected)
+			applySubjectShapeRejection(ctx, &result, "devhealthfacts.source_health", contextfabric.FactSourceHealth, rejected)
 		}
 	}()
 	result = contextfabric.FactProviderResult{Facts: nil, State: contextfabric.SourceAvailable, Version: QueryVersion}

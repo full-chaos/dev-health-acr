@@ -61,7 +61,7 @@ func (p *ContinuousIntegrationProvider) ReadFacts(ctx context.Context, principal
 	// state at least as severe as SourceTruncated would.
 	defer func() {
 		if err == nil {
-			applySubjectShapeRejection(&result, "devhealthfacts.continuous_integration", contextfabric.FactContinuousIntegration, rejectedCount)
+			applySubjectShapeRejection(ctx, &result, "devhealthfacts.continuous_integration", contextfabric.FactContinuousIntegration, rejectedCount)
 		}
 	}()
 	// grain starts at the run-status shape's exact precision and widens to

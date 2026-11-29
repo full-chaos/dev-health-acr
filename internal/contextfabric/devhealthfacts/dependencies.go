@@ -115,7 +115,7 @@ func (p *BlockersProvider) ReadFacts(ctx context.Context, principal storage.Prin
 	// disclosure -- see ci.go's identical note.
 	defer func() {
 		if err == nil {
-			applySubjectShapeRejection(&result, "devhealthfacts.blockers", contextfabric.FactBlockers, rejected)
+			applySubjectShapeRejection(ctx, &result, "devhealthfacts.blockers", contextfabric.FactBlockers, rejected)
 		}
 	}()
 	facts := make([]contextfabric.CanonicalFact, 0, len(ids))
@@ -299,7 +299,7 @@ func (p *RequiredChildrenProvider) ReadFacts(ctx context.Context, principal stor
 	// disclosure -- see ci.go's identical note.
 	defer func() {
 		if err == nil {
-			applySubjectShapeRejection(&result, "devhealthfacts.required_children", contextfabric.FactRequiredChildren, rejected)
+			applySubjectShapeRejection(ctx, &result, "devhealthfacts.required_children", contextfabric.FactRequiredChildren, rejected)
 		}
 	}()
 	facts := make([]contextfabric.CanonicalFact, 0, len(ids))

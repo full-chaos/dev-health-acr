@@ -62,7 +62,7 @@ func (p *PullRequestsProvider) ReadFacts(ctx context.Context, principal storage.
 	// disclosure -- see ci.go's identical note.
 	defer func() {
 		if err == nil {
-			applySubjectShapeRejection(&result, "devhealthfacts.pull_requests", contextfabric.FactPullRequests, rejected)
+			applySubjectShapeRejection(ctx, &result, "devhealthfacts.pull_requests", contextfabric.FactPullRequests, rejected)
 		}
 	}()
 	facts := make([]contextfabric.CanonicalFact, 0, len(ids))
@@ -172,7 +172,7 @@ func (p *ReviewsProvider) ReadFacts(ctx context.Context, principal storage.Princ
 	// disclosure -- see ci.go's identical note.
 	defer func() {
 		if err == nil {
-			applySubjectShapeRejection(&result, "devhealthfacts.reviews", contextfabric.FactReviews, rejected)
+			applySubjectShapeRejection(ctx, &result, "devhealthfacts.reviews", contextfabric.FactReviews, rejected)
 		}
 	}()
 	facts := make([]contextfabric.CanonicalFact, 0, len(ids))

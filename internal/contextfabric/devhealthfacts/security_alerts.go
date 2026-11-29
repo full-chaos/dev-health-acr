@@ -73,7 +73,7 @@ func (p *SecurityAlertsProvider) ReadFacts(ctx context.Context, principal storag
 	rejectedCount := 0
 	defer func() {
 		if err == nil {
-			applySubjectShapeRejection(&result, "devhealthfacts.security_alerts", contextfabric.FactSecurityAlerts, rejectedCount)
+			applySubjectShapeRejection(ctx, &result, "devhealthfacts.security_alerts", contextfabric.FactSecurityAlerts, rejectedCount)
 		}
 	}()
 

@@ -193,7 +193,7 @@ func (p *MetricsProvider) ReadFacts(ctx context.Context, principal storage.Princ
 	// disclosure -- see ci.go's identical note.
 	defer func() {
 		if err == nil {
-			applySubjectShapeRejection(&result, "devhealthfacts.metrics", contextfabric.FactMetrics, rejectedCount)
+			applySubjectShapeRejection(ctx, &result, "devhealthfacts.metrics", contextfabric.FactMetrics, rejectedCount)
 		}
 	}()
 
