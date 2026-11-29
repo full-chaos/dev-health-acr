@@ -3075,16 +3075,10 @@
               "properties": {
                 "threshold_labels": {
                   "contains": {
-                    "anyOf": [
-                      {
-                        "const": "investment_mix.mix_shift_toward_operational"
-                      },
-                      {
-                        "const": "investment_mix.mix_shift_toward_feature"
-                      },
-                      {
-                        "const": "investment_mix.mix_shift_other"
-                      }
+                    "enum": [
+                      "investment_mix.mix_shift_toward_operational",
+                      "investment_mix.mix_shift_toward_feature",
+                      "investment_mix.mix_shift_other"
                     ]
                   },
                   "minContains": 0,
