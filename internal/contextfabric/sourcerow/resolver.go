@@ -74,9 +74,11 @@ type Expander interface {
 
 // RepoLessAdmitter decides whether a caller may read a work item that carries
 // no repository (the zero repository UUID), by the same rule the scope
-// expander applies: *devhealthfacts.RepoLessWorkItemAdmitter.
+// expander applies: *devhealthfacts.RepoLessWorkItemAdmitter. It returns the
+// basis of the admission, or an empty basis when the work item is not
+// admitted.
 type RepoLessAdmitter interface {
-	AdmitsRepoLessWorkItem(ctx context.Context, principal storage.Principal, workItemID string) (bool, error)
+	AdmitsRepoLessWorkItem(ctx context.Context, principal storage.Principal, workItemID string) (contextfabric.SourceRowAdmissionBasis, error)
 }
 
 // Resolver implements contextfabric.SourceRowResolver.
@@ -112,10 +114,10 @@ const zeroRepositoryID = "00000000-0000-0000-0000-000000000000"
 // id, whatever the lookup found, so a ref in the caller's scope, one out of
 // it and one that names nothing run the same reads.
 func (r *Resolver) admitScopes(ctx context.Context, principal storage.Principal, scopes []contractsv1.ResolvedScope, workItemID string, decision *contextfabric.SourceRowDecision) ([]contractsv1.ResolvedScope, error) {
-	repoLessAdmitted := false
+	var repoLessBasis contextfabric.SourceRowAdmissionBasis
 	if r.repoLess != nil && workItemID != "" {
 		var err error
-		if repoLessAdmitted, err = r.repoLess.AdmitsRepoLessWorkItem(ctx, principal, workItemID); err != nil {
+		if repoLessBasis, err = r.repoLess.AdmitsRepoLessWorkItem(ctx, principal, workItemID); err != nil {
 			return nil, err
 		}
 	}
@@ -126,13 +128,15 @@ func (r *Resolver) admitScopes(ctx context.Context, principal storage.Principal,
 			continue
 		}
 		if scope.RepoID == zeroRepositoryID && r.repoLess != nil {
-			if repoLessAdmitted {
+			if repoLessBasis != "" {
 				kept = append(kept, scope)
+				decision.Admit(repoLessBasis)
 			}
 			continue
 		}
 		if admits(principal, scope.RepoSlug) {
 			kept = append(kept, scope)
+			decision.Admit(contextfabric.SourceRowBasisRepositoryGrant)
 		}
 	}
 	decision.Admitted += len(kept)
@@ -310,6 +314,7 @@ func admitted(principal storage.Principal, scopes []contractsv1.ResolvedScope, d
 	for _, scope := range scopes {
 		if strings.TrimSpace(scope.RepoID) != "" && admits(principal, scope.RepoSlug) {
 			kept = append(kept, scope)
+			decision.Admit(contextfabric.SourceRowBasisRepositoryGrant)
 		}
 	}
 	decision.Admitted += len(kept)
@@ -549,6 +554,7 @@ func (r *Resolver) ownershipRow(ctx context.Context, principal storage.Principal
 		return contractsv1.ExpandedEvidence{}, decision
 	}
 	decision.Admitted = 1
+	decision.Admit(contextfabric.SourceRowBasisSubjectGate)
 	read := contextpacket.SourceRowRead{QueryID: plan.Query, Locator: locator}
 	references, err := r.rows.ResolveOrganizationRow(ctx, principal.OrgID, read)
 	if err != nil && !errors.Is(err, storage.ErrNotFound) {
@@ -617,6 +623,7 @@ func (r *Resolver) projectTeamRow(ctx context.Context, principal storage.Princip
 		return contractsv1.ExpandedEvidence{}, decision
 	}
 	decision.Admitted = 1
+	decision.Admit(contextfabric.SourceRowBasisRepositoryGrant)
 	row := found{target: target{read: read, grammar: contextfabric.SourceRowGrammarEncoded}, reference: references[0].Reference, key: references[0].Key}
 	if !rowNamesSubject(entityType, entityID, row) {
 		decision.Reason, decision.SubjectMismatch = contextfabric.SourceRowNoRow, true

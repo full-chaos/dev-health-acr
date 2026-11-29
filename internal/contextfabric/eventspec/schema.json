@@ -4195,6 +4195,18 @@
         "applicability": "written when the source-row resolver read the source"
       },
       {
+        "key": "source_admission_basis",
+        "type": "string",
+        "presence": "conditional",
+        "closed_vocabulary": [
+          "repository_grant",
+          "project_ownership",
+          "pr_link",
+          "subject_gate"
+        ],
+        "applicability": "written when the source-row resolver admitted a repository or subject; names why the first one was admitted"
+      },
+      {
         "key": "source_parent_key_not_unique",
         "type": "bool",
         "presence": "conditional",

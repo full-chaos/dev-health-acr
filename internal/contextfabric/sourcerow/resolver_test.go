@@ -166,6 +166,9 @@ func TestRepositoryKindsReadTheirCatalogRow(t *testing.T) {
 			if decision.Query != tc.query || decision.Grammar != contextfabric.SourceRowGrammarRepoAnchored || decision.Repositories != 1 || decision.Admitted != 1 || decision.Rows != 1 {
 				t.Fatalf("decision = %+v", decision)
 			}
+			if decision.AdmissionBasis != contextfabric.SourceRowBasisRepositoryGrant {
+				t.Fatalf("admission basis = %q, want %q", decision.AdmissionBasis, contextfabric.SourceRowBasisRepositoryGrant)
+			}
 			assertSourceRowExpansion(t, expanded, ref, string(tc.kind), grantedID, grantedRep, tc.query)
 		})
 	}
@@ -522,6 +525,9 @@ func TestOwnershipKindsAreServedThroughTheSubjectGate(t *testing.T) {
 			expanded, decision := resolver(t, w).ResolveSourceRow(context.Background(), restricted, tc.kind, tc.id)
 			if decision.Reason != contextfabric.SourceRowServed || decision.Grammar != contextfabric.SourceRowGrammarOrgKeyed || decision.Repositories != 1 || decision.Admitted != 1 || decision.Rows != 1 {
 				t.Fatalf("decision = %+v, calls %v", decision, w.calls)
+			}
+			if decision.AdmissionBasis != contextfabric.SourceRowBasisSubjectGate {
+				t.Fatalf("admission basis = %q, want %q", decision.AdmissionBasis, contextfabric.SourceRowBasisSubjectGate)
 			}
 			want := []string{
 				fmt.Sprintf("gate(%s,%s,%s)", orgID, tc.subjectKind, tc.canonical),

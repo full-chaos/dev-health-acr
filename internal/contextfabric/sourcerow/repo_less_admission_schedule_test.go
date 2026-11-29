@@ -22,9 +22,12 @@ type recordingAdmitter struct {
 	admitted map[string]bool
 }
 
-func (a *recordingAdmitter) AdmitsRepoLessWorkItem(_ context.Context, principal storage.Principal, workItemID string) (bool, error) {
+func (a *recordingAdmitter) AdmitsRepoLessWorkItem(_ context.Context, principal storage.Principal, workItemID string) (contextfabric.SourceRowAdmissionBasis, error) {
 	a.world.calls = append(a.world.calls, fmt.Sprintf("admit(%s,%s)", principal.OrgID, workItemID))
-	return a.admitted[workItemID], nil
+	if a.admitted[workItemID] {
+		return contextfabric.SourceRowBasisProjectOwnership, nil
+	}
+	return "", nil
 }
 
 // scheduleCase is one kind whose decision takes the repo-less admission. Each
@@ -119,6 +122,9 @@ func TestRepoLessAdmissionReadsAreTheSameInAndOutOfScope(t *testing.T) {
 			if served.Reason != contextfabric.SourceRowServed {
 				t.Fatalf("in-scope ref not served: %+v, calls %v", served, inWorld.calls)
 			}
+			if tc.name == "work item" && served.AdmissionBasis != contextfabric.SourceRowBasisProjectOwnership {
+				t.Fatalf("admission basis = %q, want the repo-less admitter's %q", served.AdmissionBasis, contextfabric.SourceRowBasisProjectOwnership)
+			}
 			last := len(inWorld.calls) - 1
 			if last < 0 || !strings.HasPrefix(inWorld.calls[last], "row(") {
 				t.Fatalf("in-scope ref did not end on its row read: %v", inWorld.calls)
@@ -133,6 +139,11 @@ func TestRepoLessAdmissionReadsAreTheSameInAndOutOfScope(t *testing.T) {
 				refusedExpansion, refused := refusal.resolver.ResolveSourceRow(context.Background(), restricted, tc.kind, tc.id)
 				if !reflect.DeepEqual(refusal.w.calls, admission) || !reflect.DeepEqual(absentWorld.calls, admission) {
 					t.Fatalf("%s: reads differ:\n in scope %v\n refused  %v\n absent   %v", refusal.name, admission, refusal.w.calls, absentWorld.calls)
+				}
+				for _, decision := range []contextfabric.SourceRowDecision{refused, missing} {
+					if (decision.Admitted == 0) != (decision.AdmissionBasis == "") {
+						t.Fatalf("%s: admitted = %d with admission basis %q, want a basis exactly when something was admitted", refusal.name, decision.Admitted, decision.AdmissionBasis)
+					}
 				}
 				if refused.Reason != contextfabric.SourceRowNoRow || missing.Reason != contextfabric.SourceRowNoRow {
 					t.Fatalf("%s: reasons: refused %+v, absent %+v", refusal.name, refused, missing)

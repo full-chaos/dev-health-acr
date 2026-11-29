@@ -5380,6 +5380,7 @@ var (
 	evidenceExpansionEntityTypeArr = contractsv1.ContextFabricEvidenceEntityTypeVocabulary()
 	sourceRowReasonArr             = contextfabric.SourceRowReasonVocabulary()
 	sourceRowGrammarArr            = contextfabric.SourceRowGrammarVocabulary()
+	sourceRowAdmissionBasisArr     = contextfabric.SourceRowAdmissionBasisVocabulary()
 )
 
 // EvidenceExpansion records every expansion of a Context Fabric evidence ref
@@ -5396,6 +5397,8 @@ var (
 // grant admits, and how many rows the reads returned. The counts tell an
 // out-of-grant row (repositories > admitted) from an absent one in the trace,
 // never on the wire.
+// source_admission_basis names why the first repository or subject was
+// admitted (repository_grant, project_ownership, pr_link, subject_gate).
 var EvidenceExpansion = Event{
 	ID: "contextfabric.evidence_expansion", Msg: contextfabric.EvidenceExpansionLogMessage, Level: LevelInfo,
 	RequiredOnlyConstruction: true,
@@ -5419,6 +5422,7 @@ var EvidenceExpansion = Event{
 		{Key: "source_repositories", Type: FieldInt, Presence: PresenceConditional, Applicability: "written when the source-row resolver read the source"},
 		{Key: "source_admitted", Type: FieldInt, Presence: PresenceConditional, Applicability: "written when the source-row resolver read the source"},
 		{Key: "source_rows", Type: FieldInt, Presence: PresenceConditional, Applicability: "written when the source-row resolver read the source"},
+		{Key: "source_admission_basis", Type: FieldString, Presence: PresenceConditional, Applicability: "written when the source-row resolver admitted a repository or subject; names why the first one was admitted", ClosedVocabulary: arrayTokens(sourceRowAdmissionBasisArr[:])},
 		{Key: "source_parent_key_not_unique", Type: FieldBool, Presence: PresenceConditional, Applicability: "written (true) when the source-row resolver refused a work item hierarchy ref whose qualified parent key two or more work items of the organization hold"},
 		{Key: "error_class", Type: FieldString, Presence: PresenceConditional, Applicability: "written when the search, a read, the authorization, a source-row read or the built expansion failed", ClosedVocabulary: []string{"deadline_exceeded", "canceled", "dependency_unavailable", "internal"}},
 		{Key: "request_id", Type: FieldString, Presence: PresenceConditional, Applicability: "written when the request context carries a request ID"},

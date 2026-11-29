@@ -172,7 +172,7 @@ func TestEvidenceRouteServesTheSourceRowToAGrantedCaller(t *testing.T) {
 	}
 	if _, err := certify.Certify(parsed, certify.Assertion{Event: eventspec.EvidenceExpansion, Want: map[string]any{
 		"org_id": "org_1", "reason": string(contextfabric.EvidenceExpansionSourceRowServed), "entity_type": "pull-request",
-		"source_reason": "served", "source_query": "pull_requests.v1", "source_grammar": "repo_anchored", "source_repositories": 1, "source_admitted": 1, "source_rows": 1,
+		"source_reason": "served", "source_query": "pull_requests.v1", "source_grammar": "repo_anchored", "source_repositories": 1, "source_admitted": 1, "source_rows": 1, "source_admission_basis": "repository_grant",
 		"candidate_count": 0, "citing_count": 0, "request_id": rec.Header().Get("X-Request-ID"),
 	}}); err != nil {
 		t.Fatalf("certify: %v\n%s", err, logs.String())
@@ -595,7 +595,7 @@ func TestEvidenceRouteServesAnOwnedTeamRow(t *testing.T) {
 	}
 	if _, err := certify.Certify(parsed, certify.Assertion{Event: eventspec.EvidenceExpansion, Want: map[string]any{
 		"org_id": "org_1", "reason": string(contextfabric.EvidenceExpansionSourceRowServed), "entity_type": "team",
-		"source_reason": "served", "source_query": "teams.v1", "source_grammar": "org_keyed", "source_repositories": 1, "source_admitted": 1, "source_rows": 1,
+		"source_reason": "served", "source_query": "teams.v1", "source_grammar": "org_keyed", "source_repositories": 1, "source_admitted": 1, "source_rows": 1, "source_admission_basis": "subject_gate",
 	}}); err != nil {
 		t.Fatalf("certify: %v\n%s", err, logs.String())
 	}
