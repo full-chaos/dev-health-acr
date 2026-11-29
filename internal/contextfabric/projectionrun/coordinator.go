@@ -705,9 +705,11 @@ type pairBackoff struct {
 	rebuildOwed bool
 	// hydrated: the durable flag was read into rebuildOwed once for this key.
 	hydrated bool
-	// persistPending: the durable write of rebuildOwed failed and is retried
-	// before the durable value is trusted again.
+	// persistPending: the durable write of rebuildOwed failed and is retried,
+	// guarded by pendingGuard, before the durable value is trusted again.
 	persistPending bool
+	// pendingGuard is the checkpoint the refusal behind persistPending read.
+	pendingGuard contextfabric.ProjectionCheckpoint
 }
 
 // orgs returns a SNAPSHOT of the effective organization set. Every
@@ -3163,7 +3165,7 @@ func (c *Coordinator) runBuildPair(ctx context.Context, orgID, source string, ep
 		// failed on tick one simply vanished from the line on tick two: the
 		// CHAOS-4789 silence, reproduced inside the phase this disclosure had
 		// just claimed to cover.
-		c.hydrateRebuildOwed(ctx, key, orgID, source, checkpoints)
+		observed, observedOK := c.hydrateRebuildOwed(ctx, key, orgID, source, checkpoints)
 		due, withheldByBackoff, withheldRebuild := c.dueState(key)
 		if !due {
 			if batches == 0 {
@@ -3188,7 +3190,7 @@ func (c *Coordinator) runBuildPair(ctx context.Context, orgID, source string, ep
 		run, err := worker.RunOnce(ctx, orgID, source)
 		lastErr = err
 		c.recordBackoff(key, err)
-		c.persistRebuildOwed(ctx, key, orgID, source, checkpoints, err)
+		c.persistRebuildOwed(ctx, key, orgID, source, checkpoints, err, observed, observedOK)
 		outcome := Outcome{OrgID: orgID, Source: source, Run: run, Err: err, Duration: c.now().Sub(attemptStarted), At: c.now()}
 		c.observer.ObserveProjectionOutcome(outcome)
 		if err != nil {
@@ -3752,7 +3754,7 @@ func (c *Coordinator) runPairOnce(ctx context.Context, orgID, source string, che
 	// ONE clock read decides both "may it attempt" and "is it withheld by its
 	// own failure backoff" -- see dueState's own doc comment for the race two
 	// reads opened.
-	c.hydrateRebuildOwed(ctx, key, orgID, source, checkpoints)
+	observed, observedOK := c.hydrateRebuildOwed(ctx, key, orgID, source, checkpoints)
 	due, withheld, withheldRebuild := c.dueState(key)
 	if !due {
 		return false, false, nil, withheldRebuild, withheld, false, pairReading{}
@@ -3767,7 +3769,7 @@ func (c *Coordinator) runPairOnce(ctx context.Context, orgID, source string, che
 	run, runErr := worker.RunOnce(ctx, orgID, source)
 	outcome := Outcome{OrgID: orgID, Source: source, Run: run, Err: runErr, Duration: c.now().Sub(started), At: c.now()}
 	c.recordBackoff(key, runErr)
-	c.persistRebuildOwed(ctx, key, orgID, source, checkpoints, runErr)
+	c.persistRebuildOwed(ctx, key, orgID, source, checkpoints, runErr, observed, observedOK)
 	c.observer.ObserveProjectionOutcome(outcome)
 	if runErr != nil {
 		c.logger.WarnContext(ctx, "projection pair failed", "org_id", contextfabric.SanitizeLogAttr(orgID), "source", contextfabric.SanitizeLogAttr(source), "failure_class", contextfabric.SanitizeLogAttr(classifyOutcomeError(runErr)), "duration_ms", outcome.Duration.Milliseconds())
@@ -4293,64 +4295,67 @@ func (c *Coordinator) rebuildOwed(key string) bool {
 	return ok && state.rebuildOwed
 }
 
-// hydrateRebuildOwed keeps the in-process flag in step with the durable one.
+// hydrateRebuildOwed keeps the in-process flag in step with the durable one
+// and returns the checkpoint it read, which guards a mark this attempt writes.
 //
-// First sight of a key loads the durable flag, so the first tick after a
-// restart reports a refused source without waiting for another refusal. After
-// that, a flag held in memory is re-read each attempt, so another replica's
-// applied batch (which clears the durable flag in its CAS) clears it here too;
-// the durable row is the truth. The exception is a flag whose write failed
-// (persistPending): it is retried instead of being overwritten by the stale
-// durable value. Only configured pairs reach this, so a source removed from
-// the configured set never keeps an organization stale. A failed read is
-// logged and retried next attempt; it never fails the pair.
-func (c *Coordinator) hydrateRebuildOwed(ctx context.Context, key, orgID, source string, checkpoints contextfabric.ProjectionCheckpointStore) {
+// With a marker, every attempt re-reads the durable row, so another replica's
+// mark (true) and another replica's applied batch (false, cleared in its CAS)
+// both reach this process; the durable row is the truth. First sight of a key
+// only adds the durable flag to what this process saw. The exception is a flag
+// whose write failed (persistPending): it is retried first, guarded by the
+// checkpoint its refusal read, instead of being overwritten by the stale
+// durable value. Without a marker the row is read once. Only configured pairs
+// reach this, so a source removed from the configured set never keeps an
+// organization stale. A failed read is logged and retried next attempt; it
+// never fails the pair, and this attempt writes no mark.
+func (c *Coordinator) hydrateRebuildOwed(ctx context.Context, key, orgID, source string, checkpoints contextfabric.ProjectionCheckpointStore) (observed contextfabric.ProjectionCheckpoint, ok bool) {
 	marker, hasMarker := checkpoints.(contextfabric.ProjectionRebuildOwedMarker)
 	c.backoffMu.Lock()
 	state, known := c.backoff[key]
-	hydrated, owed, pending := known && state.hydrated, known && state.rebuildOwed, known && state.persistPending
+	hydrated, pending := known && state.hydrated, known && state.persistPending
+	var guard contextfabric.ProjectionCheckpoint
+	if pending {
+		guard = state.pendingGuard
+	}
 	c.backoffMu.Unlock()
 	if pending && hasMarker {
-		if err := marker.MarkProjectionRebuildOwed(ctx, orgID, source); err == nil {
-			c.backoffMu.Lock()
-			if state, ok := c.backoff[key]; ok {
-				state.persistPending = false
-			}
-			c.backoffMu.Unlock()
+		if err := c.markRebuildOwed(ctx, key, orgID, source, marker, guard); err != nil {
+			return contextfabric.ProjectionCheckpoint{}, false
 		}
-		return
 	}
-	if hydrated && (!owed || !hasMarker) {
-		return
+	if hydrated && !hasMarker {
+		return contextfabric.ProjectionCheckpoint{}, false
 	}
 	checkpoint, err := checkpoints.LoadProjectionCheckpoint(ctx, orgID, source)
 	if err != nil {
 		c.logger.WarnContext(ctx, "rebuild-owed hydrate failed", "org_id", contextfabric.SanitizeLogAttr(orgID), "source", contextfabric.SanitizeLogAttr(source), "failure_class", contextfabric.SanitizeLogAttr(classifyOutcomeError(err)))
-		return
+		return contextfabric.ProjectionCheckpoint{}, false
 	}
 	c.backoffMu.Lock()
 	defer c.backoffMu.Unlock()
-	state, ok := c.backoff[key]
-	if !ok {
+	state, known = c.backoff[key]
+	if !known {
 		state = &pairBackoff{}
 		c.backoff[key] = state
 	}
 	if state.persistPending {
-		return
+		return checkpoint, true
 	}
 	if state.hydrated {
 		state.rebuildOwed = checkpoint.RebuildOwed
-		return
+		return checkpoint, true
 	}
 	state.hydrated = true
 	state.rebuildOwed = state.rebuildOwed || checkpoint.RebuildOwed
+	return checkpoint, true
 }
 
-// persistRebuildOwed writes the flag through when err is a version refusal. A
-// store without the capability leaves the flag in-process only; a failed write
-// is logged and retried by hydrateRebuildOwed. Either way a refusal still
-// backs off and reports.
-func (c *Coordinator) persistRebuildOwed(ctx context.Context, key, orgID, source string, checkpoints contextfabric.ProjectionCheckpointStore, err error) {
+// persistRebuildOwed writes the flag through when err is a version refusal,
+// guarded by observed, the checkpoint read before this attempt. A store
+// without the capability leaves the flag in-process only. With no observed
+// checkpoint there is nothing to guard on, so no mark is written: the
+// refusal still backs off and reports, and the next refusal marks.
+func (c *Coordinator) persistRebuildOwed(ctx context.Context, key, orgID, source string, checkpoints contextfabric.ProjectionCheckpointStore, err error, observed contextfabric.ProjectionCheckpoint, observedOK bool) {
 	if !versionRefused(err) {
 		return
 	}
@@ -4358,15 +4363,36 @@ func (c *Coordinator) persistRebuildOwed(ctx context.Context, key, orgID, source
 	if !ok {
 		return
 	}
-	merr := marker.MarkProjectionRebuildOwed(ctx, orgID, source)
+	if !observedOK {
+		c.logger.WarnContext(ctx, "rebuild-owed not persisted; no checkpoint was read to guard the mark", "org_id", contextfabric.SanitizeLogAttr(orgID), "source", contextfabric.SanitizeLogAttr(source))
+		return
+	}
+	_ = c.markRebuildOwed(ctx, key, orgID, source, marker, observed)
+}
+
+// markRebuildOwed writes the durable flag guarded by the checkpoint a refusal
+// read. A guard miss means another writer moved the row since (an applied
+// batch, a reset): the mark is moot, nothing is retried, and the next
+// attempt's re-read takes the row as the truth. Any other failure is logged
+// and retried by hydrateRebuildOwed under the same guard.
+func (c *Coordinator) markRebuildOwed(ctx context.Context, key, orgID, source string, marker contextfabric.ProjectionRebuildOwedMarker, guard contextfabric.ProjectionCheckpoint) error {
+	err := marker.MarkProjectionRebuildOwed(ctx, orgID, source, guard)
+	moot := errors.Is(err, contextfabric.ErrProjectionConflict)
 	c.backoffMu.Lock()
 	if state, ok := c.backoff[key]; ok {
-		state.persistPending = merr != nil
+		state.persistPending = err != nil && !moot
+		state.pendingGuard = guard
 	}
 	c.backoffMu.Unlock()
-	if merr != nil {
-		c.logger.WarnContext(ctx, "rebuild-owed persist failed", "org_id", contextfabric.SanitizeLogAttr(orgID), "source", contextfabric.SanitizeLogAttr(source), "failure_class", contextfabric.SanitizeLogAttr(classifyOutcomeError(merr)))
+	switch {
+	case moot:
+		c.logger.InfoContext(ctx, "rebuild-owed mark skipped; the checkpoint moved after the refusal read it", "org_id", contextfabric.SanitizeLogAttr(orgID), "source", contextfabric.SanitizeLogAttr(source))
+		return nil
+	case err != nil:
+		c.logger.WarnContext(ctx, "rebuild-owed persist failed", "org_id", contextfabric.SanitizeLogAttr(orgID), "source", contextfabric.SanitizeLogAttr(source), "failure_class", contextfabric.SanitizeLogAttr(classifyOutcomeError(err)))
+		return err
 	}
+	return nil
 }
 
 func (c *Coordinator) recordBackoff(key string, err error) {

@@ -299,7 +299,7 @@ func TestCheckpointStore_rebuildOwedIsEpochScopedNeverCreatesARowAndIsClearedByT
 	require.NoError(t, err)
 	const org, source = "org-1", "dev_health_clickhouse"
 
-	require.NoError(t, store.MarkProjectionRebuildOwed(ctx, org, source))
+	require.ErrorIs(t, store.MarkProjectionRebuildOwed(ctx, org, source, contextfabric.ProjectionCheckpoint{}), contextfabric.ErrProjectionConflict)
 	absent, err := store.LoadProjectionCheckpoint(ctx, org, source)
 	require.NoError(t, err)
 	require.False(t, absent.RebuildOwed, "marking a source with no checkpoint row must not invent one")
@@ -312,7 +312,10 @@ func TestCheckpointStore_rebuildOwedIsEpochScopedNeverCreatesARowAndIsClearedByT
 		contextfabric.ProjectionCheckpoint{OrgID: org, Source: source},
 		contextfabric.ProjectionCheckpoint{OrgID: org, Source: source, Cursor: "e1", SourceVersion: "v1", UpdatedAt: time.Now().UTC()}))
 
-	require.NoError(t, epochOne.(contextfabric.ProjectionRebuildOwedMarker).MarkProjectionRebuildOwed(ctx, org, source))
+	require.ErrorIs(t, epochOne.(contextfabric.ProjectionRebuildOwedMarker).MarkProjectionRebuildOwed(ctx, org, source, first), contextfabric.ErrProjectionConflict,
+		"epoch 1 does not hold epoch 0's cursor, so the guard refuses the mark")
+	require.NoError(t, epochOne.(contextfabric.ProjectionRebuildOwedMarker).MarkProjectionRebuildOwed(ctx, org, source,
+		contextfabric.ProjectionCheckpoint{OrgID: org, Source: source, Cursor: "e1", SourceVersion: "v1"}))
 	legacy, err := store.LoadProjectionCheckpoint(ctx, org, source)
 	require.NoError(t, err)
 	require.False(t, legacy.RebuildOwed, "epoch 1's flag must not leak into epoch 0")
@@ -324,11 +327,18 @@ func TestCheckpointStore_rebuildOwedIsEpochScopedNeverCreatesARowAndIsClearedByT
 	require.Len(t, listed, 1)
 	require.True(t, listed[0].RebuildOwed)
 
-	require.NoError(t, store.MarkProjectionRebuildOwed(ctx, org, source))
+	require.ErrorIs(t, store.MarkProjectionRebuildOwed(ctx, org, source, contextfabric.ProjectionCheckpoint{Cursor: "c1", SourceVersion: "v0"}), contextfabric.ErrProjectionConflict,
+		"another source version is another checkpoint")
+	require.NoError(t, store.MarkProjectionRebuildOwed(ctx, org, source, first))
 	require.NoError(t, store.CompareAndSwapProjectionCheckpoint(ctx, first, contextfabric.ProjectionCheckpoint{OrgID: org, Source: source, Cursor: "c2", SourceVersion: "v1", UpdatedAt: time.Now().UTC()}))
 	cleared, err := store.LoadProjectionCheckpoint(ctx, org, source)
 	require.NoError(t, err)
 	require.False(t, cleared.RebuildOwed, "the cursor CAS clears the flag")
+	require.ErrorIs(t, store.MarkProjectionRebuildOwed(ctx, org, source, first), contextfabric.ErrProjectionConflict,
+		"a mark decided against the old cursor does not land on the advanced row")
+	stillCleared, err := store.LoadProjectionCheckpoint(ctx, org, source)
+	require.NoError(t, err)
+	require.False(t, stillCleared.RebuildOwed)
 
 	require.NoError(t, epochOne.CompareAndSwapProjectionCheckpoint(ctx, built, contextfabric.ProjectionCheckpoint{OrgID: org, Source: source, Cursor: "e2", SourceVersion: "v1", UpdatedAt: time.Now().UTC()}))
 	clearedEpoch, err := epochOne.LoadProjectionCheckpoint(ctx, org, source)
