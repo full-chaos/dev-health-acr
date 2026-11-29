@@ -187,3 +187,41 @@ func TestHeldSendPastTheWriteDeadlineIsRefused(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+// The gate's first-write stamp is taken once (a later write never moves it),
+// armWith clears it, and the instant it reads back keeps a monotonic reading so
+// the cut ordering holds if the wall clock steps.
+func TestGateStampsOnlyTheFirstWriteAndResetsOnArm(t *testing.T) {
+	gate := newReplyGate()
+	if !gate.sentTime().IsZero() {
+		t.Fatal("a new gate reports a send")
+	}
+	gate.stampSend(gate.stamp())
+	first := gate.sentTime()
+	if first.IsZero() {
+		t.Fatal("the first write was not stamped")
+	}
+	if !strings.Contains(first.String(), "m=") {
+		t.Fatalf("the send instant %q lost its monotonic reading", first)
+	}
+	time.Sleep(2 * time.Millisecond)
+	gate.stampSend(gate.stamp())
+	if got := gate.sentTime(); !got.Equal(first) {
+		t.Fatalf("a later write moved the stamp from %v to %v", first, got)
+	}
+	if got := gate.writes.Load(); got != 2 {
+		t.Fatalf("writes = %d, want 2: every write counts, only the first is stamped", got)
+	}
+	if got := classifyCut(first, first.Add(time.Millisecond), probeLanding{count: 1, atMs: first.Add(time.Second).UnixMilli()}); got != cutMidCommand {
+		t.Fatalf("a send before its deadline classified %d, want a cut", got)
+	}
+	gate.arm()
+	if !gate.sentTime().IsZero() || gate.writes.Load() != 0 {
+		t.Fatalf("arming kept the previous run's stamp %v or count %d", gate.sentTime(), gate.writes.Load())
+	}
+	time.Sleep(2 * time.Millisecond)
+	gate.stampSend(gate.stamp())
+	if second := gate.sentTime(); !second.After(first) {
+		t.Fatalf("the re-armed stamp %v is not after the first run's %v", second, first)
+	}
+}

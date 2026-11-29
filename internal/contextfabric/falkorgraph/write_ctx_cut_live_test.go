@@ -125,12 +125,15 @@ type replyGate struct {
 	flushErr error
 	// dialsBeforeSend counts dials made while recording before the probe went on the wire.
 	dialsBeforeSend atomic.Int64
-	sentAt          atomic.Int64
-	sent            chan struct{}
+	// sentAt is the first send's offset from base in ns (0: none), kept as an
+	// offset so the instant it rebuilds carries base's monotonic reading.
+	sentAt atomic.Int64
+	base   time.Time
+	sent   chan struct{}
 }
 
 func newReplyGate() *replyGate {
-	return &replyGate{sent: make(chan struct{}, 16)}
+	return &replyGate{sent: make(chan struct{}, 16), base: time.Now()}
 }
 
 // arm starts holding replies back; every later probe write counts as a send.
@@ -212,6 +215,20 @@ func (g *replyGate) settle() (int64, error) {
 	return g.drained.Load(), g.flushErr
 }
 
+// sentTime is the first send's instant, zero before one. It is the gate's base
+// plus the stamped offset, so it keeps the base's monotonic reading and orders
+// against a deadline from context.WithTimeout without the wall clock.
+func (g *replyGate) sentTime() time.Time {
+	if ns := g.sentAt.Load(); ns != 0 {
+		return g.base.Add(time.Duration(ns))
+	}
+	return time.Time{}
+}
+
+// stamp is the offset from the gate's base on the monotonic clock; never 0,
+// which means "no send yet".
+func (g *replyGate) stamp() int64 { return max(int64(time.Since(g.base)), 1) }
+
 func (g *replyGate) stampSend(began int64) {
 	g.sentAt.CompareAndSwap(0, began)
 	g.writes.Add(1)
@@ -276,7 +293,7 @@ func (c *gatedConn) SetDeadline(t time.Time) error {
 // the socket would accept it (refused once its write deadline has passed) and
 // reaches the server only at the gate's release.
 func (c *gatedConn) Write(b []byte) (int, error) {
-	began := time.Now().UnixNano()
+	began := c.gate.stamp()
 	probe := c.gate.recording() && bytes.Contains(b, []byte("GRAPH.QUERY"))
 	if release, held := c.gate.sendHold(); held && probe {
 		if at := c.writeDeadline.Load(); at != 0 && time.Now().UnixNano() >= at {
@@ -489,10 +506,7 @@ func TestLiveWriteCutOnARealFalkorDB(t *testing.T) {
 			returned := time.Now()
 			cancel()
 			sends, dials := gate.writes.Load(), gate.dialsBeforeSend.Load()
-			sent := time.Time{}
-			if ns := gate.sentAt.Load(); ns != 0 {
-				sent = time.Unix(0, ns)
-			}
+			sent := gate.sentTime()
 			waitPastMillisecond(deadline, returned)
 			gate.open()
 			drained, flushErr := gate.settle()
