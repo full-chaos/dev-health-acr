@@ -764,12 +764,14 @@ func querySubjectProjectMemberships(ctx context.Context, client contextpacket.Cl
 //
 // The edge is per (work item, team), so a co-owner team gets its own edge and
 // a work item with a primary and a co-owner row collapses onto no duplicate
-// relationship ID. Candidate rows (is_primary = 0) are excluded: without the
-// is_primary filter the same work item carries up to five attributions from
-// different sources (native_team, assignee_membership, issue_project,
-// linked_issue, project_ownership) for the same team, which would collapse
-// onto duplicate relationship IDs and fail
-// ContextFabricProjectionBatch.Validate() outright. The page key carries the
+// relationship ID. The read is one row per (work item, team): every attribution
+// row of the pair, candidate rows (is_primary = 0) included, is grouped into
+// it, so the five sources (native_team, assignee_membership, issue_project,
+// linked_issue, project_ownership) that can attribute one work item to one team
+// never reach the batch as separate rows with one relationship ID. Only the
+// rows that qualify (workItemTeamsQualifies) pick the winner and count toward
+// group_rows; a pair with attribution rows but none that qualify is read to be
+// retracted, and emits a tombstone instead of an edge. The page key carries the
 // team id because a primary and a co-owner row of one work item share a
 // computed_at.
 //
@@ -888,11 +890,10 @@ func queryWorkItemTeams(ctx context.Context, client contextpacket.ClickHouseQuer
 		// pair's watermark (the newest computed_at), which is the stamp of the
 		// row that demoted it and not older than the edge it retracts.
 		if groupRows == 0 {
-			ledger.recordWorkItemTeamRetracted()
 			tombstone := contractsv1.ContextFabricProjectionTombstone{
 				Kind:          "relationship",
 				CanonicalID:   workItemTeamRelationshipID(workItemCanonicalID, teamID),
-				Reason:        "work item team attribution no longer qualifies: not a primary or co-owner row",
+				Reason:        workItemTeamRetractionReason,
 				EffectiveAt:   observedAt,
 				SourceVersion: TeamsProjectsSourceVersion,
 			}

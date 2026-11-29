@@ -944,10 +944,13 @@ type presenceTelemetryLedger struct {
 	duplicateAddRows int                 // total ROWS collapsed for a duplicate-ADD touch
 	// workItemTeamCollapsed counts work_item_team_attributions rows folded
 	// into another row of the same (work item, team) by queryWorkItemTeams.
+	// Only qualifying rows (primary or co-owner) are counted: a candidate row
+	// grouped into the pair is neither an edge nor a collapse.
 	workItemTeamCollapsed int
-	// workItemTeamRetracted counts the tombstones queryWorkItemTeams emitted
-	// for pairs whose attribution no longer qualifies. A tombstone for an
-	// edge that was never projected is a no-op, so this is an upper bound.
+	// workItemTeamRetracted counts the work item team tombstones the built
+	// batches carry (recordWorkItemTeamRetractions). A tombstone for an edge
+	// that was never projected is a no-op, so this is an upper bound on edges
+	// removed, not on tombstones emitted.
 	workItemTeamRetracted int
 	// membership is the page-level record of the read
 	// (membership_read_telemetry.go).
@@ -1030,13 +1033,25 @@ func (l *presenceTelemetryLedger) recordWorkItemTeamCollapsed(rows int) {
 	l.workItemTeamCollapsed += rows
 }
 
-func (l *presenceTelemetryLedger) recordWorkItemTeamRetracted() {
+// workItemTeamRetractionReason is the reason of every tombstone
+// queryWorkItemTeams emits; the batch count reads it back.
+const workItemTeamRetractionReason = "work item team attribution no longer qualifies: not a primary or co-owner row"
+
+// recordWorkItemTeamRetractions counts, at batch assembly, the work item team
+// tombstones the batch carries.
+func (l *presenceTelemetryLedger) recordWorkItemTeamRetractions(batch contextfabric.ProjectionBatch) {
 	if l == nil {
 		return
 	}
+	n := 0
+	for _, tombstone := range batch.Tombstones {
+		if tombstone.Kind == "relationship" && tombstone.Reason == workItemTeamRetractionReason {
+			n++
+		}
+	}
 	l.mu.Lock()
 	defer l.mu.Unlock()
-	l.workItemTeamRetracted++
+	l.workItemTeamRetracted += n
 }
 
 func (l *presenceTelemetryLedger) workItemTeamRetractedCount() int {
@@ -1238,12 +1253,13 @@ func logWorkItemTeamCollapsed(ctx context.Context, logger *slog.Logger, orgID st
 	if collapsed := ledger.workItemTeamCollapsedCount(); collapsed > 0 {
 		logger.InfoContext(ctx, "devhealthsource collapsed work item team attribution rows onto one edge per work item and team",
 			"org_id", contextfabric.SanitizeLogAttr(redactOrg(orgID)), "source", TeamsProjectsSourceName,
+			"counts", "qualifying (primary or co-owner) rows beyond the first of each work item and team; candidate rows are not counted",
 			"work_item_team_rows_collapsed", collapsed)
 	}
 	if retracted := ledger.workItemTeamRetractedCount(); retracted > 0 {
 		logger.InfoContext(ctx, "devhealthsource tombstoned work item team edges whose attribution no longer qualifies",
 			"org_id", contextfabric.SanitizeLogAttr(redactOrg(orgID)), "source", TeamsProjectsSourceName,
-			"counts", "tombstones emitted; a tombstone for an edge that was never projected is a no-op, so this is an upper bound on edges removed",
+			"counts", "tombstones in the built batches; a tombstone for an edge that was never projected is a no-op, so this is an upper bound on edges removed",
 			"work_item_team_edge_tombstones", retracted)
 	}
 }
@@ -1425,6 +1441,9 @@ func (s *TeamsProjectsSource) NextProjectionBatch(ctx context.Context, checkpoin
 			presence.recordTableConsumed(all)
 		},
 		observeRead: presence.recordTableStatement,
+		observe: func(_ context.Context, batch contextfabric.ProjectionBatch, _ []candidate) {
+			presence.recordWorkItemTeamRetractions(batch)
+		},
 		// Without this the shared engine's per-item quarantine drops items
 		// on THIS source with no signal at all -- a silent loss, which the
 		// standing ruling forbids outright. The ClickHouse source got the
