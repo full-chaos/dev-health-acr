@@ -694,6 +694,9 @@ func (e *ScopeExpander) projectRepositoriesAsOf(ctx context.Context, orgID strin
 	if err != nil {
 		return nil, contextfabric.FactScopeExpansionCounts{}, err
 	}
+	if err := e.refuseAsOfScopeAboveSupportedSize(ctx, orgID, projectKeys); err != nil {
+		return nil, contextfabric.FactScopeExpansionCounts{}, err
+	}
 	limitPlusOne := limit + 1
 	// CHAOS-4260: p.id is threaded through BOTH UNION ALL branches (each
 	// already joins the SAME resolvedProjectsSQL aliased p) as
@@ -709,7 +712,7 @@ LEFT JOIN repos AS r FINAL ON r.id = l.pr_repo_id AND r.org_id = {org_id:String}
 GROUP BY repo_id_str, repo_slug
 ORDER BY repo_id_str
 LIMIT ` + strconv.Itoa(limitPlusOne)
-	rows, err := e.client.Query(ctx, statement, []contextpacket.ClickHouseBinding{
+	rows, err := e.namedQuery(ctx, asOfScopeRepositoriesReader, statement, []contextpacket.ClickHouseBinding{
 		{Name: "org_id", Value: orgID},
 		{Name: "project_ids", Value: projectKeys},
 		{Name: "window_start", Value: windowStart},
@@ -843,7 +846,7 @@ FROM (
 FROM ` + membershipTouchesAsOfAmongSQL(candidates) + ` AS iv
 INNER JOIN ` + resolvedProjectsSQL + ` AS p ON p.provider = iv.provider AND p.join_key = iv.project_id
 WHERE p.key_resolution_count = 1 AND ` + projectQualifiedKeySQL + ` IN {project_ids:Array(String)}`
-	touchRows, touchErr := e.client.Query(ctx, touchCountsStatement, []contextpacket.ClickHouseBinding{
+	touchRows, touchErr := e.namedQuery(ctx, asOfScopeTouchReader, touchCountsStatement, []contextpacket.ClickHouseBinding{
 		{Name: "org_id", Value: orgID},
 		{Name: "project_ids", Value: projectKeys},
 	})
@@ -860,7 +863,7 @@ WHERE p.key_resolution_count = 1 AND ` + projectQualifiedKeySQL + ` IN {project_
 	if err := touchRows.Err(); err != nil {
 		return 0, 0, 0, err
 	}
-	rows, queryErr := e.client.Query(ctx, statement, bindings)
+	rows, queryErr := e.namedQuery(ctx, asOfScopeDropReader, statement, bindings)
 	if queryErr != nil {
 		return 0, 0, 0, queryErr
 	}

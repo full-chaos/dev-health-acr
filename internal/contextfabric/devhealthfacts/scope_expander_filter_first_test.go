@@ -62,7 +62,7 @@ func TestScopeExpanderStatementsFilterToTheRequestedOriginsFirst(t *testing.T) {
 	}
 	// The exact count of expander statements that read those tables: a reader
 	// that disappears or a new one that arrives must change this on purpose.
-	const wantReaders = 11
+	const wantReaders = 12
 	if checked != wantReaders {
 		t.Fatalf("%d statements read work items, links or transitions, want %d", checked, wantReaders)
 	}

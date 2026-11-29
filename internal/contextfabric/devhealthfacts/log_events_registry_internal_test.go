@@ -44,6 +44,7 @@ var operationalLogEvents = map[string]string{
 	"devhealthfacts.landscape_retracted_rows":              "debug data-quality report of retraction rows",
 	"devhealthfacts.read_budget_exceeded":                  "warn report of a query that hit the read budget (reader and ClickHouse code)",
 	"devhealthfacts.read_stats":                            "read statistics report of one query",
+	"devhealthfacts.scope_expansion_size_refused":          "warn report of a scope expansion refused above its supported size (guarded statement, requested count, bound)",
 }
 
 // slogMethodMessageArg is the position of the message argument of every slog

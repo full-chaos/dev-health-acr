@@ -117,7 +117,7 @@ FROM (` + projectIssueArmsAsOfAmongSQL(candidates) + `) AS a
 LEFT JOIN (SELECT work_item_id, type FROM work_items FINAL WHERE org_id = {org_id:String} AND work_item_id IN ` + candidates + `) AS w ON w.work_item_id = a.work_item_id
 WHERE ` + workItemIsIssueSQL("w") + `
   AND a.work_item_id NOT IN (SELECT work_item_id FROM ` + admittedIssueLinksAmongSQL(candidates) + `)`
-	return e.scalarCount(ctx, statement, []contextpacket.ClickHouseBinding{
+	return e.namedScalarCount(ctx, asOfScopeUnlinkedReader, statement, []contextpacket.ClickHouseBinding{
 		{Name: "org_id", Value: orgID},
 		{Name: "project_ids", Value: projectKeys},
 		{Name: "window_start", Value: bounds.start},
