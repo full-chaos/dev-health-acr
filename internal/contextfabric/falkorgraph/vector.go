@@ -7,6 +7,7 @@ import (
 	"math"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/full-chaos/dev-health-acr/internal/contextfabric"
 	"github.com/full-chaos/dev-health-acr/internal/contextfabric/devhealthschema"
@@ -645,7 +646,7 @@ func (a *Adapter) hybridSearchNodes(ctx context.Context, key, orgID, term string
 	// arm's query widened with above -- byte-identical to term when nothing
 	// in it matches, so this is a no-op (including for the embedcache key)
 	// for every term the lexicon has no opinion about.
-	vectors, embedErr := a.embedder.Embed(ctx, []string{a.queryPrefixed(vectorQueryText(term))})
+	vectors, embedErr := a.embedQuery(ctx, a.queryPrefixed(vectorQueryText(term)))
 	if embedErr != nil || len(vectors) != 1 {
 		a.recordQueryEmbedFailure(ctx, orgID, embedErr)
 		return lexical, truncated, true, nil
@@ -721,7 +722,7 @@ func (a *Adapter) questionVectorSearchNodes(ctx context.Context, key, orgID, que
 		a.recordVectorDegraded(ctx, orgID)
 		return nil, false, true, nil
 	}
-	vectors, embedErr := a.embedder.Embed(ctx, []string{bound.transmitted})
+	vectors, embedErr := a.embedQuery(ctx, bound.transmitted)
 	if embedErr != nil || len(vectors) != 1 {
 		a.recordQueryEmbedFailure(ctx, orgID, embedErr)
 		return nil, false, true, nil
@@ -795,6 +796,25 @@ func (a *Adapter) recordVectorDegraded(ctx context.Context, orgID string) {
 		return
 	}
 	a.config.Telemetry.RecordVectorRetrievalDegraded(ctx, orgID)
+}
+
+// embedQuery embeds one query text and records the call's duration, by the
+// embedder's provider and model and the closed outcome, on a sink that times it.
+func (a *Adapter) embedQuery(ctx context.Context, text string) ([][]float32, error) {
+	start := time.Now()
+	vectors, err := a.embedder.Embed(ctx, []string{text})
+	if sink, ok := a.config.Telemetry.(QueryEmbedLatencyTelemetry); ok {
+		outcome := QueryEmbedOutcomeOK
+		switch {
+		case err != nil:
+			outcome = queryEmbedFailureCause(err)
+		case len(vectors) != 1:
+			outcome = QueryEmbedOutcomeFallback
+		}
+		identity := a.embedder.Identity()
+		sink.RecordQueryEmbedLatency(ctx, identity.Provider, identity.Model, outcome, time.Since(start))
+	}
+	return vectors, err
 }
 
 // recordQueryEmbedFailure reports a failed or timed-out QUERY embed: the

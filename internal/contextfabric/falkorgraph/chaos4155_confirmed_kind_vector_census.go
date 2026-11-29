@@ -81,7 +81,7 @@ func (a *Adapter) confirmedKindVectorCensus(ctx context.Context, key, orgID stri
 	var embedFailed bool
 	var rivalCount int64
 	for _, term := range terms {
-		vectors, embedErr := a.embedder.Embed(ctx, []string{a.queryPrefixed(vectorQueryText(term))})
+		vectors, embedErr := a.embedQuery(ctx, a.queryPrefixed(vectorQueryText(term)))
 		if embedErr != nil || len(vectors) == 0 {
 			// codex R1 (High, confirmed): a skipped term used to fall
 			// through to Complete whenever the watermark snapshot was

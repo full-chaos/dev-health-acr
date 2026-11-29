@@ -35,7 +35,7 @@ func (a *Adapter) kindScopedSemanticSearchNodes(ctx context.Context, key, orgID,
 	if limit <= 0 || limit > a.config.MaxResults {
 		limit = a.config.MaxResults
 	}
-	vectors, embedErr := a.embedder.Embed(ctx, []string{bound.transmitted})
+	vectors, embedErr := a.embedQuery(ctx, bound.transmitted)
 	if embedErr != nil || len(vectors) != 1 {
 		a.recordQueryEmbedFailure(ctx, orgID, embedErr)
 		return nil, false, true, nil
