@@ -33,6 +33,7 @@ const (
 	ProjectionPairFailuresName   = "acr_projection_pair_failures_total"
 	GraphBootstrapWaitsName      = "acr_graph_bootstrap_waits_total"
 	GraphBootstrapWaitName       = "acr_graph_bootstrap_wait_seconds"
+	QueryEmbedLatencyName        = "acr_query_embed_latency_seconds"
 	// CHAOS-11910: a stage transition the investigation event sink refused
 	// because its buffer was full.
 	InvestigationEventsDroppedName = "acr_investigation_events_dropped_total"
@@ -42,7 +43,7 @@ const (
 
 // Names lists every instrument this package creates.
 func Names() []string {
-	return []string{ToolCallsName, ToolLatencyName, AnswersName, BudgetRefusalsName, AnswerReuseName, RequirementOutcomesName, FactReadAbortsName, InvestigationLatencyName, ClickHouseNearMemoryCapName, ClickHousePeakUnobservedName, OutcomeRowsEvictedName, LimitationSkippedName, QueryEmbedFallbacksName, ProjectionPairFailuresName, GraphBootstrapWaitsName, GraphBootstrapWaitName, InvestigationEventsDroppedName, EntitlementCredentialName}
+	return []string{ToolCallsName, ToolLatencyName, AnswersName, BudgetRefusalsName, AnswerReuseName, RequirementOutcomesName, FactReadAbortsName, InvestigationLatencyName, ClickHouseNearMemoryCapName, ClickHousePeakUnobservedName, OutcomeRowsEvictedName, LimitationSkippedName, QueryEmbedFallbacksName, ProjectionPairFailuresName, GraphBootstrapWaitsName, GraphBootstrapWaitName, QueryEmbedLatencyName, InvestigationEventsDroppedName, EntitlementCredentialName}
 }
 
 // LatencyBucketsSeconds are the explicit histogram boundaries. They reach 300 s
@@ -88,6 +89,7 @@ type Instruments struct {
 	pairFailures       metric.Int64Counter
 	bootstrapWaits     metric.Int64Counter
 	bootstrapWait      metric.Float64Histogram
+	queryEmbedLatency  metric.Float64Histogram
 	eventsDropped      metric.Int64Counter
 	entitlementCred    metric.Int64Counter
 	vocab              Vocabularies
@@ -127,6 +129,7 @@ func New(meter metric.Meter, vocab Vocabularies) (*Instruments, error) {
 		pairFailures:       counter(ProjectionPairFailuresName, "Projection tick outcomes that ended in an error, by failure class."),
 		bootstrapWaits:     counter(GraphBootstrapWaitsName, "Graph writers that waited behind another writer's bootstrap of the same graph key, by outcome."),
 		bootstrapWait:      histogram(GraphBootstrapWaitName, "Time a graph writer waited behind another writer's bootstrap of the same graph key, by outcome."),
+		queryEmbedLatency:  histogram(QueryEmbedLatencyName, "Query embed call latency by embedder provider, model and outcome."),
 		eventsDropped:      counter(InvestigationEventsDroppedName, "Investigation stage transitions the event stream sink dropped because its buffer was full, by stage."),
 		entitlementCred:    counter(EntitlementCredentialName, "Dev Health entitlement client calls by credential and outcome."),
 		vocab:              vocab,
@@ -343,4 +346,34 @@ func (i *Instruments) GraphBootstrapWait(ctx context.Context, outcome string, wa
 	attrs := metric.WithAttributes(attribute.String("outcome", bucket(outcome, bootstrapWaitOutcomes)))
 	i.bootstrapWaits.Add(ctx, 1, attrs)
 	i.bootstrapWait.Record(ctx, wait.Seconds(), attrs)
+}
+
+var queryEmbedOutcomes = []string{"ok", "timeout", "error", "fallback"}
+
+// embedIdentityLabel keeps a configured provider or model name as a label when
+// it is short and made of name characters; anything else is "other".
+func embedIdentityLabel(value string) string {
+	if value == "" || len(value) > 64 {
+		return other
+	}
+	for _, r := range value {
+		if !(r >= 'a' && r <= 'z' || r >= 'A' && r <= 'Z' || r >= '0' && r <= '9' || r == '.' || r == '-' || r == '_' || r == '/' || r == ':') {
+			return other
+		}
+	}
+	return value
+}
+
+// QueryEmbedLatency records the duration of one query embed call by the
+// embedder's provider and model and its outcome ("ok", "timeout", "error" or
+// "fallback"; anything else is "other").
+func (i *Instruments) QueryEmbedLatency(ctx context.Context, provider, model, outcome string, elapsed time.Duration) {
+	if i == nil {
+		return
+	}
+	i.queryEmbedLatency.Record(ctx, elapsed.Seconds(), metric.WithAttributes(
+		attribute.String("provider", embedIdentityLabel(provider)),
+		attribute.String("model", embedIdentityLabel(model)),
+		attribute.String("outcome", bucket(outcome, queryEmbedOutcomes)),
+	))
 }

@@ -388,6 +388,7 @@ func falkorGraphTelemetryWithMetrics(logger *slog.Logger, metrics *hostedmetrics
 	if metrics != nil {
 		sink.QueryEmbedFallback = metrics.QueryEmbedFallback
 		sink.BootstrapWait = metrics.GraphBootstrapWait
+		sink.QueryEmbedLatency = metrics.QueryEmbedLatency
 	}
 	return sink
 }

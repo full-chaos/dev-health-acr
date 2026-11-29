@@ -6,6 +6,7 @@ import (
 	"log/slog"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/full-chaos/dev-health-acr/internal/contextfabric/falkorgraph"
 	"github.com/full-chaos/dev-health-acr/internal/hostedmetrics"
@@ -41,5 +42,17 @@ func TestDeployedGraphTelemetryWithoutMetricsStaysLogOnly(t *testing.T) {
 	sink.RecordQueryEmbedFallback(context.Background(), "org-1", "error")
 	if !strings.Contains(logged.String(), `"cause":"error"`) {
 		t.Fatalf("no WARN without metrics: %s", logged.String())
+	}
+}
+
+func TestDeployedGraphTelemetryRecordsAQueryEmbedLatency(t *testing.T) {
+	instruments, read := hostedmetricstest.New(t, hostedmetrics.Vocabularies{})
+	sink, ok := falkorGraphTelemetryWithMetrics(slog.New(slog.NewJSONHandler(&bytes.Buffer{}, nil)), instruments).(falkorgraph.QueryEmbedLatencyTelemetry)
+	if !ok {
+		t.Fatal("the deployed graph sink has no query embed latency hook")
+	}
+	sink.RecordQueryEmbedLatency(context.Background(), "openai", "text-embedding-3-large", "ok", time.Second)
+	if got := read(); got["acr_query_embed_latency_seconds{model=text-embedding-3-large,outcome=ok,provider=openai}"] != 1 || len(got) != 1 {
+		t.Fatalf("cells %v", got)
 	}
 }

@@ -87,6 +87,7 @@ func producedInstruments(t *testing.T) map[string][]string {
 	instruments.QueryEmbedFallback(ctx, "timeout")
 	instruments.ProjectionPairFailure(ctx, "unclassified")
 	instruments.GraphBootstrapWait(ctx, "bootstrapped", time.Second)
+	instruments.QueryEmbedLatency(ctx, "openai", "text-embedding-3-large", "ok", time.Second)
 	instruments.InvestigationEventsDropped(ctx, "reading_facts", 1)
 	instruments.EntitlementCredential(ctx, "workload", "sent")
 	produced := map[string][]string{}

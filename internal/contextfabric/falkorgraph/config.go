@@ -741,6 +741,9 @@ type SlogTelemetry struct {
 	// QueryEmbedFallback, when set, is the counter hook RecordQueryEmbedFallback
 	// calls once per fallback with its closed cause ("timeout" or "error").
 	QueryEmbedFallback func(ctx context.Context, cause string)
+	// QueryEmbedLatency, when set, is called once per query embed call with the
+	// embedder's provider and model, the closed outcome and the call duration.
+	QueryEmbedLatency func(ctx context.Context, provider, model, outcome string, elapsed time.Duration)
 	// BootstrapWait, when set, is called once per writer that waited behind
 	// another writer's bootstrap of the same graph key.
 	BootstrapWait func(ctx context.Context, outcome string, wait time.Duration)
@@ -774,6 +777,27 @@ func (t SlogTelemetry) RecordBootstrapWait(ctx context.Context, outcome string, 
 // cause is a closed vocabulary: "timeout" or "error".
 type QueryEmbedFallbackTelemetry interface {
 	RecordQueryEmbedFallback(ctx context.Context, orgID, cause string)
+}
+
+// Query embed outcomes. "fallback" is a call that returned no error but not
+// one vector per text, so retrieval fell back to lexical.
+const (
+	QueryEmbedOutcomeOK       = "ok"
+	QueryEmbedOutcomeTimeout  = "timeout"
+	QueryEmbedOutcomeError    = "error"
+	QueryEmbedOutcomeFallback = "fallback"
+)
+
+// QueryEmbedLatencyTelemetry is the optional extension of GraphTelemetry that
+// times each query embed call. It carries no question text and no organization.
+type QueryEmbedLatencyTelemetry interface {
+	RecordQueryEmbedLatency(ctx context.Context, provider, model, outcome string, elapsed time.Duration)
+}
+
+func (t SlogTelemetry) RecordQueryEmbedLatency(ctx context.Context, provider, model, outcome string, elapsed time.Duration) {
+	if t.QueryEmbedLatency != nil {
+		t.QueryEmbedLatency(ctx, provider, model, outcome, elapsed)
+	}
 }
 
 func (t SlogTelemetry) logger() *slog.Logger {
