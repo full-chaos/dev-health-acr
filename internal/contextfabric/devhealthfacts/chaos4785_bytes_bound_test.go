@@ -1,6 +1,7 @@
 package devhealthfacts
 
 import (
+	"context"
 	"fmt"
 	"strings"
 	"testing"
@@ -81,7 +82,7 @@ func TestDisclosedDualTableDropNeverSilent(t *testing.T) {
 	legacyRows := maxLegalFactValueRows(contractsv1.ContextFabricClaimedFactMaxRows)
 	timeSeriesRows := maxLegalFactValueRows(contractsv1.ContextFabricClaimedFactMaxRows)
 
-	drop, dropped, reason := disclosedDualTableDrop("flow", contextfabric.FactFlow, legacyRows, timeSeriesRows, 0)
+	drop, dropped, reason := disclosedDualTableDrop(context.Background(), "flow", contextfabric.FactFlow, legacyRows, timeSeriesRows, 0)
 	if !drop {
 		t.Fatal("disclosedDualTableDrop() drop = false, want true: both tables at their own legal max combined must exceed the joint bound")
 	}
@@ -101,7 +102,7 @@ func TestDisclosedDualTableDropFalseUnderTheBound(t *testing.T) {
 	legacyRows := []contextfabric.FactValueRow{{Fields: map[string]contextfabric.FactValue{"team_id": {String: &day}}}}
 	timeSeriesRows := []contextfabric.FactValueRow{{Fields: map[string]contextfabric.FactValue{"day": {String: &day}}}}
 
-	drop, dropped, reason := disclosedDualTableDrop("flow", contextfabric.FactFlow, legacyRows, timeSeriesRows, 3)
+	drop, dropped, reason := disclosedDualTableDrop(context.Background(), "flow", contextfabric.FactFlow, legacyRows, timeSeriesRows, 3)
 	if drop || dropped != 0 || reason != "" {
 		t.Fatalf("disclosedDualTableDrop() = (%v, %d, %q), want (false, 0, \"\") for a small real-shaped dual-table fact under the bound (preCapOmitted must not matter when nothing was dropped)", drop, dropped, reason)
 	}
@@ -122,7 +123,7 @@ func TestDisclosedDualTableDropFoldsPreCapOmission(t *testing.T) {
 	timeSeriesRows := maxLegalFactValueRows(contractsv1.ContextFabricClaimedFactMaxRows) // the 64 rows that SURVIVED an earlier cap
 	const preCapOmitted = 6                                                              // the 6 rows the earlier cap already removed
 
-	drop, dropped, _ := disclosedDualTableDrop("flow", contextfabric.FactFlow, legacyRows, timeSeriesRows, preCapOmitted)
+	drop, dropped, _ := disclosedDualTableDrop(context.Background(), "flow", contextfabric.FactFlow, legacyRows, timeSeriesRows, preCapOmitted)
 	if !drop {
 		t.Fatal("disclosedDualTableDrop() drop = false, want true")
 	}

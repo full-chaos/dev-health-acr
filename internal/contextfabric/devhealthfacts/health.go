@@ -162,7 +162,7 @@ func (p *HealthProvider) ReadFacts(ctx context.Context, principal storage.Princi
 	// disclosure -- see ci.go's identical note.
 	defer func() {
 		if err == nil {
-			applySubjectShapeRejection(&result, "devhealthfacts.health", contextfabric.FactHealth, rejectedCount)
+			applySubjectShapeRejection(ctx, &result, "devhealthfacts.health", contextfabric.FactHealth, rejectedCount)
 		}
 	}()
 

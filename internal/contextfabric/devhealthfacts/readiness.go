@@ -81,7 +81,7 @@ func (p *ReadinessProvider) ReadFacts(ctx context.Context, principal storage.Pri
 	// disclosure -- see ci.go's identical note.
 	defer func() {
 		if err == nil {
-			applySubjectShapeRejection(&result, "devhealthfacts.readiness", contextfabric.FactReadiness, rejectedCount)
+			applySubjectShapeRejection(ctx, &result, "devhealthfacts.readiness", contextfabric.FactReadiness, rejectedCount)
 		}
 	}()
 

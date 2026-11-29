@@ -202,7 +202,7 @@ func (p *CommitmentProvider) ReadFacts(ctx context.Context, principal storage.Pr
 	ids, bySubject, rejected := v2Index(subjectsOfKind(query.Subjects, contextfabric.SubjectProject), identity.KindProject)
 	defer func() {
 		if err == nil {
-			applySubjectShapeRejection(&result, "devhealthfacts.commitment", contextfabric.FactCommitment, rejected)
+			applySubjectShapeRejection(ctx, &result, "devhealthfacts.commitment", contextfabric.FactCommitment, rejected)
 		}
 	}()
 	if len(ids) == 0 {

@@ -78,7 +78,7 @@ func (p *FileHotspotsProvider) ReadFacts(ctx context.Context, principal storage.
 	rejectedCount := 0
 	defer func() {
 		if err == nil {
-			applySubjectShapeRejection(&result, "devhealthfacts.file_hotspots", contextfabric.FactFileHotspots, rejectedCount)
+			applySubjectShapeRejection(ctx, &result, "devhealthfacts.file_hotspots", contextfabric.FactFileHotspots, rejectedCount)
 		}
 	}()
 

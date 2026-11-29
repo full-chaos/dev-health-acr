@@ -39,7 +39,7 @@ func (p *StatusProvider) ReadFacts(ctx context.Context, principal storage.Princi
 	// disclosure -- see ci.go's identical note.
 	defer func() {
 		if err == nil {
-			applySubjectShapeRejection(&result, "devhealthfacts.status", contextfabric.FactStatus, rejected)
+			applySubjectShapeRejection(ctx, &result, "devhealthfacts.status", contextfabric.FactStatus, rejected)
 		}
 	}()
 	facts := make([]contextfabric.CanonicalFact, 0, len(ids))
@@ -144,7 +144,7 @@ func (p *WorkProvider) ReadFacts(ctx context.Context, principal storage.Principa
 	// disclosure -- see ci.go's identical note.
 	defer func() {
 		if err == nil {
-			applySubjectShapeRejection(&result, "devhealthfacts.work", contextfabric.FactWork, rejected)
+			applySubjectShapeRejection(ctx, &result, "devhealthfacts.work", contextfabric.FactWork, rejected)
 		}
 	}()
 	facts := make([]contextfabric.CanonicalFact, 0, len(ids))
@@ -239,7 +239,7 @@ func (p *ActualCompletionProvider) ReadFacts(ctx context.Context, principal stor
 	// disclosure -- see ci.go's identical note.
 	defer func() {
 		if err == nil {
-			applySubjectShapeRejection(&result, "devhealthfacts.actual_completion", contextfabric.FactActualCompletion, rejected)
+			applySubjectShapeRejection(ctx, &result, "devhealthfacts.actual_completion", contextfabric.FactActualCompletion, rejected)
 		}
 	}()
 	facts := make([]contextfabric.CanonicalFact, 0, len(query.Subjects))

@@ -58,7 +58,7 @@ func (p *IncidentsProvider) ReadFacts(ctx context.Context, principal storage.Pri
 	// disclosure -- see ci.go's identical note.
 	defer func() {
 		if err == nil {
-			applySubjectShapeRejection(&result, "devhealthfacts.incidents", contextfabric.FactIncidents, rejected)
+			applySubjectShapeRejection(ctx, &result, "devhealthfacts.incidents", contextfabric.FactIncidents, rejected)
 		}
 	}()
 	facts := make([]contextfabric.CanonicalFact, 0, len(ids))

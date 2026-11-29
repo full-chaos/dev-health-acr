@@ -4065,7 +4065,7 @@ var FactBytesBoundExceeded = Event{
 	Msg:                "context_fabric_fact_bytes_bound_exceeded",
 	Level:              LevelWarn,
 	Multiplicity:       MultiplicityZeroOrManyPerRequest,
-	UnboundedReason:    "one line per dual-table fact a producer drops a time series from, so the count follows the facts a read returns; the line carries no request id (the producer helper has no context).",
+	UnboundedReason:    "one line per dual-table fact a producer drops a time series from, so the count follows the facts a read returns; the line carries the request ID when the request context has one.",
 	Attribution:        []string{"producer", "kind"},
 	BoundedAggregation: "one line per dropped time series of a dual-table fact.",
 	Fields: []Field{
@@ -4073,6 +4073,7 @@ var FactBytesBoundExceeded = Event{
 		{Key: "kind", Type: FieldString, Presence: PresenceRequired, ClosedVocabulary: arrayTokens(organizationFactKindArr[:])},
 		{Key: "combined_cells_max", Type: FieldInt, Presence: PresenceRequired},
 		{Key: "combined_bytes_max", Type: FieldInt, Presence: PresenceRequired},
+		{Key: "request_id", Type: FieldString, Presence: PresenceConditional, Applicability: "written when the request context carries a request ID"},
 	},
 }
 
@@ -4082,13 +4083,14 @@ var SubjectIDShapeRejected = Event{
 	Msg:                "context_fabric_subject_id_shape_rejected",
 	Level:              LevelWarn,
 	Multiplicity:       MultiplicityZeroOrManyPerRequest,
-	UnboundedReason:    "one line per provider read that rejects subjects, so the count follows the reads a request makes; the line carries no request id (the producer helper has no context).",
+	UnboundedReason:    "one line per provider read that rejects subjects, so the count follows the reads a request makes; the line carries the request ID when the request context has one.",
 	Attribution:        []string{"producer", "kind"},
 	BoundedAggregation: "one line per provider read with a positive rejected count.",
 	Fields: []Field{
 		{Key: "producer", Type: FieldString, Presence: PresenceRequired, Pattern: `^devhealthfacts\.[a-z_]+$`, PatternExample: "devhealthfacts.flow"},
 		{Key: "kind", Type: FieldString, Presence: PresenceRequired, ClosedVocabulary: arrayTokens(organizationFactKindArr[:])},
 		{Key: "rejected", Type: FieldInt, Presence: PresenceRequired},
+		{Key: "request_id", Type: FieldString, Presence: PresenceConditional, Applicability: "written when the request context carries a request ID"},
 	},
 }
 
@@ -4098,12 +4100,13 @@ var OwningTeamsTruncated = Event{
 	Msg:                "context_fabric_owning_teams_truncated",
 	Level:              LevelWarn,
 	Multiplicity:       MultiplicityZeroOrManyPerRequest,
-	UnboundedReason:    "one line per identity read that truncates owning teams, so the count follows the reads a request makes; the line carries no request id (the producer helper has no context).",
+	UnboundedReason:    "one line per identity read that truncates owning teams, so the count follows the reads a request makes; the line carries the request ID when the request context has one.",
 	Attribution:        []string{"producer"},
 	BoundedAggregation: "one line per identity read with truncated owning teams.",
 	Fields: []Field{
 		{Key: "producer", Type: FieldString, Presence: PresenceRequired, ClosedVocabulary: []string{"devhealthfacts.identity"}},
 		{Key: "omitted", Type: FieldInt, Presence: PresenceRequired},
+		{Key: "request_id", Type: FieldString, Presence: PresenceConditional, Applicability: "written when the request context carries a request ID"},
 	},
 }
 

@@ -71,7 +71,7 @@ func (p *OperationalDeficienciesProvider) ReadFacts(ctx context.Context, princip
 	// disclosure -- see ci.go's identical note.
 	defer func() {
 		if err == nil {
-			applySubjectShapeRejection(&result, "devhealthfacts.operational_deficiencies", contextfabric.FactOperationalDeficiencies, rejected)
+			applySubjectShapeRejection(ctx, &result, "devhealthfacts.operational_deficiencies", contextfabric.FactOperationalDeficiencies, rejected)
 		}
 	}()
 	facts := make([]contextfabric.CanonicalFact, 0, len(ids))

@@ -97,7 +97,7 @@ func (p *WorkloadProvider) ReadFacts(ctx context.Context, principal storage.Prin
 	// disclosure -- see ci.go's identical note.
 	defer func() {
 		if err == nil {
-			applySubjectShapeRejection(&result, "devhealthfacts.workload", contextfabric.FactWorkload, rejectedCount)
+			applySubjectShapeRejection(ctx, &result, "devhealthfacts.workload", contextfabric.FactWorkload, rejectedCount)
 		}
 	}()
 

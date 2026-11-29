@@ -304,13 +304,14 @@ func TestTheDataDependentLinesFollowTheLoopsThatWriteThem(t *testing.T) {
 // TestTheDroppedRowDisclosureLinesCertifyThroughTheirProducers drives the
 // producers of the three lines that accompany a disclosed omission.
 func TestTheDroppedRowDisclosureLinesCertifyThroughTheirProducers(t *testing.T) {
+	ctx := observability.WithRequestID(context.Background(), linkLineRequestID)
 	cells := contractsv1.ContextFabricClaimedFactCombinedCellsMax + 1
 	fields := make(map[string]contextfabric.FactValue, cells)
 	for i := 0; i < cells; i++ {
 		fields["f"+strconv.Itoa(i)] = contextfabric.IntegerFactValue(1)
 	}
 	buf := captureLinkLines(t)
-	drop, dropped, reason := disclosedDualTableDrop("flow", contextfabric.FactFlow, []contextfabric.FactValueRow{{Fields: map[string]contextfabric.FactValue{"a": contextfabric.IntegerFactValue(1)}}}, []contextfabric.FactValueRow{{Fields: fields}}, 2)
+	drop, dropped, reason := disclosedDualTableDrop(ctx, "flow", contextfabric.FactFlow, []contextfabric.FactValueRow{{Fields: map[string]contextfabric.FactValue{"a": contextfabric.IntegerFactValue(1)}}}, []contextfabric.FactValueRow{{Fields: fields}}, 2)
 	if !drop || dropped != 3 || reason != factBytesBoundExceededReason {
 		t.Fatalf("disclosedDualTableDrop = %v %d %q", drop, dropped, reason)
 	}
@@ -321,14 +322,14 @@ func TestTheDroppedRowDisclosureLinesCertifyThroughTheirProducers(t *testing.T) 
 	for _, kind := range contractsv1.ContextFabricFactKindVocabulary() {
 		buf = captureLinkLines(t)
 		var result contextfabric.FactProviderResult
-		applySubjectShapeRejection(&result, "devhealthfacts.flow", contextfabric.FactKind(kind), 4)
+		applySubjectShapeRejection(ctx, &result, "devhealthfacts.flow", contextfabric.FactKind(kind), 4)
 		if result.State != contextfabric.SourceTruncated || result.OmittedCount != 4 {
 			t.Fatalf("applySubjectShapeRejection left state %q omitted %d", result.State, result.OmittedCount)
 		}
 		certifyLinkLine(t, buf, eventspec.SubjectIDShapeRejected, map[string]any{"producer": "devhealthfacts.flow", "kind": string(kind), "rejected": 4})
 	}
 	buf = captureLinkLines(t)
-	recordOwningTeamsTruncated(3)
+	recordOwningTeamsTruncated(ctx, 3)
 	certifyLinkLine(t, buf, eventspec.OwningTeamsTruncated, map[string]any{"producer": "devhealthfacts.identity", "omitted": 3})
 }
 
@@ -398,5 +399,14 @@ func TestTheProjectRollupLineCertifiesThroughItsProducer(t *testing.T) {
 	stampAndLogProjectOwnWorkUnits(ctx, []contextfabric.CanonicalFact{rollupTestFact(native, contextfabric.InvestmentMixSourceProjectNative, 9)}, bySubject, map[string]int64{"linear:native": 9}, map[string]int64{})
 	if strings.Contains(buf.String(), eventspec.ProjectOwningTeamRollup.Msg) {
 		t.Fatalf("a read that served no roll-up wrote the roll-up line: %s", buf.String())
+	}
+}
+
+// A context without a request id writes the line without the key.
+func TestTheDroppedRowDisclosureLinesOmitTheRequestIDWithoutOne(t *testing.T) {
+	buf := captureLinkLines(t)
+	recordOwningTeamsTruncated(context.Background(), 3)
+	if strings.Contains(buf.String(), `"request_id"`) {
+		t.Fatalf("a context without a request id wrote request_id: %s", buf.String())
 	}
 }

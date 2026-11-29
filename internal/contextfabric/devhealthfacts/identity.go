@@ -54,7 +54,7 @@ func (p *IdentityProvider) ReadFacts(ctx context.Context, principal storage.Prin
 	// disclosure -- see ci.go's identical note.
 	defer func() {
 		if err == nil {
-			applySubjectShapeRejection(&result, "devhealthfacts.identity", contextfabric.FactIdentity, rejectedCount)
+			applySubjectShapeRejection(ctx, &result, "devhealthfacts.identity", contextfabric.FactIdentity, rejectedCount)
 		}
 	}()
 
@@ -147,7 +147,7 @@ func (p *IdentityProvider) ReadFacts(ctx context.Context, principal storage.Prin
 	state, emptyReason := currentAxisReadState(len(facts))
 	result = contextfabric.FactProviderResult{Facts: facts, State: state, Reason: emptyReason, Version: QueryVersion, Truncated: budget.truncated()}
 	if ownersCut > 0 {
-		recordOwningTeamsTruncated(ownersCut)
+		recordOwningTeamsTruncated(ctx, ownersCut)
 		result.OmittedCount += ownersCut
 		result.Truncated = true
 		result.State = contextfabric.SourceTruncated
@@ -172,11 +172,11 @@ const owningTeamsUnreadReason = "owning_teams_unread"
 // is on the fact and on the result.
 const owningTeamsTruncatedReason = "owning_teams_truncated"
 
-func recordOwningTeamsTruncated(omitted int) {
-	slog.Warn("context_fabric_owning_teams_truncated",
+func recordOwningTeamsTruncated(ctx context.Context, omitted int) {
+	slog.WarnContext(ctx, "context_fabric_owning_teams_truncated", append([]any{
 		"producer", "devhealthfacts.identity",
 		"omitted", omitted,
-	)
+	}, requestIDLogAttrs(ctx)...)...)
 }
 
 // MembershipProvider implements contextfabric.FactProvider for
@@ -219,7 +219,7 @@ func (p *MembershipProvider) ReadFacts(ctx context.Context, principal storage.Pr
 	// disclosure -- see ci.go's identical note.
 	defer func() {
 		if err == nil {
-			applySubjectShapeRejection(&result, "devhealthfacts.membership", contextfabric.FactMembership, rejectedCount)
+			applySubjectShapeRejection(ctx, &result, "devhealthfacts.membership", contextfabric.FactMembership, rejectedCount)
 		}
 	}()
 

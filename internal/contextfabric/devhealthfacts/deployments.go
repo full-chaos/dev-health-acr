@@ -65,7 +65,7 @@ func (p *DeploymentsProvider) ReadFacts(ctx context.Context, principal storage.P
 	// disclosure -- see ci.go's identical note.
 	defer func() {
 		if err == nil {
-			applySubjectShapeRejection(&result, "devhealthfacts.deployments", contextfabric.FactDeployments, rejectedCount)
+			applySubjectShapeRejection(ctx, &result, "devhealthfacts.deployments", contextfabric.FactDeployments, rejectedCount)
 		}
 	}()
 	// See ci.go's identical comment: the coarser grain wins only once a
