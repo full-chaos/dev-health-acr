@@ -1078,7 +1078,7 @@ func (e *ScopeExpander) pullRequestsForRepositories(ctx context.Context, orgID s
 	statusClause, statusBindings := pullRequestStatusSQL(status)
 	statement := `SELECT toString(p.repo_id), p.number
 FROM git_pull_requests AS p FINAL
-WHERE p.org_id = {org_id:String} AND toString(p.repo_id) IN {repo_ids:Array(String)}` + statusClause + `
+WHERE p.org_id = {org_id:String} AND p.repo_id IN (SELECT toUUIDOrZero(id) FROM (SELECT arrayJoin({repo_ids:Array(String)}) AS id))` + statusClause + `
 ORDER BY toString(p.repo_id), p.number
 LIMIT ` + strconv.Itoa(limitPlusOne)
 	rows, err := e.client.Query(ctx, statement, append([]contextpacket.ClickHouseBinding{
