@@ -515,9 +515,13 @@ func applyCommitAffirmation(result *InvestigationResult, inputs affirmationInput
 	// as service-authored in serviceAuthoredLimitations, so it can add to
 	// the count of displaced model caveats but can never itself be the
 	// caveat displaced.
-	composedLimitations, displaced := appendBoundedLimitations(result.Limitations, []string{commitRetractionLimitation})
-	result.Limitations = composedLimitations
-	result.LimitationsDisplaced += displaced
+	// A degraded answer that claims nothing never stood behind a subject, so
+	// the disclosure would say something about an answer that said nothing.
+	if result.Status != InvestigationDegraded || len(result.ClaimedFacts) != 0 {
+		composedLimitations, displaced := appendBoundedLimitations(result.Limitations, []string{commitRetractionLimitation})
+		result.Limitations = composedLimitations
+		result.LimitationsDisplaced += displaced
+	}
 	// An answer that just lost a subject it was written about does not
 	// cover what it set out to cover. Coverage.Partial is the contract's
 	// existing word for that, and it is the same field the
