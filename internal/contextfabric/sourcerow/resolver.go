@@ -108,8 +108,17 @@ const zeroRepositoryID = "00000000-0000-0000-0000-000000000000"
 // admitScopes keeps the scopes principal may read. A scope of the zero
 // repository holds repo-less work items: it has no repository slug, so the
 // work item (workItemID) is decided by the repo-less admitter. Every other
-// scope is decided by its slug.
+// scope is decided by its slug. The admitter runs once for every work item
+// id, whatever the lookup found, so a ref in the caller's scope, one out of
+// it and one that names nothing run the same reads.
 func (r *Resolver) admitScopes(ctx context.Context, principal storage.Principal, scopes []contractsv1.ResolvedScope, workItemID string, decision *contextfabric.SourceRowDecision) ([]contractsv1.ResolvedScope, error) {
+	repoLessAdmitted := false
+	if r.repoLess != nil && workItemID != "" {
+		var err error
+		if repoLessAdmitted, err = r.repoLess.AdmitsRepoLessWorkItem(ctx, principal, workItemID); err != nil {
+			return nil, err
+		}
+	}
 	decision.Repositories += len(scopes)
 	kept := make([]contractsv1.ResolvedScope, 0, len(scopes))
 	for _, scope := range scopes {
@@ -117,11 +126,7 @@ func (r *Resolver) admitScopes(ctx context.Context, principal storage.Principal,
 			continue
 		}
 		if scope.RepoID == zeroRepositoryID && r.repoLess != nil {
-			ok, err := r.repoLess.AdmitsRepoLessWorkItem(ctx, principal, workItemID)
-			if err != nil {
-				return nil, err
-			}
-			if ok {
+			if repoLessAdmitted {
 				kept = append(kept, scope)
 			}
 			continue
@@ -839,7 +844,7 @@ func (r *Resolver) encodedTargets(ctx context.Context, principal storage.Princip
 		}
 	}
 	anchorWorkItem := ""
-	if !spec.anchorByID {
+	if !spec.anchorByID && spec.anchorDiscovery == contextpacket.SourceRowDiscoveryWorkItem {
 		anchorWorkItem = values[spec.anchorSegment]
 	}
 	admittedAnchors, err := r.admitScopes(ctx, principal, anchors, anchorWorkItem, decision)
