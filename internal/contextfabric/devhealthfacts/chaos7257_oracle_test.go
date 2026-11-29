@@ -263,14 +263,14 @@ attributed AS (
 )
 SELECT
     concat(a.project_provider, ':', a.project_id) AS project_key,
-    sumIf(w.theme_distribution_json['feature_delivery'] * w.effort_value, w.effort_value > 0) AS feature_delivery,
-    sumIf(w.theme_distribution_json['operational'] * w.effort_value, w.effort_value > 0) AS operational,
-    sumIf(w.theme_distribution_json['maintenance'] * w.effort_value, w.effort_value > 0) AS maintenance,
-    sumIf(w.theme_distribution_json['quality'] * w.effort_value, w.effort_value > 0) AS quality,
-    sumIf(w.theme_distribution_json['risk'] * w.effort_value, w.effort_value > 0) AS risk,
-    sumIf(ifNull(w.subcategory_distribution_json[{bugfix_key:String}], 0.0) * w.effort_value, w.effort_value > 0) AS bugfix_weighted,
+    sum(w.theme_distribution_json['feature_delivery'] * w.effort_value) AS feature_delivery,
+    sum(w.theme_distribution_json['operational'] * w.effort_value) AS operational,
+    sum(w.theme_distribution_json['maintenance'] * w.effort_value) AS maintenance,
+    sum(w.theme_distribution_json['quality'] * w.effort_value) AS quality,
+    sum(w.theme_distribution_json['risk'] * w.effort_value) AS risk,
+    sum(ifNull(w.subcategory_distribution_json[{bugfix_key:String}], 0.0) * w.effort_value) AS bugfix_weighted,
     count() AS work_units,
-    countIf(w.effort_value > 0) AS effort_units,
+    count() AS effort_units,
     countIf(s.project_count > 1) AS spanning_units,
     countIf(a.multi_placed = 1) AS multi_placed_units
 FROM attributed AS a
