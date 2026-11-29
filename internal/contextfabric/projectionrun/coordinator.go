@@ -9,6 +9,7 @@ import (
 	"log/slog"
 	"math/rand"
 	"sort"
+	"strconv"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -518,7 +519,7 @@ type Coordinator struct {
 	orgMu sync.Map // orgID -> *sync.Mutex, in-process first line of defense
 
 	backoffMu sync.Mutex
-	backoff   map[string]*pairBackoff // "orgID\x00source" -> state
+	backoff   map[string]*pairBackoff // pairStateKey / buildPairStateKey -> state
 
 	// refusedBuilds counts consecutive refused-then-aborted builds per org.
 	// A lifecycle store implementing contextfabric.RefusedBuildCounter holds
@@ -691,6 +692,39 @@ func (c *Coordinator) clearRefusedBuilds(orgID string) {
 	c.refusedMu.Lock()
 	delete(c.refusedBuilds, orgID)
 	c.refusedMu.Unlock()
+}
+
+// pairStateKey keys a pair's in-process state by the epoch whose checkpoint
+// rows it was decided on, as the durable row is keyed (org_id, epoch, source):
+// a new epoch starts with none of an earlier epoch's backoff or rebuild owed.
+func pairStateKey(orgID string, epoch int64, source string) string {
+	return pairStatePrefix(orgID, epoch) + source
+}
+
+func pairStatePrefix(orgID string, epoch int64) string {
+	return orgID + "\x00" + strconv.FormatInt(epoch, 10) + "\x00"
+}
+
+// buildPairStateKey is pairStateKey for a build drain, a keyspace of its own
+// so a build tick and a steady-state tick never share state.
+func buildPairStateKey(orgID string, epoch int64, source string) string {
+	return buildPairStatePrefix(orgID, epoch) + source
+}
+
+func buildPairStatePrefix(orgID string, epoch int64) string {
+	return orgID + "\x00build\x00" + strconv.FormatInt(epoch, 10) + "\x00"
+}
+
+// forgetPairState drops the state of an epoch this coordinator ended, so the
+// map does not keep one entry per source for every epoch it ever ticked.
+func (c *Coordinator) forgetPairState(prefix string) {
+	c.backoffMu.Lock()
+	defer c.backoffMu.Unlock()
+	for key := range c.backoff {
+		if strings.HasPrefix(key, prefix) {
+			delete(c.backoff, key)
+		}
+	}
 }
 
 type pairBackoff struct {
@@ -2691,7 +2725,7 @@ func (c *Coordinator) runOrgLegacy(scope *orgScope, orgID string) {
 		var reading pairReading
 		_ = scope.run(func(ctx context.Context) error {
 			var err error
-			pairEvaluated, pairStale, pairFailed, pairWithheld, pairStage, pairBroke, reading, err = c.runPair(ctx, orgID, source, c.checkpoints, &budget)
+			pairEvaluated, pairStale, pairFailed, pairWithheld, pairStage, pairBroke, reading, err = c.runPair(ctx, orgID, source, 0, c.checkpoints, &budget)
 			return err
 		})
 		evaluated = evaluated || pairEvaluated || pairStale
@@ -2809,7 +2843,7 @@ func (c *Coordinator) runOrgLifecycle(scope *orgScope, orgID string) {
 		var reading pairReading
 		_ = scope.run(func(ctx context.Context) error {
 			var err error
-			pairEvaluated, pairStale, pairFailed, pairWithheld, pairStage, pairBroke, reading, err = c.runPair(ctx, orgID, source, checkpoints, &budget)
+			pairEvaluated, pairStale, pairFailed, pairWithheld, pairStage, pairBroke, reading, err = c.runPair(ctx, orgID, source, epoch, checkpoints, &budget)
 			return err
 		})
 		evaluated = evaluated || pairEvaluated || pairStale
@@ -3042,6 +3076,8 @@ func (c *Coordinator) runBuildTick(scope *orgScope, orgID string, row contextfab
 	switch {
 	case err == nil:
 		c.clearRefusedBuilds(orgID)
+		c.forgetPairState(buildPairStatePrefix(orgID, targetEpoch))
+		c.forgetPairState(pairStatePrefix(orgID, row.ActiveEpoch))
 		attrs := []any{"org_id", contextfabric.SanitizeLogAttr(orgID), "from_epoch", row.ActiveEpoch, "to_epoch", flipped.ActiveEpoch}
 		// CHAOS-3826: report the build's wall-clock duration when this
 		// process is the one that opened it (buildStarted's doc comment).
@@ -3089,6 +3125,7 @@ func (c *Coordinator) abortRefusedBuild(scope *orgScope, orgID string, targetEpo
 			"org_id", contextfabric.SanitizeLogAttr(orgID), "refused_epoch", targetEpoch, "failure_class", contextfabric.SanitizeLogAttr(classifyOutcomeError(err)))
 		return
 	}
+	c.forgetPairState(buildPairStatePrefix(orgID, targetEpoch))
 	for _, refusal := range refusals {
 		c.logger.WarnContext(scope.logCtx(), "context_fabric: build aborted because the epoch activation guard refused its epoch, which is queued for retirement -- the organization serves its active epoch again and needs a rebuild under this binary",
 			"org_id", contextfabric.SanitizeLogAttr(orgID), "active_epoch", aborted.ActiveEpoch, "refused_epoch", targetEpoch,
@@ -3115,9 +3152,9 @@ func (c *Coordinator) abortRefusedBuild(scope *orgScope, orgID string, targetEpo
 
 // runBuildPair drains ONE source's build-epoch batches within THIS tick
 // (CHAOS-3826), under the SAME due()/recordBackoff() per-pair scheduling
-// gate ordinary runPair ticks use (a distinct keyspace, "\x00build\x00",
-// so a build tick and a steady-state tick for the same (org, source)
-// never share backoff state). The first attempt is always made
+// gate ordinary runPair ticks use (buildPairStateKey, its own keyspace
+// per epoch, so a build tick and a steady-state tick for the same
+// (org, source) never share backoff state, and neither does the next build). The first attempt is always made
 // (due()-gated only, preserving every required source's pre-3826 per-tick
 // cadence); once a batch applies and the build is still non-terminal
 // (classifyBuildCompletion's pending case -- more pages remain), the next
@@ -3141,7 +3178,7 @@ func (c *Coordinator) abortRefusedBuild(scope *orgScope, orgID string, targetEpo
 // no way to recover the lost batches' rows once the checkpoint had already
 // advanced past them.
 func (c *Coordinator) runBuildPair(ctx context.Context, orgID, source string, epoch int64, checkpoints contextfabric.ProjectionCheckpointStore, budget *int) (evaluated, failed, withheld, rebuild bool, pairStage contextfabric.PairStage, pairBroke bool, reading pairReading) {
-	key := orgID + "\x00build\x00" + source
+	key := buildPairStateKey(orgID, epoch, source)
 	started := c.now()
 	var total int64
 	batches, applied := 0, 0
@@ -3749,8 +3786,8 @@ func (c *Coordinator) logWorkLeft(ctx context.Context, orgID, source string, bat
 // F2) can classify cancellation by inspecting THIS error's own identity
 // rather than the ambient ctx.Err(), which could coincidentally be set by
 // an unrelated cancellation and mislabel a genuine backend error.
-func (c *Coordinator) runPairOnce(ctx context.Context, orgID, source string, checkpoints contextfabric.ProjectionCheckpointStore) (evaluated, applied bool, err error, stale, withheldByBackoff, complete bool, reading pairReading) {
-	key := orgID + "\x00" + source
+func (c *Coordinator) runPairOnce(ctx context.Context, orgID, source string, epoch int64, checkpoints contextfabric.ProjectionCheckpointStore) (evaluated, applied bool, err error, stale, withheldByBackoff, complete bool, reading pairReading) {
+	key := pairStateKey(orgID, epoch, source)
 	// ONE clock read decides both "may it attempt" and "is it withheld by its
 	// own failure backoff" -- see dueState's own doc comment for the race two
 	// reads opened.
@@ -3808,13 +3845,13 @@ func (c *Coordinator) runPairOnce(ctx context.Context, orgID, source string, che
 // in the same Tick (Tick.wg.Wait blocks the next poll on every dispatched
 // runOrg returning). The 200-row page cap (batch size) is unchanged --
 // only the inter-batch idle inside one tick is removed.
-func (c *Coordinator) runPair(ctx context.Context, orgID, source string, checkpoints contextfabric.ProjectionCheckpointStore, budget *int) (evaluated, stale, failed, withheld bool, pairStage contextfabric.PairStage, pairBroke bool, reading pairReading, yieldErr error) {
+func (c *Coordinator) runPair(ctx context.Context, orgID, source string, epoch int64, checkpoints contextfabric.ProjectionCheckpointStore, budget *int) (evaluated, stale, failed, withheld bool, pairStage contextfabric.PairStage, pairBroke bool, reading pairReading, yieldErr error) {
 	started := c.now()
 	batches, applied := 0, 0
 	reason := DrainYieldExhausted
 	var lastErr error
 	for {
-		pairEvaluated, pairApplied, pairErr, pairStale, pairWithheld, pairComplete, pairReadingNow := c.runPairOnce(ctx, orgID, source, checkpoints)
+		pairEvaluated, pairApplied, pairErr, pairStale, pairWithheld, pairComplete, pairReadingNow := c.runPairOnce(ctx, orgID, source, epoch, checkpoints)
 		if !pairEvaluated {
 			if batches == 0 {
 				// Nothing ran at all. If the pair is serving its own
