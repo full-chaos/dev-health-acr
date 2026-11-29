@@ -197,12 +197,12 @@ type markFailingStore struct {
 	failures int
 }
 
-func (s *markFailingStore) MarkProjectionRebuildOwed(ctx context.Context, orgID, source string) error {
+func (s *markFailingStore) MarkProjectionRebuildOwed(ctx context.Context, orgID, source string, expected contextfabric.ProjectionCheckpoint) error {
 	if s.failures > 0 {
 		s.failures--
 		return errors.New("injected persist failure")
 	}
-	return s.CheckpointStore.MarkProjectionRebuildOwed(ctx, orgID, source)
+	return s.CheckpointStore.MarkProjectionRebuildOwed(ctx, orgID, source, expected)
 }
 
 func TestRebuildOwedPersistFailureIsRetriedAndStaysOwedMeanwhile(t *testing.T) {

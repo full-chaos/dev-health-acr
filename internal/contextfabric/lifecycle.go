@@ -401,11 +401,14 @@ type ProjectionCheckpointLister interface {
 
 // ProjectionRebuildOwedMarker is an optional capability of a
 // ProjectionCheckpointStore: persist that a version refusal left a rebuild
-// owed on (orgID, source) in the store's own epoch. The checkpoint CAS clears
-// it, so there is no clear method. A store without it keeps the flag in the
-// process only.
+// owed on (orgID, source) in the store's own epoch. The write is a
+// compare-and-set on the cursor and source version of expected, the
+// checkpoint the refusal was decided against; a row that no longer holds them
+// (or no row) fails with ErrProjectionConflict and is left as it is. The
+// checkpoint CAS clears the flag, so there is no clear method. A store
+// without it keeps the flag in the process only.
 type ProjectionRebuildOwedMarker interface {
-	MarkProjectionRebuildOwed(ctx context.Context, orgID, source string) error
+	MarkProjectionRebuildOwed(ctx context.Context, orgID, source string, expected ProjectionCheckpoint) error
 }
 
 // RefusedBuildCounter is an optional capability of a GraphLifecycleStore: the

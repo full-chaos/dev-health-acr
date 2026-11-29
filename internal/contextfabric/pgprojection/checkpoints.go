@@ -211,7 +211,10 @@ ON CONFLICT (org_id, epoch, source) DO NOTHING`,
 // a row: a refusal is only possible against an existing checkpoint, and an
 // invented row would carry an empty cursor that reads as "never projected".
 // The checkpoint CAS writes the flag its caller carries: a batch advance carries false, a reset or claim carries the loaded value. There is deliberately no clear method.
-func (s *CheckpointStore) SetProjectionRebuildOwed(ctx context.Context, orgID string, epoch int64, source string) error {
+// The write is guarded by expected's cursor and source version, the
+// checkpoint the refusal read: a row another writer moved since (or no row)
+// affects nothing and returns contextfabric.ErrProjectionConflict.
+func (s *CheckpointStore) SetProjectionRebuildOwed(ctx context.Context, orgID string, epoch int64, source string, expected contextfabric.ProjectionCheckpoint) error {
 	if s == nil || s.db == nil {
 		return errors.New("pgprojection: checkpoint store is not configured")
 	}
@@ -219,18 +222,26 @@ func (s *CheckpointStore) SetProjectionRebuildOwed(ctx context.Context, orgID st
 	if orgID == "" || source == "" || epoch < 0 {
 		return errors.New("pgprojection: organization, non-negative epoch, and source are required")
 	}
-	if _, err := s.db.ExecContext(ctx, `
+	result, err := s.db.ExecContext(ctx, `
 UPDATE acr.context_fabric_projection_checkpoints
 SET rebuild_owed = true
-WHERE org_id = $1 AND source = $2 AND epoch = $3`, orgID, source, epoch); err != nil {
+WHERE org_id = $1 AND source = $2 AND epoch = $3 AND cursor = $4 AND source_version = $5`, orgID, source, epoch, expected.Cursor, expected.SourceVersion)
+	if err != nil {
 		return fmt.Errorf("mark projection rebuild owed: %w", sanitizeError(err))
+	}
+	rows, err := result.RowsAffected()
+	if err != nil {
+		return fmt.Errorf("mark projection rebuild owed rows affected: %w", sanitizeError(err))
+	}
+	if rows != 1 {
+		return contextfabric.ErrProjectionConflict
 	}
 	return nil
 }
 
 // MarkProjectionRebuildOwed is the epoch-0 form of SetProjectionRebuildOwed.
-func (s *CheckpointStore) MarkProjectionRebuildOwed(ctx context.Context, orgID, source string) error {
-	return s.SetProjectionRebuildOwed(ctx, orgID, 0, source)
+func (s *CheckpointStore) MarkProjectionRebuildOwed(ctx context.Context, orgID, source string, expected contextfabric.ProjectionCheckpoint) error {
+	return s.SetProjectionRebuildOwed(ctx, orgID, 0, source, expected)
 }
 
 // DeleteEpochCheckpoints removes every checkpoint row for (orgID, epoch) --
@@ -298,8 +309,8 @@ func (v epochCheckpointView) CompareAndSwapProjectionCheckpoint(ctx context.Cont
 	return v.store.CompareAndSwapProjectionCheckpointForEpoch(ctx, expected, updated)
 }
 
-func (v epochCheckpointView) MarkProjectionRebuildOwed(ctx context.Context, orgID, source string) error {
-	return v.store.SetProjectionRebuildOwed(ctx, orgID, v.epoch, source)
+func (v epochCheckpointView) MarkProjectionRebuildOwed(ctx context.Context, orgID, source string, expected contextfabric.ProjectionCheckpoint) error {
+	return v.store.SetProjectionRebuildOwed(ctx, orgID, v.epoch, source, expected)
 }
 
 func (v epochCheckpointView) ListProjectionCheckpoints(ctx context.Context, orgID string) ([]contextfabric.ProjectionCheckpoint, error) {
