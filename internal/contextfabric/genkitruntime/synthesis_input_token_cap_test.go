@@ -305,6 +305,24 @@ func TestACapAboveTheByteBoundLeavesTheByteBound(t *testing.T) {
 	}
 }
 
+// The receipt of a placed call states the input's size and the bound it was
+// measured against, so the engine can report headroom below the bound.
+func TestTheSynthesizeReceiptCarriesTheInputSizeAndTheBound(t *testing.T) {
+	input := tokenCapInput(10, 4)
+	runtime, _, _ := tokenCapRuntime(t, 0)
+	_, receipt, err := runtime.SynthesizeAnswer(context.Background(), tokenCapPrincipal, input)
+	if err != nil {
+		t.Fatalf("SynthesizeAnswer() error = %v", err)
+	}
+	encoded, err := synthesisprompt.UserPayload(tokenCapPrincipal.OrgID, input, runtime.synthesisInputByteBound())
+	if err != nil {
+		t.Fatalf("UserPayload() error = %v", err)
+	}
+	if receipt.SynthesisInputBytes != len(encoded) || receipt.SynthesisInputMaxBytes != runtime.synthesisInputByteBound() || receipt.SynthesisInputBytes <= 0 {
+		t.Fatalf("receipt input bytes = %d bound = %d, want %d against %d", receipt.SynthesisInputBytes, receipt.SynthesisInputMaxBytes, len(encoded), runtime.synthesisInputByteBound())
+	}
+}
+
 // The cap is refused when negative or when it leaves less than the smallest
 // input the byte bound admits; zero is off.
 func TestTheTokenCapRange(t *testing.T) {

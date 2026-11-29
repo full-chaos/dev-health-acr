@@ -2180,6 +2180,7 @@ func (r *Runtime) SynthesizeAnswer(ctx context.Context, principal storage.Princi
 	// RequestID correlates the durable receipt row back to this
 	// investigation -- see the matching comment in InterpretQuestion.
 	receipt.RequestID = input.Request.RequestID
+	receipt.SynthesisInputBytes, receipt.SynthesisInputMaxBytes = len(encoded), r.synthesisInputByteBound()
 	// CHAOS-5380 PR-A B4: snapshot the PRIMARY's own identity now, before
 	// either fallback branch below can call mergeFallbackReceipt and
 	// overwrite receipt.Provider/Model/ModelVersion with the fallback's.

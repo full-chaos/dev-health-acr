@@ -185,6 +185,11 @@ type ModelExecutionReceipt struct {
 	// never received one, is still a valid receipt with RequestID empty --
 	// Validate() below only bounds it when present, never requires it.
 	RequestID string `json:"request_id,omitempty"`
+	// SynthesisInputBytes and SynthesisInputMaxBytes are the encoded size of a
+	// synthesize call's input and the bound it was measured against. They feed
+	// the headroom line only and are never persisted.
+	SynthesisInputBytes    int `json:"-"`
+	SynthesisInputMaxBytes int `json:"-"`
 	// WindowClass/WindowConfidence/WindowClassUnrecognized (CHAOS-3900 W0,
 	// SHADOW ONLY -- see chaos3900_window_vocab.go's package doc comment):
 	// the sanitized closed-vocabulary window classification an Interpret

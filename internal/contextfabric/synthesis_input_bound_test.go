@@ -1,9 +1,12 @@
 package contextfabric
 
 import (
+	"bytes"
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
+	"log/slog"
 	"testing"
 
 	contractsv1 "github.com/full-chaos/dev-health-acr/internal/contracts/v1"
@@ -117,7 +120,9 @@ func (r sizedModelRuntime) SynthesizeAnswer(_ context.Context, _ storage.Princip
 	if size := len(input.Facts.Facts) * r.bytesPerFact; size > r.maxBytes {
 		return SynthesisDraft{}, ModelExecutionReceipt{}, &ModelInputOverflow{Bytes: size, MaxBytes: r.maxBytes}
 	}
-	return r.draft, validModelReceiptFixture(ModelOperationSynthesize), nil
+	receipt := validModelReceiptFixture(ModelOperationSynthesize)
+	receipt.SynthesisInputBytes, receipt.SynthesisInputMaxBytes = len(input.Facts.Facts)*r.bytesPerFact, r.maxBytes
+	return r.draft, receipt, nil
 }
 
 func largeSynthesisInputFixture(workItems int) SynthesisInput {
@@ -301,8 +306,75 @@ func TestSynthesizeLeavesAnInputThatFitsAlone(t *testing.T) {
 	if result.Coverage.Partial || len(result.Limitations) != 0 || result.Status != InvestigationComplete {
 		t.Fatalf("status = %q coverage.partial = %v limitations = %q, want the complete answer with no bound stated", result.Status, result.Coverage.Partial, result.Limitations)
 	}
+	want := SynthesisInputBoundEvent{
+		Outcome: SynthesisInputBoundWithin, InputBytes: 100, MaxInputBytes: 100,
+		FactsRead: 10, FactsGiven: 10, KindsRead: 2, KindsGiven: 2,
+	}
+	if len(telemetry.synthesisInputBounds) != 1 || telemetry.synthesisInputBounds[0] != want {
+		t.Fatalf("bound events = %+v, want exactly the headroom event %+v", telemetry.synthesisInputBounds, want)
+	}
+}
+
+func TestSynthesizeReportsNoHeadroomEventWhenTheRuntimeDidNotMeasureTheInput(t *testing.T) {
+	input := largeSynthesisInputFixture(9)
+	var given []SynthesisInput
+	telemetry := &recordingTelemetry{}
+	synthesizer := RuntimeAnswerSynthesizer{
+		Runtime:   unmeasuredModelRuntime{sizedModelRuntime{bytesPerFact: 10, maxBytes: 100, draft: validSynthesisDraftFixture(input), given: &given}},
+		Telemetry: telemetry,
+	}
+
+	if _, err := synthesizer.Synthesize(context.Background(), storage.Principal{OrgID: "org_1"}, input); err != nil {
+		t.Fatalf("Synthesize() error = %v", err)
+	}
 	if len(telemetry.synthesisInputBounds) != 0 {
-		t.Fatalf("bound events = %+v, want none", telemetry.synthesisInputBounds)
+		t.Fatalf("bound events = %+v, want none: a receipt with no measure has no ratio to report", telemetry.synthesisInputBounds)
+	}
+}
+
+type unmeasuredModelRuntime struct{ sizedModelRuntime }
+
+func (r unmeasuredModelRuntime) SynthesizeAnswer(ctx context.Context, principal storage.Principal, input SynthesisInput) (SynthesisDraft, ModelExecutionReceipt, error) {
+	draft, receipt, err := r.sizedModelRuntime.SynthesizeAnswer(ctx, principal, input)
+	receipt.SynthesisInputBytes, receipt.SynthesisInputMaxBytes = 0, 0
+	return draft, receipt, err
+}
+
+func TestTheBoundLineStatesTheInputAsAPermilleOfTheBound(t *testing.T) {
+	cases := []struct {
+		name         string
+		event        SynthesisInputBoundEvent
+		wantMessage  string
+		wantLevel    string
+		wantPermille float64
+	}{
+		{name: "within the bound", event: SynthesisInputBoundEvent{Outcome: SynthesisInputBoundWithin, InputBytes: 250, MaxInputBytes: 1000, FactsRead: 3, FactsGiven: 3}, wantMessage: "context fabric synthesis input headroom", wantLevel: "INFO", wantPermille: 250},
+		{name: "over the bound", event: SynthesisInputBoundEvent{Outcome: SynthesisInputBoundFitted, Passes: 1, InputBytes: 2000, MaxInputBytes: 1000}, wantMessage: "context fabric synthesis input bounded", wantLevel: "WARN", wantPermille: 2000},
+		{name: "no bound known", event: SynthesisInputBoundEvent{Outcome: SynthesisInputBoundExhausted}, wantMessage: "context fabric synthesis input bounded", wantLevel: "ERROR", wantPermille: 0},
+	}
+	for _, testCase := range cases {
+		t.Run(testCase.name, func(t *testing.T) {
+			var sink bytes.Buffer
+			telemetry := NewSlogEngineTelemetry(slog.New(slog.NewJSONHandler(&sink, &slog.HandlerOptions{Level: slog.LevelInfo})))
+
+			telemetry.RecordSynthesisInputBound(context.Background(), storage.Principal{OrgID: "org_1"}, testCase.event)
+
+			var line map[string]any
+			if err := json.Unmarshal(sink.Bytes(), &line); err != nil {
+				t.Fatalf("log line %q is not JSON: %v", sink.String(), err)
+			}
+			if line["msg"] != testCase.wantMessage || line["level"] != testCase.wantLevel {
+				t.Fatalf("line msg = %v level = %v, want %q at %s", line["msg"], line["level"], testCase.wantMessage, testCase.wantLevel)
+			}
+			if line["input_ratio_permille"] != testCase.wantPermille {
+				t.Fatalf("input_ratio_permille = %v, want %v", line["input_ratio_permille"], testCase.wantPermille)
+			}
+			for _, key := range []string{"outcome", "passes", "input_bytes", "max_input_bytes", "facts_read", "facts_given", "kinds_read", "kinds_given", "kinds_bounded", "selection"} {
+				if _, ok := line[key]; !ok {
+					t.Fatalf("line %v lacks %q", line, key)
+				}
+			}
+		})
 	}
 }
 

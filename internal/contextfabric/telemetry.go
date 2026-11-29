@@ -885,11 +885,22 @@ func (t SlogEngineTelemetry) RecordDriverIdentityCollisions(ctx context.Context,
 // RecordSynthesisInputBound implements EngineTelemetry. A fitted input is a
 // served, bounded answer and logs at Warn, as does share_exceeded (an input
 // above its share of the caller's budget served whole); an exhausted one ends
-// the investigation and logs at Error.
+// the investigation and logs at Error. An input that fit whole logs at Info
+// under its own message, so an alert on the bounded message never fires for
+// it. Every line states the input as a permille of the bound
+// (input_ratio_permille, 0 when no bound is known), a closed number.
 func (t SlogEngineTelemetry) RecordSynthesisInputBound(ctx context.Context, principal storage.Principal, event SynthesisInputBoundEvent) {
-	level := slog.LevelWarn
-	if event.Outcome != SynthesisInputBoundFitted && event.Outcome != SynthesisInputBoundShareExceeded {
+	level, message := slog.LevelWarn, "context fabric synthesis input bounded"
+	switch event.Outcome {
+	case SynthesisInputBoundFitted, SynthesisInputBoundShareExceeded:
+	case SynthesisInputBoundWithin:
+		level, message = slog.LevelInfo, "context fabric synthesis input headroom"
+	default:
 		level = slog.LevelError
+	}
+	ratio := 0
+	if event.MaxInputBytes > 0 {
+		ratio = event.InputBytes * 1000 / event.MaxInputBytes
 	}
 	args := append([]any{
 		"org_id", SanitizeLogAttr(principal.OrgID),
@@ -897,6 +908,7 @@ func (t SlogEngineTelemetry) RecordSynthesisInputBound(ctx context.Context, prin
 		"passes", event.Passes,
 		"input_bytes", event.InputBytes,
 		"max_input_bytes", event.MaxInputBytes,
+		"input_ratio_permille", ratio,
 		"facts_read", event.FactsRead,
 		"facts_given", event.FactsGiven,
 		"kinds_read", event.KindsRead,
@@ -904,7 +916,7 @@ func (t SlogEngineTelemetry) RecordSynthesisInputBound(ctx context.Context, prin
 		"kinds_bounded", event.KindsBounded,
 		"selection", string(event.Selection),
 	}, requestIDLogAttrs(ctx)...)
-	t.logger.Log(ctx, level, "context fabric synthesis input bounded", args...)
+	t.logger.Log(ctx, level, message, args...)
 }
 
 // RecordSynthesisModelFailure implements EngineTelemetry. The answer is

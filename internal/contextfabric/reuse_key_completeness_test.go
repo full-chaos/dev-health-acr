@@ -158,7 +158,9 @@ var modelExecutionReceiptAuthorities = map[string]versionAuthority{
 	// RequestIDs every time, so binding reuse to it would defeat reuse
 	// entirely (same failure mode InputDigest/OutputDigest are excluded
 	// for, just for an id instead of a content hash).
-	"RequestID": {reason: "per-call correlation id, not a version/content-shape authority -- two calls with identical content-shape authorities still get distinct RequestIDs, so binding reuse to it would defeat reuse entirely"},
+	"RequestID":              {reason: "per-call correlation id, not a version/content-shape authority -- two calls with identical content-shape authorities still get distinct RequestIDs, so binding reuse to it would defeat reuse entirely"},
+	"SynthesisInputBytes":    {reason: "per-call size of one synthesize input, never persisted (json:\"-\"), read only by the headroom log line; a size is not a version or content-shape authority"},
+	"SynthesisInputMaxBytes": {reason: "per-call byte bound the input was measured against, never persisted (json:\"-\"), read only by the headroom log line; the bound is a deployment setting, not a version identity"},
 	// WindowClass/WindowConfidence/WindowClassUnrecognized (CHAOS-3900):
 	// a per-call CLASSIFICATION OUTCOME, not a version/content-shape
 	// authority -- these three ModelExecutionReceipt fields are a

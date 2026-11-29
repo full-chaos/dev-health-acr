@@ -249,6 +249,11 @@ func (r RuntimeAnswerSynthesizer) encodeWithinInputBound(ctx context.Context, pr
 			if event.Passes > 0 {
 				return given, encoded, newSynthesisInputBound(input.Facts.Facts, given.Facts.Facts), err
 			}
+			if err == nil {
+				event.Outcome = SynthesisInputBoundWithin
+				event.InputBytes, event.MaxInputBytes = len(encoded), maxBytes
+				r.recordSynthesisInputBound(ctx, principal, event, input, given)
+			}
 			return given, encoded, nil, err
 		}
 		if event.Passes == 0 {
