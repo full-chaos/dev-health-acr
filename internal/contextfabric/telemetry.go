@@ -1340,9 +1340,13 @@ func (t SlogEngineTelemetry) RecordRenderShapeSelection(ctx context.Context, pri
 	// index or total).
 	selected := make([]map[string]any, 0, len(event.Selected))
 	for _, selection := range event.Selected {
+		presentation := string(selection.Presentation)
+		if presentation == "" {
+			presentation = RenderShapePresentationNoneLineToken
+		}
 		selected = append(selected, map[string]any{
 			"render_shape_kind":         SanitizeLogAttr(string(selection.Kind)),
-			"render_shape_presentation": SanitizeLogAttr(string(selection.Presentation)),
+			"render_shape_presentation": SanitizeLogAttr(presentation),
 			"render_shape_rule":         SanitizeLogAttr(string(selection.Rule)),
 			"render_shape_series":       selection.SeriesCount,
 			"render_shape_points":       selection.PointCount,
@@ -3341,3 +3345,6 @@ func (t SlogEngineTelemetry) RecordOrganizationSubjectRead(ctx context.Context, 
 	args = append(args, requestIDLogAttrs(ctx)...)
 	t.logger.InfoContext(ctx, OrganizationSubjectReadLogMessage, args...)
 }
+
+// RenderShapePresentationNoneLineToken is the log-line spelling of a shape that carries no presentation (every kind but "series"); the served contract keeps it empty.
+const RenderShapePresentationNoneLineToken = "none"

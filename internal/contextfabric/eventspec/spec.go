@@ -1957,11 +1957,11 @@ func renderKindLineTokens() []string {
 
 func renderPresentationLineTokens() []string {
 	vocab := contractsv1.ContextFabricRenderPresentationVocabulary()
-	out := make([]string, 0, len(vocab))
+	out := make([]string, 0, len(vocab)+1)
 	for _, member := range vocab {
 		out = append(out, string(member))
 	}
-	return out
+	return append(out, contextfabric.RenderShapePresentationNoneLineToken)
 }
 
 func investigationStatusLineTokens() []string {

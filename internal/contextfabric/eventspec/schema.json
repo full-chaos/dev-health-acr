@@ -10491,7 +10491,8 @@
             "closed_vocabulary": [
               "bars",
               "stacked_bars",
-              "line"
+              "line",
+              "none"
             ]
           },
           {

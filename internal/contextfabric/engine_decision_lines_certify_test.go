@@ -398,3 +398,18 @@ func TestDetailTablesLineCertifies(t *testing.T) {
 		t.Fatalf("detail_tables = %s, want both names in order", got)
 	}
 }
+
+// TestADrawnSunburstSummaryLineCertifies drives the selector to a real
+// sunburst: it carries no presentation, and the summary line must still
+// certify against the declared vocabulary.
+func TestADrawnSunburstSummaryLineCertifies(t *testing.T) {
+	t.Parallel()
+	event := contextfabric.DrawnSunburstSelectionEventForTest()
+	if len(event.Selected) != 1 || event.Selected[0].Kind != contractsv1.ContextFabricRenderKindSunburst {
+		t.Fatalf("want one drawn sunburst, got %+v", event.Selected)
+	}
+	var buf bytes.Buffer
+	telemetry, ctx := cohortTelemetry(&buf)
+	telemetry.RecordRenderShapeSelection(ctx, storage.Principal{OrgID: "org_1"}, event)
+	certifyRequestLine(t, buf.Bytes(), eventspec.RenderShapeSelectionSummary, map[string]any{"render_shapes_selected": 1})
+}
