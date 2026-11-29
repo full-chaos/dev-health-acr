@@ -483,14 +483,22 @@ func (p sourcePlan) pagedBatch(ctx context.Context, orgID, cursor string, state 
 			}
 			continue
 		}
-		p.notePage(all)
 		// Per-item quarantine BEFORE the payload check: an item the
 		// contract validator rejects must not reach buildBatch, and a page
 		// whose every item is quarantined is indistinguishable, from here
 		// on, from a page whose every row was omitted -- both take the skip
-		// path below, which advances past them and keeps looking.
-		normalizeCandidates(all, p.observeNormalization)
-		items := partitionProjectableCandidates(all, p.quarantineObserver(orgID))
+		// path below, which advances past them and keeps looking. A page
+		// past the batch item bounds is cut here (page_item_bound.go), at a
+		// row whose key the cursor carries.
+		judged := all
+		all, items := judgePage(all, func(c candidate) bool {
+			return cursorKeyFits(p.cursorSpace(), c.position(), c.sortKey)
+		}, p.observeNormalization, p.quarantineObserver(orgID))
+		if len(all) < len(judged) {
+			p.window.setAhead(p.windowScope, true)
+			p.logItemBoundCut(ctx, orgID, "paged", judged, all)
+		}
+		p.notePage(all)
 		// The first page of a from-zero walk takes the complete tables with
 		// it (catch_up.go). They are judged as a page of their own; all stays
 		// the page, and it alone moves the cursor.
