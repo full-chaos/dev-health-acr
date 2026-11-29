@@ -791,11 +791,16 @@ func TestQueryVersionMovedPastTheRefusalFallback(t *testing.T) {
 
 // The wording of a failed fact read changed (a budget stop of a whole-organization
 // statement gives no advice to narrow; a contended read did not complete). An
-// answer saved under v292 holds the old wording and must not be reused.
+// answer saved under v292 holds the old wording and must not be reused, so the
+// version is v293 or later: a version below it (v291, v290) would also reuse it.
 func TestQueryVersionMovedPastTheFailedReadWording(t *testing.T) {
 	t.Parallel()
-	const versionBeforeTheWordingMoved = "devhealthfacts.clickhouse.v292"
-	if devhealthfacts.QueryVersion == versionBeforeTheWordingMoved {
-		t.Fatalf("QueryVersion = %q, want it moved past %q -- an answer saved under it holds the old failed-read wording and must not be reused", devhealthfacts.QueryVersion, versionBeforeTheWordingMoved)
+	const prefix = "devhealthfacts.clickhouse.v"
+	number, err := strconv.Atoi(strings.TrimPrefix(devhealthfacts.QueryVersion, prefix))
+	if err != nil {
+		t.Fatalf("QueryVersion = %q: %v", devhealthfacts.QueryVersion, err)
+	}
+	if number < 293 {
+		t.Fatalf("QueryVersion = %q, want v293 or later -- an answer saved under v292 holds the old failed-read wording and must not be reused", devhealthfacts.QueryVersion)
 	}
 }

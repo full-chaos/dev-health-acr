@@ -3,6 +3,7 @@ package contextfabric
 import (
 	"context"
 	"errors"
+	"fmt"
 	"strings"
 	"testing"
 	"unicode"
@@ -32,6 +33,8 @@ func failedReadCases() []struct {
 		{"budget class 307", &FactReadFailure{State: SourceUnavailable, Reason: failedReadProviderReason, Class: FactReadFailureBudgetExceeded}, failedReadBudget},
 		{"read failed code 307", &FactReadFailure{State: SourceUnavailable, Reason: "devhealthfacts: query team blockers failed", Class: FactReadFailureReadFailed, SourceCode: 307}, failedReadBudget},
 		{"read failed code 159", &FactReadFailure{State: SourceUnavailable, Reason: "devhealthfacts: query team blockers failed", Class: FactReadFailureReadFailed, SourceCode: 159}, failedReadTimedOut},
+		{"contended with code 307", &FactReadFailure{State: SourceUnavailable, Reason: "devhealthfacts: query project mix contended: its inputs changed during every read attempt; retry", Class: FactReadFailureContended, SourceCode: 307}, failedReadContended},
+		{"organization required with code 307", &FactReadFailure{State: SourceUnavailable, Reason: "devhealthfacts: authenticated organization is required", Class: FactReadFailureOrganizationRequired, SourceCode: 307}, failedReadGeneric},
 		{"contended", &FactReadFailure{State: SourceUnavailable, Reason: "devhealthfacts: query project mix contended: its inputs changed during every read attempt; retry", Class: FactReadFailureContended}, failedReadContended},
 		{"control memory 241", &FactReadFailure{State: SourceUnavailable, Reason: FactReadMemoryLimitReason, Class: FactReadFailureReadFailed, SourceCode: 241}, failedReadMemory},
 		{"control rejected", &FactReadFailure{State: SourceUnavailable, Reason: factResultRejectedReason, Class: FactReadFailureResultRejected}, failedReadRejected},
@@ -119,5 +122,27 @@ func TestAFailedReadSentenceCarriesNoProviderDetail(t *testing.T) {
 	}
 	if _, deadline := classifyFactReadError(FactBlockers, context.DeadlineExceeded); deadline != failedReadTimedOut {
 		t.Errorf("deadline sentence %q", deadline)
+	}
+}
+
+// A typed read failure whose cause wraps a deadline is a timeout, not a
+// generic failure; a class that already names the outcome keeps its sentence.
+func TestATypedFailureWrappingADeadlineIsServedTimedOut(t *testing.T) {
+	t.Parallel()
+	deadline := fmt.Errorf("query: %w", context.DeadlineExceeded)
+	for _, tc := range []struct {
+		name    string
+		failure *FactReadFailure
+		want    string
+	}{
+		{"read failed", &FactReadFailure{State: SourceUnavailable, Reason: "devhealthfacts: query team blockers failed", Class: FactReadFailureReadFailed, Cause: deadline}, failedReadTimedOut},
+		{"unclassified", &FactReadFailure{State: SourceUnavailable, Reason: "devhealthfacts: query team blockers failed", Cause: deadline}, failedReadTimedOut},
+		{"control budget keeps its sentence", &FactReadFailure{State: SourceUnavailable, Reason: failedReadProviderReason, Class: FactReadFailureBudgetExceeded, Cause: deadline}, failedReadBudget},
+		{"control contended keeps its sentence", &FactReadFailure{State: SourceUnavailable, Reason: "devhealthfacts: query project mix contended", Class: FactReadFailureContended, Cause: deadline}, failedReadContended},
+		{"control other cause", &FactReadFailure{State: SourceUnavailable, Reason: "devhealthfacts: query team blockers failed", Class: FactReadFailureReadFailed, Cause: errors.New("boom")}, failedReadGeneric},
+	} {
+		if _, reason := classifyFactReadError(FactBlockers, tc.failure); reason != tc.want {
+			t.Errorf("%s: reason %q, want %q", tc.name, reason, tc.want)
+		}
 	}
 }
