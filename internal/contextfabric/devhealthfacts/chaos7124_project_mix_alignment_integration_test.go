@@ -145,8 +145,9 @@ func TestCHAOS7124RollupNullLatestRepoIDDoesNotReviveOlderRepository(t *testing.
 		f.orgID, repoUUID("repo-a"), "ghpr:acme/repo-a#7", "team-1", "team-1", "linked_issue", uint8(1), "high", f.at)
 
 	f.assertProjectMix("proj-1", "owning_team_rollup", map[string]float64{"feature_delivery": 1}, 1, "wu-moved's latest row has no repository")
-	if got := f.projectWithoutRepoLink("proj-1"); got != 2 {
-		t.Fatalf("proj-1: work_units_without_repo_link = %d, want 1 (wu-moved's latest row has no repository, so it is disclosed as excluded, not counted)", got)
+	const wantWithoutRepoLink = 1
+	if got := f.projectWithoutRepoLink("proj-1"); got != wantWithoutRepoLink {
+		t.Fatalf("proj-1: work_units_without_repo_link = %d, want %d (wu-moved's latest row has no repository, so it is disclosed as excluded, not counted)", got, wantWithoutRepoLink)
 	}
 }
 
