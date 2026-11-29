@@ -944,9 +944,8 @@ var ProductionColumns = map[string][]Column{
 		{Name: "due_at", Type: "Nullable(DateTime64(3))"},
 		{Name: "org_id", Type: "String"},
 		// Ops migration 100: server insert time the presence view's
-		// work_item_column arm exposes as last_synced. TEST DDL: defaults to
-		// updated_at.
-		{Name: "ingested_at", Type: "DateTime64(3, 'UTC') DEFAULT updated_at"},
+		// work_item_column arm exposes as last_synced; same default as ops.
+		{Name: "ingested_at", Type: "DateTime64(3, 'UTC') DEFAULT now64(3)"},
 	},
 }
 
