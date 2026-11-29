@@ -125,7 +125,10 @@ func TestEveryProducerCursorSitsAtTheRowsIngestStamp(t *testing.T) {
 	mustExec(t, ctx, direct, `INSERT INTO team_project_ownership (org_id, provider, team_id, project_id, project_key, source, valid_from, valid_to, updated_at, last_synced) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 		orgID, "github", teamID, projectID, "CURSOR", "native", provider, nil, provider, provider)
 
-	// The ingest stamps of the rows each table's producer reads. A folded
+	// devhealthschema:not-a-production-replica these keys are table NAMES selecting which seeded ingest stamps a producer's rows must sit at; no column, type or engine is declared.
+	// The ingest stamps of the rows each table's producer reads. The hierarchy
+	// producer reads every work item row (a row with no parent retracts the
+	// edges it held), so the parent row sits at its own stamp. A folded
 	// position (the newest of a row's own stamp and a stamp it joins) is
 	// seeded so the row's own stamp is the newest: the parent's (2) under the
 	// child's (3), the mapping's (7) under the incident's (8), the repository's
@@ -134,7 +137,7 @@ func TestEveryProducerCursorSitsAtTheRowsIngestStamp(t *testing.T) {
 	ingestStamps := map[string][]time.Time{
 		"repos":                                {ingested(1)},
 		"work_items":                           {ingested(2), ingested(3)},
-		"work_items_hierarchy":                 {ingested(3)},
+		"work_items_hierarchy":                 {ingested(2), ingested(3)},
 		"work_items_project_membership":        {ingested(4)},
 		"git_pull_requests":                    {ingested(5)},
 		"deployments":                          {ingested(6)},
@@ -215,8 +218,10 @@ func TestEveryProducerCursorSitsAtTheRowsIngestStamp(t *testing.T) {
 		if planted.planted == 0 {
 			t.Fatal("the plant matched nothing: the producer no longer names r.last_synced")
 		}
-		if msg := cursorPositionMismatch(positions, ingestStamps["git_pull_request_reviews"]); msg != "" {
-			t.Errorf("planted git_pull_request_reviews on r.submitted_at: %s", msg)
+		msg := cursorPositionMismatch(positions, ingestStamps["git_pull_request_reviews"])
+		if msg == "" {
+			t.Fatal("reviews paging on r.submitted_at passed the check: it cannot tell a provider time from an ingest stamp")
 		}
+		t.Logf("the plant is caught: %s", msg)
 	})
 }
