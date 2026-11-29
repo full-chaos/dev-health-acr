@@ -523,6 +523,7 @@ func (s *TeamsProjectsSource) recordConsumed(fromCursor string) func(orgID, curs
 // omission telemetry reads as health -- measurement failing toward fine.
 type ambiguityLedger struct {
 	mu          sync.Mutex
+	teamEdges   int
 	conflicts   map[string]struct{}
 	retractions map[retractionReason]int
 }
@@ -624,6 +625,9 @@ type teamAuthorizationLedger struct {
 	mu       sync.Mutex
 	admitted int
 	denied   int
+	// quarantined counts team rows skipped at the producer because the id is
+	// blank or has surrounding whitespace.
+	quarantined int
 	// large (CHAOS-7139) holds teams whose owned-repository list is above the
 	// generic 200 bound (team id -> count), so an operator can see a big team
 	// is being projected under the widened entity bound, or (count above
@@ -681,6 +685,31 @@ func (l *teamAuthorizationLedger) record(hasOwnedRepositories bool) {
 	}
 }
 
+func (l *teamAuthorizationLedger) recordQuarantinedID() {
+	if l == nil {
+		return
+	}
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	l.quarantined++
+}
+
+func (l *teamAuthorizationLedger) quarantinedIDs() int {
+	if l == nil {
+		return 0
+	}
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	return l.quarantined
+}
+
+// teamIDQuarantined reports a team id the hosted evidence route would refuse
+// (blank, or with surrounding whitespace). The producer never mints it, so no
+// entity, edge or ref names a team the route cannot expand.
+func teamIDQuarantined(id string) bool {
+	return id == "" || strings.TrimSpace(id) != id
+}
+
 func (l *teamAuthorizationLedger) counts() (admitted, denied int) {
 	if l == nil {
 		return 0, 0
@@ -710,7 +739,7 @@ func (s *TeamsProjectsSource) teamAuthLedgerFor(orgID string, fromScratch bool) 
 // an organization with zero admitted denies every team and that should be
 // visible, not silently absent). Carries counts and the org id only --
 // never a team id or name.
-func logTeamAuthorizationTelemetry(ctx context.Context, logger *slog.Logger, orgID string, ledger *teamAuthorizationLedger) {
+func logTeamAuthorizationTelemetry(ctx context.Context, logger *slog.Logger, orgID string, ledger *teamAuthorizationLedger, edgesQuarantined int) {
 	if logger == nil {
 		return
 	}
@@ -719,10 +748,18 @@ func logTeamAuthorizationTelemetry(ctx context.Context, logger *slog.Logger, org
 	// rows at all, e.g. an org with no teams, or a page with none) is
 	// itself informative and must not read as "telemetry never ran".
 	admitted, denied := ledger.counts()
+	quarantined := ledger.quarantinedIDs()
 	logger.InfoContext(ctx, "devhealthsource team authorization scoped by ownership",
 		"org_id", contextfabric.SanitizeLogAttr(redactOrg(orgID)), "source", TeamsProjectsSourceName,
 		"teams_admitted_by_ownership", admitted,
-		"teams_denied_no_ownership_data", denied)
+		"teams_denied_no_ownership_data", denied,
+		"teams_id_quarantined", quarantined,
+		"team_edges_id_quarantined", edgesQuarantined)
+	if quarantined > 0 || edgesQuarantined > 0 {
+		logger.WarnContext(ctx, "devhealthsource quarantined team rows and edges whose team id is blank or has surrounding whitespace",
+			"org_id", contextfabric.SanitizeLogAttr(redactOrg(orgID)), "source", TeamsProjectsSourceName,
+			"teams_id_quarantined", quarantined, "team_edges_id_quarantined", edgesQuarantined)
+	}
 	// CHAOS-7139: one Warn per team above the generic 200 bound. Team id and
 	// counts only (ids are canonical, never names). Sorted for stable output.
 	large := ledger.unwarnedLargeTeams()
@@ -759,6 +796,7 @@ func logTeamAuthorizationTelemetry(ctx context.Context, logger *slog.Logger, org
 // data" from "ownership rows the graph cannot represent".
 type repositoryOwnershipLedger struct {
 	mu         sync.Mutex
+	teamEdges  int
 	asserted   int
 	closed     int
 	inferred   int
@@ -878,6 +916,7 @@ func logRepositoryOwnershipTelemetry(ctx context.Context, logger *slog.Logger, o
 // The two numbers answer different questions and both are logged.
 type presenceTelemetryLedger struct {
 	mu             sync.Mutex
+	teamEdges      int
 	reads          map[string]int      // "source\x00subject_kind" -> rows read
 	unresolved     map[string]struct{} // distinct "provider\x00project_id" with zero projects matches
 	unresolvedRows int                 // total ROWS dropped for an unresolved key (can exceed len(unresolved))
@@ -1353,8 +1392,10 @@ func (s *TeamsProjectsSource) NextProjectionBatch(ctx context.Context, checkpoin
 		logTableReadPages(ctx, s.logger, checkpoint.OrgID, presence)
 	}()
 	teamAuth := s.teamAuthLedgerFor(strings.TrimSpace(checkpoint.OrgID), fromScratch)
-	defer logTeamAuthorizationTelemetry(ctx, s.logger, checkpoint.OrgID, teamAuth)
 	repoOwnership := s.repositoryOwnershipLedgerFor(strings.TrimSpace(checkpoint.OrgID), fromScratch)
+	defer func() {
+		logTeamAuthorizationTelemetry(ctx, s.logger, checkpoint.OrgID, teamAuth, ledger.teamEdgesQuarantinedCount()+presence.teamEdgesQuarantinedCount()+repoOwnership.teamEdgesQuarantinedCount())
+	}()
 	defer logRepositoryOwnershipTelemetry(ctx, s.logger, checkpoint.OrgID, repoOwnership)
 	windowPresence := &presenceTelemetryLedger{}
 	defer logWorkItemTeamCollapsed(ctx, s.logger, checkpoint.OrgID, windowPresence)
@@ -1584,6 +1625,10 @@ func fetchTeams(ctx context.Context, client contextpacket.ClickHouseQueryClient,
 		var observedAt time.Time
 		if err := r.Scan(&id, &name, &description, &provider, &nativeKey, &isActive, &goneAt, &observedAt, &projectKeys, &ownedRepos); err != nil {
 			return nil, err
+		}
+		if teamIDQuarantined(id) {
+			teamAuth.recordQuarantinedID()
+			return []candidate{progressCandidate(observedAt.UTC(), id)}, nil
 		}
 		observedAt = observedAt.UTC()
 		hasOwnedRepositories := len(ownedRepos) > 0
@@ -1928,4 +1973,55 @@ func hasHexIDSuffix(segment string) bool {
 		}
 	}
 	return true
+}
+
+func (l *ambiguityLedger) recordTeamEdgeQuarantined() {
+	if l != nil {
+		l.mu.Lock()
+		l.teamEdges++
+		l.mu.Unlock()
+	}
+}
+
+func (l *ambiguityLedger) teamEdgesQuarantinedCount() int {
+	if l == nil {
+		return 0
+	}
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	return l.teamEdges
+}
+
+func (l *presenceTelemetryLedger) recordTeamEdgeQuarantined() {
+	if l != nil {
+		l.mu.Lock()
+		l.teamEdges++
+		l.mu.Unlock()
+	}
+}
+
+func (l *presenceTelemetryLedger) teamEdgesQuarantinedCount() int {
+	if l == nil {
+		return 0
+	}
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	return l.teamEdges
+}
+
+func (l *repositoryOwnershipLedger) recordTeamEdgeQuarantined() {
+	if l != nil {
+		l.mu.Lock()
+		l.teamEdges++
+		l.mu.Unlock()
+	}
+}
+
+func (l *repositoryOwnershipLedger) teamEdgesQuarantinedCount() int {
+	if l == nil {
+		return 0
+	}
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	return l.teamEdges
 }
