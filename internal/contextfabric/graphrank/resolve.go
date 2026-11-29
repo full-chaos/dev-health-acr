@@ -2403,7 +2403,9 @@ func ResolveSubjectsWithCommitBasis(ctx context.Context, principal storage.Princ
 		// caller ever receives. Return empty sets rather than that debris.
 		return resolution, offerMaterial, make(contextfabric.CommitBasisSet), make(contextfabric.CommitDecisionDigestSet), err
 	}
+	before := slices.Clone(resolution.Committed)
 	resolution, absent := commitNamedHandle(ctx, principal, request, frame, deps, resolution, bases, digests)
+	traceExplicitHandleDecisions(deps.ResolutionTracer, request.RequestID, before, resolution.Committed, bases)
 	offerMaterial = withoutUndecidingHandle(offerMaterial, absent)
 	return resolution, offerMaterial, bases, digests, nil
 }
