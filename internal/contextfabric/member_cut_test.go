@@ -30,6 +30,9 @@ var memberCutGraphPaths []RelationshipPath
 
 var memberCutWrapSynthesizer func(AnswerSynthesizer) AnswerSynthesizer
 
+// memberCutResults, when set, is the result store the fixture engine saves to.
+var memberCutResults InvestigationResultStore
+
 // memberCutDegradedReasons pairs each degrading detail with its reason, as the
 // graph reader mints them.
 func memberCutDegradedReasons() []string {
@@ -135,6 +138,7 @@ func memberCutEngineNaming(t *testing.T, gaps int, cited []int, reserve time.Dur
 		})),
 		Requirements: deriver,
 		Telemetry:    telemetry,
+		Results:      memberCutResults,
 	}, func() EngineOptions {
 		options := budgetStageOptions(serverItemCeiling, reserve)
 		options.MaxSerializedBytes = maxBytes
@@ -353,6 +357,22 @@ func TestACohortOfAnotherKindIsNotCut(t *testing.T) {
 		attempt := (&Engine{}).planMemberCut(context.Background(), synthesisAssemblyParams{Graph: GraphContext{Cohort: cohort}}, assemblyTelemetry{}, InvestigationResult{Cohort: cohort}, 71, 66)
 		if attempt.Declined != MemberCutCohortKind {
 			t.Errorf("kind %q: declined = %q, want %q", kind, attempt.Declined, MemberCutCohortKind)
+		}
+	}
+}
+
+// A name that sits next to Unicode punctuation is still a whole word: the
+// boundary is a letter, a digit or an underscore, never a byte at or above 0x80.
+func TestAShortMemberNameBesideUnicodePunctuationIsNamed(t *testing.T) {
+	member := SubjectRef{Kind: SubjectProject, CanonicalID: "project_001", Label: "AI"}
+	for _, prose := range []string{"The AI\u2014team is stretched.", "\u201cAI\u201d is late.", "Owned by AI\u2026"} {
+		if !namedInProse(member, answerProse(InvestigationResult{CurrentState: prose})) {
+			t.Errorf("prose %q does not name AI", prose)
+		}
+	}
+	for _, prose := range []string{"The AI\u00e9 team.", "The \u00e9AI team.", "The AI\u0663 team."} {
+		if namedInProse(member, answerProse(InvestigationResult{CurrentState: prose})) {
+			t.Errorf("prose %q names AI inside a longer word", prose)
 		}
 	}
 }

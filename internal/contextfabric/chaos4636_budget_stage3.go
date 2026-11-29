@@ -582,7 +582,8 @@ func (e *Engine) fitAssembledResult(ctx context.Context, principal storage.Princ
 			default:
 				cut.Declined = MemberCutSynthesisFailed
 			}
-			e.recordMemberCut(ctx, principal, plan, cutMeasured, cut, budget)
+			event := memberCutEventFor(plan, cutMeasured, cut, budget)
+			outPending.MemberCut = &event
 		}()
 		narrowed, before, after = cut.Input, cut.Input.Before, cut.Input.After
 		recompose, cutBasis = cut.Recompose, cut.Basis

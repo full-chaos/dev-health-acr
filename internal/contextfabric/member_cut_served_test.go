@@ -397,3 +397,27 @@ func TestARankingThatCitesEveryMemberIsServedCutNotRefused(t *testing.T) {
 		t.Fatalf("limitations = %q, want the cut stated as %q", result.Limitations, want)
 	}
 }
+
+// The cut fits the document, but the decisive fit and save still run after it
+// and can withhold the answer: the event records served at the exit, not at the
+// fit.
+func TestACutThatFitsButIsWithheldAfterwardIsNotRecordedAsServed(t *testing.T) {
+	memberCutWrapSynthesizer = func(inner AnswerSynthesizer) AnswerSynthesizer {
+		var modelCalls int
+		var composed []SynthesisInput
+		return failingModel{inner: inner, modelCalls: &modelCalls, composed: &composed}
+	}
+	t.Cleanup(func() { memberCutWrapSynthesizer = nil })
+	memberCutResults = failingSaveStore{staticResultStore: &staticResultStore{}, saveErr: errors.New("save failed")}
+	t.Cleanup(func() { memberCutResults = nil })
+	telemetry := &recordingTelemetry{}
+	if _, err := investigateMemberCut(t, memberCutEngineAtCeiling(t, memberCutGaps, nil, 0, 0, memberCutCallerCap, telemetry)); err == nil {
+		t.Fatal("err = nil, want the save failure")
+	}
+	if len(telemetry.memberCuts) != 1 {
+		t.Fatalf("member-cut events = %+v, want one", telemetry.memberCuts)
+	}
+	if event := telemetry.memberCuts[0]; event.Served {
+		t.Fatalf("member-cut event = %+v, want served=false for an answer never delivered", event)
+	}
+}

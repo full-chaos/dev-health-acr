@@ -4,6 +4,7 @@ import (
 	"context"
 	"sort"
 	"strings"
+	"unicode"
 	"unicode/utf8"
 
 	contractsv1 "github.com/full-chaos/dev-health-acr/internal/contracts/v1"
@@ -63,6 +64,9 @@ const (
 	MemberCutNamesCutMember MemberCutDeclined = "names_cut_member"
 	// MemberCutSynthesisFailed: the synthesis over the cut cohort failed.
 	MemberCutSynthesisFailed MemberCutDeclined = "synthesis_failed"
+	// MemberCutWithheld: the cut answer fit the budget, but the decisive fit,
+	// validation or save that follows withheld it, so the caller got no answer.
+	MemberCutWithheld MemberCutDeclined = "withheld_after_cut"
 )
 
 // MemberCutKeepBasis is the CLOSED vocabulary of how the number of kept
@@ -85,8 +89,8 @@ type memberCutAttempt struct {
 	// Cut is the members the cut removed.
 	Cut    []SubjectRef
 	Listed int
-	// Uncited is how many listed members the first answer neither cites nor
-	// names: the members cut first.
+	// Uncited is how many CUTTABLE members the first answer neither cites nor
+	// names (the top-ranked member is never counted): the members cut first.
 	Uncited int
 	Kept    int
 	Basis   contractsv1.ContextFabricNarrowingBasis
@@ -107,14 +111,16 @@ type MemberCutEvent struct {
 	MaxItems    int
 	ItemsBefore int
 	Listed      int
-	Uncited     int
-	Kept        int
-	Need        int
-	KeepBy      MemberCutKeepBasis
-	Basis       contractsv1.ContextFabricNarrowingBasis
-	Recomposed  bool
-	Served      bool
-	Declined    MemberCutDeclined
+	// Uncited counts cuttable members only: the top-ranked member is
+	// excluded, so it is not "members the answer does not name".
+	Uncited    int
+	Kept       int
+	Need       int
+	KeepBy     MemberCutKeepBasis
+	Basis      contractsv1.ContextFabricNarrowingBasis
+	Recomposed bool
+	Served     bool
+	Declined   MemberCutDeclined
 }
 
 // memberCutBasis names the order the list is cut in, or false when the list
@@ -253,8 +259,15 @@ func containsWord(text, name string) bool {
 			return false
 		}
 		start, end := from+at, from+at+len(name)
-		beforeOK := start == 0 || !isWordByte(text[start-1])
-		afterOK := end == len(text) || !isWordByte(text[end])
+		beforeOK, afterOK := true, true
+		if start > 0 {
+			before, _ := utf8.DecodeLastRuneInString(text[:start])
+			beforeOK = !isProseWordRune(before)
+		}
+		if end < len(text) {
+			after, _ := utf8.DecodeRuneInString(text[end:])
+			afterOK = !isProseWordRune(after)
+		}
 		if beforeOK && afterOK {
 			return true
 		}
@@ -262,8 +275,8 @@ func containsWord(text, name string) bool {
 	}
 }
 
-func isWordByte(b byte) bool {
-	return b == '_' || (b >= '0' && b <= '9') || (b >= 'a' && b <= 'z') || b >= 0x80
+func isProseWordRune(r rune) bool {
+	return r == '_' || unicode.IsLetter(r) || unicode.IsDigit(r)
 }
 
 // memberCutKeep is how many members the cut keeps and how that was decided.
@@ -360,12 +373,33 @@ func (e *Engine) planMemberCut(ctx context.Context, params synthesisAssemblyPara
 	return attempt
 }
 
-// recordMemberCut emits the one decision line of a member-cut decision.
+// recordMemberCut emits the one decision line of a member-cut decision that
+// ended before an answer was built.
 func (e *Engine) recordMemberCut(ctx context.Context, principal storage.Principal, plan *AnswerPlan, before MeasuredAttempt, attempt memberCutAttempt, budget ResponseBudget) {
 	if e.telemetry == nil || attempt.Declined == MemberCutNotItemsAxis {
 		return
 	}
-	e.telemetry.RecordMemberCut(ctx, principal, MemberCutEvent{
+	e.telemetry.RecordMemberCut(ctx, principal, memberCutEventFor(plan, before, attempt, budget))
+}
+
+// publishMemberCut publishes the decision of a cut that ran, ONCE, from
+// Investigate's exit, which decides served: the fit that accepted the cut is
+// followed by the decisive fit, validation and save, any of which can still
+// withhold the answer.
+func (e *Engine) publishMemberCut(ctx context.Context, principal storage.Principal, event *MemberCutEvent, answered bool) {
+	if e.telemetry == nil || event == nil {
+		return
+	}
+	published := *event
+	published.Served = answered && published.Declined == MemberCutNotApplicable
+	if !answered && published.Declined == MemberCutNotApplicable {
+		published.Declined = MemberCutWithheld
+	}
+	e.telemetry.RecordMemberCut(ctx, principal, published)
+}
+
+func memberCutEventFor(plan *AnswerPlan, before MeasuredAttempt, attempt memberCutAttempt, budget ResponseBudget) MemberCutEvent {
+	return MemberCutEvent{
 		Family:      plan.Family,
 		Stage:       contractsv1.ContextFabricPlanNarrowingAssembledResult,
 		Pass:        answerPassFirst,
@@ -381,7 +415,7 @@ func (e *Engine) recordMemberCut(ctx context.Context, principal storage.Principa
 		Recomposed:  attempt.Recompose != nil,
 		Served:      attempt.Declined == MemberCutNotApplicable,
 		Declined:    attempt.Declined,
-	})
+	}
 }
 
 // answerNamesAny reports whether the answer names one of the subjects, in its

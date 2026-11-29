@@ -1115,6 +1115,9 @@ type assemblyTelemetry struct {
 	// REPLACED per finalize, like CohortRanked, because it describes the
 	// served member set; nil when the cohort was not narrowed.
 	CohortNarrowingDisclosure *CohortNarrowingDisclosureEvent
+	// MemberCut is the decision of a member cut that ran, published at
+	// Investigate's exit with the served flag that exit decides.
+	MemberCut *MemberCutEvent
 	// ClientSynthesisInput is the synthesis input this pass built for a turn
 	// that asked to write its own answer. It never rides on the result; the
 	// engine delivers the one of the served pass after the result is saved.
