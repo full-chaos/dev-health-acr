@@ -300,6 +300,24 @@ func (r *schemaRegistry) validateArray(schemaName string, schema map[string]any,
 			}
 		}
 	}
+	if containsSchema, ok := schema["contains"].(map[string]any); ok {
+		matches := 0
+		for i, item := range value {
+			if r.validateAt(schemaName, containsSchema, item, fmt.Sprintf("%s[%d]", path, i), cloneStack(refStack)) == nil {
+				matches++
+			}
+		}
+		minMatches := 1
+		if min, ok := integerKeyword(schema, "minContains"); ok {
+			minMatches = min
+		}
+		if matches < minMatches {
+			return fmt.Errorf("%s: %d items match contains, minimum is %d", path, matches, minMatches)
+		}
+		if max, ok := integerKeyword(schema, "maxContains"); ok && matches > max {
+			return fmt.Errorf("%s: %d items match contains, maximum is %d", path, matches, max)
+		}
+	}
 	return nil
 }
 
@@ -381,6 +399,7 @@ var supportedAssertions = map[string]bool{
 	"properties": true, "required": true, "additionalProperties": true,
 	"minProperties": true, "maxProperties": true,
 	"items": true, "minItems": true, "maxItems": true, "uniqueItems": true,
+	"contains": true, "minContains": true, "maxContains": true,
 	"minLength": true, "maxLength": true, "pattern": true, "format": true,
 	"minimum": true, "maximum": true,
 	"allOf": true, "anyOf": true, "oneOf": true, "not": true,
@@ -415,7 +434,7 @@ func (r *schemaRegistry) checkSchema(schema map[string]any, path string) error {
 					return err
 				}
 			}
-		case "items", "not", "if", "then", "else":
+		case "items", "contains", "not", "if", "then", "else":
 			child, ok := value.(map[string]any)
 			if !ok {
 				return fmt.Errorf("%s.%s must be a schema object", path, key)
@@ -453,7 +472,7 @@ func (r *schemaRegistry) checkSchema(schema map[string]any, path string) error {
 			if values, ok := value.([]any); !ok || len(values) == 0 {
 				return fmt.Errorf("%s.enum must be a non-empty array", path)
 			}
-		case "minProperties", "maxProperties", "minItems", "maxItems", "minLength", "maxLength":
+		case "minProperties", "maxProperties", "minItems", "maxItems", "minLength", "maxLength", "minContains", "maxContains":
 			if n, ok := jsonInteger(value); !ok || n < 0 {
 				return fmt.Errorf("%s.%s must be a non-negative integer", path, key)
 			}
@@ -466,6 +485,11 @@ func (r *schemaRegistry) checkSchema(schema map[string]any, path string) error {
 				return fmt.Errorf("%s.%s must be boolean", path, key)
 			}
 		}
+	}
+	min, hasMin := integerKeyword(schema, "minContains")
+	max, hasMax := integerKeyword(schema, "maxContains")
+	if hasMin && hasMax && min > max {
+		return fmt.Errorf("%s.minContains %d exceeds maxContains %d", path, min, max)
 	}
 	return nil
 }
