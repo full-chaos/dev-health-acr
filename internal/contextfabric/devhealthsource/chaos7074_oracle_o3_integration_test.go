@@ -172,44 +172,64 @@ func o3Population(t *testing.T, ctx context.Context, direct clickhousedriver.Con
 	}
 	repoRows.Close()
 	rows, err := direct.Query(ctx, `
-SELECT provider, repo_key, repo_name FROM (
-  SELECT provider, ifNull(toString(repo_id), '') AS repo_key,
-         if(isNull(repo_id), repo_full_name, '') AS repo_name,
-         min(valid_from) AS first_from,
-         countIf(isNull(valid_to)) > 0 AS open_exists,
-         maxIf(valid_to, isNotNull(valid_to)) AS latest_closed_to
-  FROM team_repo_ownership FINAL
-  WHERE org_id = ? AND team_id = ?
-  GROUP BY provider, repo_id, team_id, source, if(isNull(repo_id), repo_full_name, '')
-)
-WHERE first_from <= now64(3) AND (open_exists OR latest_closed_to > now64(3))`, orgID, teamID)
+SELECT provider, ifNull(toString(repo_id), '') AS own_id, repo_full_name, source,
+       valid_from <= now64(3) AS started, isNull(valid_to) AS is_open, ifNull(valid_to > now64(3), 0) AS not_ended
+FROM team_repo_ownership FINAL
+WHERE org_id = ? AND team_id = ?`, orgID, teamID)
 	if err != nil {
 		t.Fatalf("path 2 query: %v", err)
 	}
 	defer rows.Close()
-	seen := map[string]bool{}
+	// Resolve identity per row first (own id wins, else provider + lower-cased
+	// name), then group by the production key (provider, repo_key, team, source).
+	type fact struct {
+		open, notEnded, byName bool
+	}
+	facts := map[[3]string]*fact{}
 	for rows.Next() {
-		var provider, key, name string
-		if err := rows.Scan(&provider, &key, &name); err != nil {
+		var provider, ownID, name, source string
+		var started, isOpen, notEnded uint8
+		if err := rows.Scan(&provider, &ownID, &name, &source, &started, &isOpen, &notEnded); err != nil {
 			t.Fatal(err)
 		}
+		if started == 0 {
+			continue
+		}
+		key, resolvedByName := ownID, false
 		if key == "" {
-			resolved, ok := byName[provider+"\x00"+strings.ToLower(name)]
-			if !ok {
-				nullRepoID++
-				continue
-			}
-			key = resolved
+			key = byName[provider+"\x00"+strings.ToLower(name)] // "" when no repos row matches
+			resolvedByName = key != ""
+		}
+		k := [3]string{provider, key, source}
+		f := facts[k]
+		if f == nil {
+			f = &fact{}
+			facts[k] = f
+		}
+		f.open = f.open || isOpen != 0
+		f.notEnded = f.notEnded || notEnded != 0
+		f.byName = f.byName || resolvedByName
+	}
+	if err := rows.Err(); err != nil {
+		t.Fatal(err)
+	}
+	seen := map[string]bool{}
+	for k, f := range facts {
+		if !f.open && !f.notEnded {
+			continue
+		}
+		if k[1] == "" {
+			nullRepoID++
+			continue
+		}
+		if f.byName {
 			nameResolved++
 		}
-		id := "repository:" + key
+		id := "repository:" + k[1]
 		if !seen[id] {
 			seen[id] = true
 			ids = append(ids, id)
 		}
-	}
-	if err := rows.Err(); err != nil {
-		t.Fatal(err)
 	}
 	return ids, nullRepoID, nameResolved
 }
