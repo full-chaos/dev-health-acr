@@ -23,6 +23,11 @@ import (
 // the one route-level test that needs to vary it.
 func newCompletenessAuthorityTestApp(t *testing.T, results contextfabric.InvestigationResultStore, authorityEnabled bool) (*App, string, *bytes.Buffer) {
 	t.Helper()
+	return newCompletenessAuthorityTestAppWithFlags(t, results, authorityEnabled, false)
+}
+
+func newCompletenessAuthorityTestAppWithFlags(t *testing.T, results contextfabric.InvestigationResultStore, authorityEnabled, symmetricEnabled bool) (*App, string, *bytes.Buffer) {
+	t.Helper()
 	logs := &bytes.Buffer{}
 	now := time.Date(2026, 8, 12, 12, 0, 0, 0, time.UTC)
 	audit := memory.NewAuditStore()
@@ -41,7 +46,7 @@ func newCompletenessAuthorityTestApp(t *testing.T, results contextfabric.Investi
 		t.Fatal(err)
 	}
 	provider := StaticCapabilitiesProvider{Now: func() time.Time { return now }, Value: hostedCapabilities()}
-	app, err := NewApp(AppConfig{ServiceName: "acr", ServiceVersion: "test", RequestTimeout: time.Second, ServerCompletenessAuthorityEnabled: authorityEnabled}, Dependencies{
+	app, err := NewApp(AppConfig{ServiceName: "acr", ServiceVersion: "test", RequestTimeout: time.Second, ServerCompletenessAuthorityEnabled: authorityEnabled, ServerCompletenessAuthoritySymmetricEnabled: symmetricEnabled}, Dependencies{
 		Capabilities: provider, Limits: manager, Now: func() time.Time { return now },
 		Runtime: &RuntimeDependencies{
 			Credentials: credentials, Audit: audit, Entitlements: entitlements,
@@ -142,5 +147,70 @@ func TestByIDRoute_CompletenessAuthorityCorrectsWhenEnabled(t *testing.T) {
 	}
 	if served.Completeness.StatusCorrection == nil || *served.Completeness.StatusCorrection != *served.StatusCorrection {
 		t.Fatalf("served completeness.status_correction = %+v, want the result's record", served.Completeness.StatusCorrection)
+	}
+}
+
+// correctedByIDResult is a stored row an earlier read of the authority already
+// corrected: its outcome rows derive degraded, its status was lowered from the
+// model's complete to served, and it carries the record of that correction.
+func correctedByIDResult(served contractsv1.ContextFabricInvestigationStatus, direction contractsv1.ContextFabricStatusCorrectionDirection) contractsv1.ContextFabricInvestigationResult {
+	result := degradedByIDResult()
+	result.ResultID = "result_byid_corrected01"
+	result.Status = served
+	result.StatusCorrection = &contractsv1.ContextFabricStatusCorrection{ReplacedStatus: contractsv1.ContextFabricInvestigationComplete, Direction: direction}
+	result.Completeness = contextfabric.ComputeAnswerCompleteness(result)
+	return result
+}
+
+// TestByIDRoute_SymmetricAuthorityOnAnAlreadyCorrectedStoredRow pins the by-id
+// door with the symmetric flag on a row whose status the authority already
+// lowered: a lateral pair still corrects and keeps the earliest replaced
+// status, a row already at the derived status is served as stored, and the
+// flag off leaves the lateral pair alone.
+func TestByIDRoute_SymmetricAuthorityOnAnAlreadyCorrectedStoredRow(t *testing.T) {
+	for _, testCase := range []struct {
+		name          string
+		stored        contractsv1.ContextFabricInvestigationResult
+		symmetric     bool
+		wantStatus    contractsv1.ContextFabricInvestigationStatus
+		wantDirection contractsv1.ContextFabricStatusCorrectionDirection
+		wantDisagreed string
+		wantPair      bool
+	}{
+		{"partial_row_corrected_again_to_degraded", correctedByIDResult(contractsv1.ContextFabricInvestigationPartial, contractsv1.ContextFabricStatusCorrectionCompleteToPartial), true,
+			contractsv1.ContextFabricInvestigationDegraded, contractsv1.ContextFabricStatusCorrectionCompleteToDegraded, `"disagreed":true`, true},
+		{"partial_row_left_alone_with_the_flag_off", correctedByIDResult(contractsv1.ContextFabricInvestigationPartial, contractsv1.ContextFabricStatusCorrectionCompleteToPartial), false,
+			contractsv1.ContextFabricInvestigationPartial, contractsv1.ContextFabricStatusCorrectionCompleteToPartial, `"disagreed":true`, false},
+		{"degraded_row_already_at_the_derived_status", correctedByIDResult(contractsv1.ContextFabricInvestigationDegraded, contractsv1.ContextFabricStatusCorrectionCompleteToDegraded), true,
+			contractsv1.ContextFabricInvestigationDegraded, contractsv1.ContextFabricStatusCorrectionCompleteToDegraded, `"disagreed":false`, false},
+	} {
+		t.Run(testCase.name, func(t *testing.T) {
+			app, token, logs := newCompletenessAuthorityTestAppWithFlags(t, legacyResultStore{result: testCase.stored}, true, testCase.symmetric)
+			recorder := httptest.NewRecorder()
+			app.Handler().ServeHTTP(recorder, investigationResultRequest(t, token, testCase.stored.ResultID))
+			if recorder.Code != 200 {
+				t.Fatalf("status = %d, want 200 (body %s)", recorder.Code, recorder.Body.String())
+			}
+			var served contractsv1.ContextFabricInvestigationResult
+			if err := json.Unmarshal(recorder.Body.Bytes(), &served); err != nil {
+				t.Fatalf("served body did not decode: %v", err)
+			}
+			if err := served.Validate(); err != nil {
+				t.Fatalf("a served stored row must validate as a whole: %v", err)
+			}
+			want := contractsv1.ContextFabricStatusCorrection{ReplacedStatus: contractsv1.ContextFabricInvestigationComplete, Direction: testCase.wantDirection}
+			if testCase.wantPair {
+				want.DecidingRequirement, want.DecidingOutcome = "evidence/subject/team", contractsv1.ContextFabricRequirementUnavailable
+			}
+			if served.Status != testCase.wantStatus || served.StatusCorrection == nil || *served.StatusCorrection != want {
+				t.Fatalf("served status %q correction %+v, want %q and %+v", served.Status, served.StatusCorrection, testCase.wantStatus, want)
+			}
+			if served.Completeness.TerminalStatus != served.Status {
+				t.Fatalf("served completeness terminal status %q, want %q", served.Completeness.TerminalStatus, served.Status)
+			}
+			if !strings.Contains(logs.String(), testCase.wantDisagreed) {
+				t.Fatalf("the measurement must carry %s: %s", testCase.wantDisagreed, logs.String())
+			}
+		})
 	}
 }
