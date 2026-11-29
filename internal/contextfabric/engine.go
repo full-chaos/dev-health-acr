@@ -4030,7 +4030,9 @@ func (e *Engine) Investigate(ctx context.Context, principal storage.Principal, r
 		if err == nil && !scopeAllocationRead(familyOutcome) {
 			recordEmptyMemberSearch(&facts, familyOutcome.Frame, graphContext.Coverage, graphContext.Cohort, graphContext.CohortPopulation)
 		}
-		if err == nil && graphContext.OrganizationSubjectRead {
+		// Before the error check, like the scope-expansion line: a failed read
+		// is the turn an operator most needs the line for.
+		if graphContext.OrganizationSubjectRead {
 			if recorder, ok := e.telemetry.(OrganizationSubjectReadRecorder); ok {
 				recorder.RecordOrganizationSubjectRead(ctx, principal, OrganizationSubjectReadEventOf(familyOutcome.Frame, facts))
 			}

@@ -2,6 +2,7 @@ package contextfabric
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"testing"
 	"time"
@@ -67,6 +68,8 @@ type organizationRun struct {
 	served []FactKind
 	// committed is the subject retrieval commits, when set.
 	committed *SubjectRef
+	// readErr is the error the fact read returns; the turn then must fail.
+	readErr error
 }
 
 // runOrganizationQuestion drives Engine.Investigate through the production
@@ -111,7 +114,7 @@ func runOrganizationQuestionWith(t *testing.T, run0 organizationRun) organizatio
 		return CanonicalFactBundle{
 			Facts: read, Coverage: Coverage{Sources: []SourceObservation{}, DegradedReasons: []string{}},
 			Version: "ops-v1", Versions: map[FactKind]string{}, Watermarks: map[FactKind]string{},
-		}, nil
+		}, run0.readErr
 	})
 	interpretation := InterpretedQuestion{
 		Shape: ShapeOpen, RequestedJudgment: "the current state",
@@ -154,6 +157,12 @@ func runOrganizationQuestionWith(t *testing.T, run0 organizationRun) organizatio
 	request.RequestID = "request_organization_answer_01"
 	request.Options.AllowClarification = allowClarification
 	run.result, err = engine.Investigate(context.Background(), storage.Principal{OrgID: "org_role"}, request)
+	if run0.readErr != nil {
+		if !errors.Is(err, ErrFactReadAborted) {
+			t.Fatalf("Investigate() error = %v, want the fact read abort", err)
+		}
+		return run
+	}
 	if err != nil {
 		t.Fatalf("Investigate() error = %v", err)
 	}
@@ -313,6 +322,38 @@ func TestAnOrganizationInvestmentQuestionReadsTheOrganizationSubject(t *testing.
 				t.Fatalf("organization subject read lines = %d, want 1", len(lines))
 			}
 			assertRepairLine(t, lines[0], map[string]any{"reason": "investment", "survey_member_kind": "none", "organization_facts_read": testCase.read})
+		})
+	}
+}
+
+// TestTheOrganizationSubjectLineIsEmittedWhenTheFactReadFails holds that a
+// turn answered from the organization subject records its decision line even
+// when the fact read fails: the failed turn is the one an operator most needs
+// the line for.
+func TestTheOrganizationSubjectLineIsEmittedWhenTheFactReadFails(t *testing.T) {
+	for _, testCase := range []struct {
+		cell     string
+		proposal QuestionFrame
+		facts    []FactRequirement
+		reason   string
+		member   string
+	}{
+		{"investment", organizationProposal(nil, GoalAllocateInvestment), []FactRequirement{{Kind: FactInvestment}}, "investment", "none"},
+		{"survey with no members", organizationProposal(nil, GoalAssessState, GoalExplainDrivers), []FactRequirement{{Kind: FactHealth}}, "survey_no_members", "team"},
+	} {
+		t.Run(testCase.cell, func(t *testing.T) {
+			run := runOrganizationQuestionWith(t, organizationRun{
+				receipt: validModelReceiptFixture(ModelOperationInterpret), proposal: testCase.proposal,
+				facts: testCase.facts, allowClarification: true, noMembers: true, readErr: errors.New("fact source down"),
+			})
+			if len(run.subjects) == 0 {
+				t.Fatalf("the fact read never ran")
+			}
+			lines := linesWithMessage(t, run.logs.configured.String(), OrganizationSubjectReadLogMessage)
+			if len(lines) != 1 {
+				t.Fatalf("organization subject read lines = %d, want 1", len(lines))
+			}
+			assertRepairLine(t, lines[0], map[string]any{"reason": testCase.reason, "survey_member_kind": testCase.member, "organization_facts_read": float64(0)})
 		})
 	}
 }
