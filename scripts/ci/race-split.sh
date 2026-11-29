@@ -56,6 +56,17 @@ case "$name" in
   api) pkg_dir="internal/api" ;;
   *) printf 'usage: %s devhealthfacts|devhealthsource|factoracle|api heavy|rest|verify|partition\n' "${0##*/}" >&2; exit 2 ;;
 esac
+# active_runs prints the run steps of ci.yml (all jobs, or one job id) with
+# shell comment lines removed, read from the parsed YAML: a marker in a YAML or
+# shell comment is not wired.
+active_runs() {
+  if [ -n "${1:-}" ]; then
+    (cd "$root" && go run ./scripts/ci/ciruns -job "$1" .github/workflows/ci.yml)
+  else
+    (cd "$root" && go run ./scripts/ci/ciruns .github/workflows/ci.yml)
+  fi
+}
+
 list="$root/scripts/ci/$name-heavy-tests.txt"
 pkg="./$pkg_dir"
 
@@ -183,20 +194,22 @@ unit_rest() {
 # (leg 10), everything else (leg 5). Names of <package>-unit-rest-extra-tests.txt
 # leave legs 7 and 10 and run in leg 5.
 unit_partition_three_way() {
-  local wf="$root/.github/workflows/ci.yml" want n all a b skipped c counted bad lost problems
+  local unit_runs runs want n all a b skipped c counted bad lost problems
   problems="$(extra_problems; rest_extra_problems)"
   if [ -n "$problems" ]; then printf '%s\n' "$problems" >&2; return 1; fi
+  unit_runs="$(active_runs unit)" || return 1
+  runs="$(active_runs)" || return 1
   for want in "race-split.sh $name unit-rest)" "race-split.sh $name unit-heavy)" "race-split.sh $name unit-mid)"; do
     # The `unit` job only: `unit-dedicated` carries the same steps (a contract
     # check keeps the two identical), so a count over the whole file would see two.
-    n="$(awk '/^  unit:$/ { g=1; print; next } g && /^  [A-Za-z0-9_-]+:/ { g=0 } g' "$wf" | grep -cF -- "$want" || true)"
+    n="$(grep -cF -- "$want" <<<"$unit_runs" || true)"
     [ "$n" -eq 1 ] || { printf 'the unit job of ci.yml must use "%s" exactly once, found %s\n' "$want" "$n" >&2; return 1; }
   done
   # -run vs -skip decides whether a part selects or excludes its tests: swapping one
   # keeps the selector text but doubles or drops tests.
   for want in 'skip|unit-rest' 'run|unit-heavy' 'run|unit-mid'; do
     flag="${want%%|*}"; mode="${want#*|}"
-    grep -qE -- "GOFLAGS=\"-trimpath -$flag=\\\$\(scripts/ci/race-split\.sh $name $mode\)\"" "$wf" \
+    grep -qE -- "GOFLAGS=\"-trimpath -$flag=\\\$\(scripts/ci/race-split\.sh $name $mode\)\"" <<<"$runs" \
       || { printf 'ci.yml must pass "%s" to -%s\n' "$mode" "$flag" >&2; return 1; }
   done
   all="$(go test -list '.' "$pkg" | grep -E '^(Test|Fuzz|Example)' | LC_ALL=C sort -u)"
@@ -222,7 +235,7 @@ case "${2:-}" in
   heavy|rest) regex ;;
   partition)
     cd "$root"
-    wf="$root/.github/workflows/ci.yml"
+    runs="$(active_runs)"
     unit_mode=heavy
     unit_regex="$(regex)"
     if [ "$name" = devhealthsource ] || [ "$name" = devhealthfacts ]; then
@@ -238,14 +251,14 @@ case "${2:-}" in
     fi
     for want in "race-split.sh $name rest)" "race-split.sh $name $unit_mode)"; do
       [ "$unit_mode" = unit-heavy ] && [ "$want" = "race-split.sh $name rest)" ] && want="race-split.sh $name unit-heavy)"
-      grep -qF -- "$want" "$wf" || { printf 'ci.yml never uses "%s"\n' "$want" >&2; exit 1; }
+      grep -qF -- "$want" <<<"$runs" || { printf 'ci.yml never uses "%s"\n' "$want" >&2; exit 1; }
     done
     # CHAOS-12717: the flag decides the split as much as the list (the Codex
     # #1967 r1 class): the rest job must -skip the list and the heavy job must
     # -run it, each exactly once, or a job runs the other half too.
     for want in 'skip|rest' 'run|heavy'; do
       flag="${want%%|*}"; mode="${want#*|}"
-      n="$(grep -cE -- "GOFLAGS=\"-trimpath -$flag=\\\$\(scripts/ci/race-split\.sh $name $mode\)\"" "$wf" || true)"
+      n="$(grep -cE -- "GOFLAGS=\"-trimpath -$flag=\\\$\(scripts/ci/race-split\.sh $name $mode\)\"" <<<"$runs" || true)"
       [ "$n" = 1 ] || { printf 'ci.yml must pass "race-split.sh %s %s" to -%s exactly once, found %s\n' "$name" "$mode" "$flag" "$n" >&2; exit 1; }
     done
     all="$(go test -list '.' "$pkg" | grep -E '^(Test|Fuzz|Example)' | LC_ALL=C sort -u)"
@@ -270,7 +283,7 @@ case "${2:-}" in
   race-rest) race_rest ;;
   race-partition)
     cd "$root"
-    wf="$root/.github/workflows/ci.yml"
+    runs="$(active_runs)"
     dup="$(both_lists)"
     if [ -n "$dup" ]; then
       printf 'named in both race-mid and race-fourth lists:\n%s\n' "$dup" >&2
@@ -282,7 +295,7 @@ case "${2:-}" in
     [ -f "$fourth_list" ] && wants+=("$name race-fourth)")
     [ -f "$fifth_list" ] && wants+=("$name race-fifth)")
     for want in "${wants[@]}"; do
-      n="$(grep -cF -- "race-split.sh $want" "$wf" || true)"
+      n="$(grep -cF -- "race-split.sh $want" <<<"$runs" || true)"
       [ "$n" -eq 1 ] || { printf 'ci.yml must use "race-split.sh %s" exactly once, found %s\n' "$want" "$n" >&2; exit 1; }
     done
     # The flag matters as much as the mode (Codex #1967 r1): -skip of race-mid would run every non-mid test there.
@@ -291,14 +304,14 @@ case "${2:-}" in
     [ -f "$fifth_list" ] && flags+=('run|race-fifth')
     for want in "${flags[@]}"; do
       flag="${want%%|*}"; mode="${want#*|}"
-      grep -qE -- "GOFLAGS=\"-trimpath -$flag=\\\$\(scripts/ci/race-split\.sh $name $mode\)\"" "$wf" \
+      grep -qE -- "GOFLAGS=\"-trimpath -$flag=\\\$\(scripts/ci/race-split\.sh $name $mode\)\"" <<<"$runs" \
         || { printf 'ci.yml must pass "%s" to -%s\n' "$mode" "$flag" >&2; exit 1; }
     done
-    if [ ! -f "$fourth_list" ] && grep -qF -- "race-split.sh $name race-fourth)" "$wf"; then
+    if [ ! -f "$fourth_list" ] && grep -qF -- "race-split.sh $name race-fourth)" <<<"$runs"; then
       printf 'ci.yml uses race-fourth for %s but %s does not exist\n' "$name" "$fourth_list" >&2
       exit 1
     fi
-    if [ ! -f "$fifth_list" ] && grep -qF -- "race-split.sh $name race-fifth)" "$wf"; then
+    if [ ! -f "$fifth_list" ] && grep -qF -- "race-split.sh $name race-fifth)" <<<"$runs"; then
       printf 'ci.yml uses race-fifth for %s but %s does not exist\n' "$name" "$fifth_list" >&2
       exit 1
     fi

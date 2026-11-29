@@ -77,18 +77,17 @@ func TestFactoracleIsolation_ownRaceJobAndBudget(t *testing.T) {
 		"name: race (factoracle, isolated scope)",
 		"- mirror-preflight",
 		"TESTCONTAINERS_HUB_IMAGE_NAME_PREFIX",
-		"isolated-dedicated factoracle",
-		"scripts/ci/run-isolated-budget.sh",
 	} {
 		if !strings.Contains(block, want) {
 			t.Fatalf("race-factoracle job must contain %q; block:\n%s", want, block)
 		}
 	}
+	requireActiveRuns(t, "race-factoracle",
+		"isolated-dedicated factoracle",
+		"scripts/ci/run-isolated-budget.sh",
+		"race-split.sh factoracle rest)")
 	if !regexp.MustCompile(`(?m)^      - race-factoracle\s*$`).MatchString(ciSrc) {
 		t.Fatal("aggregate verify job must list race-factoracle in its needs")
-	}
-	if !strings.Contains(block, "race-split.sh factoracle rest)") {
-		t.Fatalf("race-factoracle job must run the rest half; block:\n%s", block)
 	}
 	heavyStart := strings.Index(ciSrc, "\n  race-factoracle-heavy:\n")
 	if heavyStart < 0 {
@@ -100,15 +99,16 @@ func TestFactoracleIsolation_ownRaceJobAndBudget(t *testing.T) {
 	}
 	for _, want := range []string{
 		"- mirror-preflight",
-		"isolated-dedicated factoracle",
-		"scripts/ci/run-isolated-budget.sh",
-		"race-split.sh factoracle heavy)",
-		"race-split.sh factoracle partition",
 	} {
 		if !strings.Contains(heavy, want) {
 			t.Fatalf("race-factoracle-heavy job must contain %q; block:\n%s", want, heavy)
 		}
 	}
+	requireActiveRuns(t, "race-factoracle-heavy",
+		"isolated-dedicated factoracle",
+		"scripts/ci/run-isolated-budget.sh",
+		"race-split.sh factoracle heavy)",
+		"race-split.sh factoracle partition")
 	if !regexp.MustCompile(`(?m)^      - race-factoracle-heavy\s*$`).MatchString(ciSrc) {
 		t.Fatal("aggregate verify job must list race-factoracle-heavy in its needs")
 	}
