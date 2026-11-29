@@ -68,16 +68,19 @@ type judgedObservation struct {
 // every batch path did before the item bound cut, and returns the page with
 // the items it projects.
 //
-// A page whose surviving items fit one batch is returned whole, with the same
-// items and the same observations as before. Otherwise:
-//   - a row whose own surviving items pass a bound cannot be cut, so all its
-//     items are quarantined as a contract bound violation (the endpoint and
-//     orphan sweeps follow them); the row stays in the page and the cursor
-//     moves past it;
-//   - if the page still passes a bound, it is cut after the last whole row
-//     whose items, added to the rows before it, fit, and at which canEnd
-//     (nil: any row) lets the page end. The rows after the cut are read
-//     again by the next page.
+// A row whose items, judged as a page of its own, pass a bound cannot be cut,
+// so all its items are quarantined as a contract bound violation (the
+// endpoint and orphan sweeps follow them); the row stays in the page and the
+// cursor moves past it. The row alone decides, never the page: a row is over
+// on every page that reads it or on none, so a page before a cut and the page
+// after it agree on it.
+//
+// A page with no such row whose surviving items fit one batch is returned
+// whole, with the same items and the same observations as before. Otherwise,
+// if the page passes a bound, it is cut after the last whole row whose items,
+// added to the rows before it, fit, and at which canEnd (nil: any row) lets
+// the page end. The rows after the cut are read again by the next page. If no
+// such row exists, the page is returned whole and stays over the bound.
 //
 // The cut never judges the prefix alone: an item before the cut keeps the
 // verdict of the whole page it was read with (an edge to an endpoint that is
@@ -95,6 +98,7 @@ func judgePage(page []candidate, canEnd func(candidate) bool, normalize func(nor
 		}
 		normalizeCandidates(page[i:i+1], collect)
 	}
+	// Sorted, so one row's candidates are contiguous.
 	group := map[pageRowID]int{}
 	var groupEnd []int
 	for i, c := range page {
@@ -106,6 +110,13 @@ func judgePage(page []candidate, canEnd func(candidate) bool, normalize func(nor
 		groupEnd[group[id]] = i + 1
 	}
 	over := map[int]bool{}
+	for g, start := 0, 0; g < len(groupEnd); start, g = groupEnd[g], g+1 {
+		var alone itemTally
+		for _, c := range partitionCandidates(page[start:groupEnd[g]], nil, nil) {
+			alone.add(c)
+		}
+		over[g] = !alone.fits()
+	}
 	overBound := func(c candidate) bool { return over[group[rowIDOf(c)]] }
 	var judged []judgedObservation
 	collect := func(o quarantineObservation, c *candidate) {
@@ -115,28 +126,11 @@ func judgePage(page []candidate, canEnd func(candidate) bool, normalize func(nor
 		}
 		judged = append(judged, judgedObservation{o: o, row: rowIDOf(*c)})
 	}
-	var tallies []itemTally
-	var total itemTally
-	for {
-		judged = judged[:0]
-		items = partitionCandidates(page, overBound, collect)
-		tallies, total = make([]itemTally, len(groupEnd)), itemTally{}
-		for _, c := range items {
-			tallies[group[rowIDOf(c)]].add(c)
-			total.add(c)
-		}
-		if total.fits() {
-			break
-		}
-		added := false
-		for g, t := range tallies {
-			if !t.fits() && !over[g] {
-				over[g], added = true, true
-			}
-		}
-		if !added {
-			break
-		}
+	items = partitionCandidates(page, overBound, collect)
+	tallies, total := make([]itemTally, len(groupEnd)), itemTally{}
+	for _, c := range items {
+		tallies[group[rowIDOf(c)]].add(c)
+		total.add(c)
 	}
 	end, endGroup := len(page), len(groupEnd)
 	if !total.fits() {

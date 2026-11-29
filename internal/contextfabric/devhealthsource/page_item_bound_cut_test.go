@@ -458,3 +458,101 @@ func boundCutRequireCutLines(t *testing.T, logs *bytes.Buffer, path string, read
 		t.Fatalf("cut line %v, want path %s rows_read %d rows_kept %d", lines[0], path, read, kept)
 	}
 }
+
+func boundCutOneRowTable(name string, at time.Time, key string, rowCandidates func(at time.Time, key string) []candidate) entityTable {
+	rows := keysetRows{{at: at, key: key}}
+	return entityTable{name: name, query: func(ctx context.Context, _ contextpacket.ClickHouseQueryClient, orgID string, cursor cursorState, limit int) ([]candidate, bool, error) {
+		return fetch(ctx, rows, "", rowLimitBindings(orgID, cursor, limit), limit, func(r contextpacket.ClickHouseRowScanner) ([]candidate, error) {
+			var rowAt time.Time
+			var k string
+			if err := r.Scan(&rowAt, &k); err != nil {
+				return nil, err
+			}
+			out := rowCandidates(rowAt, k)
+			for i := range out {
+				out[i].cursorAt, out[i].sortKey = rowAt, k
+			}
+			return out, nil
+		})
+	}}
+}
+
+// Whether a row is over a bound is decided by the row alone, never by the
+// page: here a whole-page sweep (an edge to a quarantined repository) brings
+// the incident row under the bound, and the next page, without that
+// repository, would find it over. The incident is quarantined on both, so the
+// edge from it on an earlier row is never published without its endpoint.
+func TestARowOverABoundIsJudgedTheSameOnEveryPage(t *testing.T) {
+	n := contractsv1.ContextFabricProjectionBatchMaxRelationships + 1
+	active := make([]string, 0, n)
+	for r := 0; r < n; r++ {
+		slug := fmt.Sprintf("acme/r%05d", r)
+		if r == n-1 {
+			slug = "acme/r00001" // two repository ids on one slug: the authorization stays inside its bound
+		}
+		active = append(active, boundCutActiveRepo(r)+"|"+slug)
+	}
+	incidentID := boundCutIncidentID(0)
+	incident := func(at time.Time, _ string) []candidate {
+		var stats incidentPageStats
+		return incidentRowCandidates(incidentRow{id: incidentID, title: "incident", activeRepos: parseIncidentRepos(active), observedAt: at, cursorAt: at}, &stats)
+	}
+	subject := incident(boundCutStamp, incidentID)[0].entity.Subject
+	invalidRepository := func(at time.Time, _ string) []candidate {
+		validTo := boundCutStamp.Add(-time.Hour)
+		e := contractsv1.ContextFabricEntityProjection{
+			Subject:    contractsv1.ContextFabricSubjectRef{Kind: contractsv1.ContextFabricSubjectRepository, CanonicalID: contextfabric.RepositoryCanonicalID(boundCutActiveRepo(0))},
+			Properties: map[string]contractsv1.ContextFabricScalarValue{"description": stringScalar(strings.Repeat("a", 4001))},
+			ValidFrom:  &boundCutStamp, ValidTo: &validTo,
+			Authorization: contractsv1.ContextFabricAuthorizationScope{RepositorySlugs: []string{"acme/r00000"}},
+			ObservedAt:    at, SourceVersion: ClickHouseSourceVersion,
+		}
+		return []candidate{{observedAt: at, entity: &e}}
+	}
+	var edgeID string
+	edge := func(at time.Time, key string) []candidate {
+		c := belongsToRepository(subject, "acme/edge", "5b1e7c20-3d8f-4a12-8c47-000000000001", at, contractsv1.EvidenceRefID(contractsv1.ContextFabricEvidenceEntityIncident, key), key, nil, nil)
+		edgeID = c.relationship.RelationshipID
+		return []candidate{c}
+	}
+	w := newBoundCutWalk()
+	entities := map[string]int{}
+	plan := w.plan(
+		boundCutOneRowTable("invalid_repository", boundCutStamp.Add(-2*time.Second), "repo-0", invalidRepository),
+		boundCutOneRowTable("incident_edges", boundCutStamp.Add(-time.Second), "edge-0", edge),
+		boundCutOneRowTable("incidents", boundCutStamp, incidentID, incident),
+	)
+	cursor, state := "", cursorState{}
+	for call := 1; ; call++ {
+		if call > 20 {
+			t.Fatalf("the read did not catch up in 20 calls; batches %v", w.batches)
+		}
+		batch, published, err := plan.pagedBatch(context.Background(), "org", cursor, state, false)
+		if err != nil {
+			t.Fatalf("call %d: %v", call, err)
+		}
+		if !published {
+			break
+		}
+		w.take(t, batch)
+		for _, e := range batch.Entities {
+			entities[e.Subject.CanonicalID]++
+		}
+		cursor = batch.NextCursor
+		if state, err = decodeCursor(cursor); err != nil {
+			t.Fatal(err)
+		}
+		state.Ack = ""
+	}
+	if w.relationships[edgeID] > 0 && entities[subject.CanonicalID] == 0 {
+		t.Fatalf("published edge %s from %s, whose entity is never published (batches %v, quarantined %v)", edgeID, subject.CanonicalID, w.batches, w.quarantined)
+	}
+	want := map[string]int{
+		"entity/" + quarantineContractBoundViolation:          2, // the invalid repository and the incident
+		"relationship/" + quarantineContractBoundViolation:    n,
+		"relationship/" + quarantineEndpointEntityQuarantined: 1,
+	}
+	if fmt.Sprint(w.quarantined) != fmt.Sprint(want) {
+		t.Fatalf("quarantined %v, want %v", w.quarantined, want)
+	}
+}
