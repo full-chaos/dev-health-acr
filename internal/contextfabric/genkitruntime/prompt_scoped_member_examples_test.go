@@ -38,9 +38,9 @@ var scopedMemberExampleFrames = map[string]struct {
 	"Which merge requests in the platform/ledger-api repository are waiting on review?":           {`["rank_or_survey"]`, "current"},
 }
 
-// DecideFrameGate refuses these two examples and passes every other one.
-// It is the gate before the work-item arm that the engine applies after it;
-// that arm admits no work-item frame with a qualifier, so both stay refused.
+// DecideFrameGate, the raw gate, refuses these two examples and passes every
+// other one. The work-item arm then admits the status-qualified one: see
+// scopedMemberExamplesRefusedByTheFinalGate for what the engine serves.
 var scopedMemberExamplesRefusedByTheGate = map[string]bool{
 	"List the work items assigned to the Vesper team.":           true,
 	"Which Brackwater project work items are still in progress?": true,
