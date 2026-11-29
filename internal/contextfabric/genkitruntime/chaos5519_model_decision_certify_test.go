@@ -152,7 +152,7 @@ func TestInterpretDecisionLineCertifiesAcrossTheModelShapes(t *testing.T) {
 		line := certifyDecision(t, buf, eventspec.ModelInterpretDecision, want(map[string]any{
 			"outcome": "success", "fallback_used": false, "attempts_total": 1, "attempts_retried": 0,
 			"fallback_attempts_total": 0, "model_id": "test/model", "primary_model_id": "test/model",
-			"attempt_outcomes": "1:success",
+			"attempt_outcomes": "1:success", "primary_failure_classification": "", "axis_source": "model",
 		}))
 		requireAbsent(t, line, "rejection_reason", "rejected_fact_kind")
 		requireElapsedAdvanced(t, line)
@@ -171,7 +171,7 @@ func TestInterpretDecisionLineCertifiesAcrossTheModelShapes(t *testing.T) {
 			"model_id": "deterministic", "model_version": "v1",
 			"primary_provider": "test-provider", "primary_model_id": "test/model", "primary_model_version": "test-model-v1",
 			"primary_failure_classification": "unavailable", "attempts_total": 1, "attempt_outcomes": "1:unavailable",
-			"fallback_attempts_total": 1,
+			"fallback_attempts_total": 1, "axis_source": "",
 		}))
 		requireAbsent(t, line, "rejection_reason", "rejected_fact_kind")
 		requireElapsedAdvanced(t, line)
@@ -185,7 +185,7 @@ func TestInterpretDecisionLineCertifiesAcrossTheModelShapes(t *testing.T) {
 		}
 		line := certifyDecision(t, buf, eventspec.ModelInterpretDecision, want(map[string]any{
 			"outcome": "unavailable", "fallback_used": false, "primary_model_id": "test/model",
-			"attempt_outcomes": "1:unavailable",
+			"attempt_outcomes": "1:unavailable", "primary_failure_classification": "unavailable", "axis_source": "",
 		}))
 		requireAbsent(t, line, "rejection_reason", "rejected_fact_kind")
 	})
@@ -196,7 +196,7 @@ func TestInterpretDecisionLineCertifiesAcrossTheModelShapes(t *testing.T) {
 		if _, _, err := runtime.InterpretQuestion(context.Background(), storage.Principal{}, validRequest()); err == nil {
 			t.Fatal("InterpretQuestion() error = nil, want the unauthenticated refusal")
 		}
-		line := certifyDecision(t, buf, eventspec.ModelInterpretDecision, map[string]any{"request_id": "request_12345678", "operation": ""})
+		line := certifyDecision(t, buf, eventspec.ModelInterpretDecision, map[string]any{"request_id": "request_12345678", "operation": "", "outcome": "", "primary_failure_classification": "", "axis_source": ""})
 		requireAbsent(t, line, "rejection_reason", "rejected_fact_kind")
 		if got := decisionKeyOrder(t, buf, ""); !reflect.DeepEqual(got, interpretDecisionKeys) {
 			t.Fatalf("pre-receipt interpret key sequence = %v, want %v", got, interpretDecisionKeys)
@@ -215,7 +215,7 @@ func TestInterpretDecisionLineCertifiesAcrossTheModelShapes(t *testing.T) {
 		}
 		line := certifyDecision(t, buf, eventspec.ModelInterpretDecision, want(map[string]any{
 			"outcome": "invalid_output", "rejection_reason": "fact_requirement_kind_invalid",
-			"rejected_fact_kind": "invented_fact_kind_not_in_registry",
+			"rejected_fact_kind": "invented_fact_kind_not_in_registry", "primary_failure_classification": "invalid_output", "axis_source": "model",
 		}))
 		requireElapsedAdvanced(t, line)
 		if got := decisionKeyOrder(t, buf, "interpret"); !reflect.DeepEqual(got, append(append([]string{}, interpretDecisionKeys...), "rejection_reason", "rejected_fact_kind")) {
@@ -248,6 +248,7 @@ func TestSynthesizeDecisionLineCertifiesAcrossTheModelShapes(t *testing.T) {
 		line := certifyDecision(t, buf, eventspec.ModelSynthesizeDecision, want(map[string]any{
 			"outcome": "success", "fallback_used": false, "fallback_attempts_total": 0,
 			"attempts_retried": 0, "model_id": "test/model", "primary_model_id": "test/model",
+			"primary_failure_classification": "",
 		}))
 		requireAbsent(t, line, "rejection_reason")
 		requireElapsedAdvanced(t, line)
@@ -284,7 +285,7 @@ func TestSynthesizeDecisionLineCertifiesAcrossTheModelShapes(t *testing.T) {
 		if got := decisionKeyOrder(t, buf, "synthesize"); !reflect.DeepEqual(got, synthesizeDecisionKeys) {
 			t.Fatalf("terminal-failure key sequence = %v, want %v", got, synthesizeDecisionKeys)
 		}
-		line := certifyDecision(t, buf, eventspec.ModelSynthesizeDecision, want(map[string]any{"outcome": "unavailable", "fallback_used": false}))
+		line := certifyDecision(t, buf, eventspec.ModelSynthesizeDecision, want(map[string]any{"outcome": "unavailable", "fallback_used": false, "primary_failure_classification": "unavailable"}))
 		requireAbsent(t, line, "draws_total", "draws_retried", "draw_outcomes", "draw_output_digests", "draw_rejected_clauses",
 			"draw_rejected_reasons", "resynthesis_deadline_remaining_ms", "rejection_reason", "fact_group_size", "grounded_beyond_first")
 	})
@@ -295,7 +296,7 @@ func TestSynthesizeDecisionLineCertifiesAcrossTheModelShapes(t *testing.T) {
 		if _, _, err := runtime.SynthesizeAnswer(context.Background(), storage.Principal{}, validSynthesisInput()); err == nil {
 			t.Fatal("SynthesizeAnswer() error = nil, want the unauthenticated refusal")
 		}
-		line := certifyDecision(t, buf, eventspec.ModelSynthesizeDecision, want(map[string]any{"operation": ""}))
+		line := certifyDecision(t, buf, eventspec.ModelSynthesizeDecision, want(map[string]any{"operation": "", "outcome": "", "primary_failure_classification": ""}))
 		requireAbsent(t, line, "draws_total", "rejection_reason", "fact_group_size")
 		if got := decisionKeyOrder(t, buf, ""); !reflect.DeepEqual(got, synthesizeDecisionKeys) {
 			t.Fatalf("pre-receipt synthesize key sequence = %v, want %v", got, synthesizeDecisionKeys)
@@ -314,6 +315,7 @@ func TestSynthesizeDecisionLineCertifiesAcrossTheModelShapes(t *testing.T) {
 		}
 		line := certifyDecision(t, buf, eventspec.ModelSynthesizeDecision, want(map[string]any{
 			"outcome": "invalid_output", "rejection_reason": string(contextfabric.RejectionReasonStatusInvalid),
+			"primary_failure_classification": "invalid_output",
 		}))
 		if _, present := line["draws_total"]; !present {
 			t.Error("a judged-and-rejected draft must carry its draw fields")
@@ -344,7 +346,7 @@ func TestSynthesizeDecisionLineCertifiesTheConditionalGroups(t *testing.T) {
 		if _, _, err := runtime.SynthesizeAnswer(context.Background(), principal, input); err != nil {
 			t.Fatalf("SynthesizeAnswer() error = %v", err)
 		}
-		line := certifyDecision(t, buf, eventspec.ModelSynthesizeDecision, want(map[string]any{"outcome": "success", "fact_group_size": 2}))
+		line := certifyDecision(t, buf, eventspec.ModelSynthesizeDecision, want(map[string]any{"outcome": "success", "fact_group_size": 2, "primary_failure_classification": ""}))
 		if _, present := line["grounded_beyond_first"]; !present {
 			t.Error("grounded_beyond_first must ride with fact_group_size")
 		}
@@ -361,7 +363,7 @@ func TestSynthesizeDecisionLineCertifiesTheConditionalGroups(t *testing.T) {
 			t.Fatalf("SynthesizeAnswer() error = %v", err)
 		}
 		line := certifyDecision(t, buf, eventspec.ModelSynthesizeDecision, want(map[string]any{
-			"outcome": "success", "draws_total": 3, "draws_retried": 2,
+			"outcome": "success", "primary_failure_classification": "", "draws_total": 3, "draws_retried": 2,
 			"resynthesis_stopped_for_deadline": false,
 		}))
 		keys := decisionKeyOrder(t, buf, "synthesize")
@@ -393,7 +395,7 @@ func TestPhraseDecisionLineCertifiesServedAndPreReceiptShapes(t *testing.T) {
 			t.Fatalf("phrase key sequence = %v, want %v", got, phraseDecisionKeys)
 		}
 		line := certifyDecision(t, buf, eventspec.ModelPhraseDecision, map[string]any{
-			"request_id": "request_00000001", "operation": "phrase_offers",
+			"request_id": "request_00000001", "operation": "phrase_offers", "outcome": "success",
 			"attempts_total": 2, "attempts_retried": 1, "attempt_outcomes": "1:unavailable,2:success",
 		})
 		requireElapsedAdvanced(t, line)
@@ -406,7 +408,7 @@ func TestPhraseDecisionLineCertifiesServedAndPreReceiptShapes(t *testing.T) {
 			t.Fatal("PhraseStructureOffers() error = nil, want the empty-offer-set rejection")
 		}
 		certifyDecision(t, buf, eventspec.ModelPhraseDecision, map[string]any{
-			"request_id": "", "operation": "", "attempts_total": 0, "attempt_outcomes": "",
+			"request_id": "", "operation": "", "outcome": "", "attempts_total": 0, "attempt_outcomes": "",
 		})
 	})
 }

@@ -195,7 +195,7 @@ func (s *SuppliedInterpreter) InterpretSuppliedQuestion(ctx context.Context, pri
 		// reaches this validator: there is no raw kind to carry.
 		return s.reject(&receipt, &decision, contextfabric.ClassifyInterpretationRejection(interpreted, err, nil))
 	}
-	receipt.Outcome = "success"
+	receipt.Outcome = string(contextfabric.ModelReceiptOutcomeSuccess)
 	applyInterpretationCaptures(&receipt, output)
 	carryWindowPick(&interpreted, receipt)
 	return interpreted, receipt, nil
@@ -203,7 +203,7 @@ func (s *SuppliedInterpreter) InterpretSuppliedQuestion(ctx context.Context, pri
 
 func (s *SuppliedInterpreter) reject(receipt *contextfabric.ModelExecutionReceipt, decision *suppliedDecision, rejection error) (contextfabric.InterpretedQuestion, contextfabric.ModelExecutionReceipt, error) {
 	reason := contextfabric.InterpretationRejectionReasonOf(rejection)
-	receipt.Outcome = "invalid_output"
+	receipt.Outcome = string(contextfabric.ModelReceiptOutcomeInvalidOutput)
 	receipt.InterpretationRejectionReason = reason
 	decision.rejectionReason = string(reason)
 	return contextfabric.InterpretedQuestion{}, *receipt, rejection

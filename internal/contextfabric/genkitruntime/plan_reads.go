@@ -151,7 +151,7 @@ func (r *Runtime) PlanReads(ctx context.Context, principal storage.Principal, in
 	}
 	outputBytes, _ := json.Marshal(output)
 	receipt.OutputDigest = contextfabric.DigestModelValue(outputBytes)
-	receipt.Outcome = "success"
+	receipt.Outcome = string(contextfabric.ModelReceiptOutcomeSuccess)
 	return output.toDomain(), receipt, nil
 }
 

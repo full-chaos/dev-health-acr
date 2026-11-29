@@ -1501,6 +1501,37 @@ var PlanCarryOutcome = Event{
 
 const modelDecisionMsg = "context fabric model decision"
 
+// The empty token of each vocabulary below is the declared not-reached
+// sentinel: the call returned before a receipt (outcome), before the primary
+// leg failed (failure classification) or before the model output was read
+// (axis source).
+func modelReceiptOutcomeTokens() []string {
+	vocab := contextfabric.ModelReceiptOutcomeVocabulary()
+	tokens := []string{""}
+	for _, member := range vocab {
+		tokens = append(tokens, string(member))
+	}
+	return tokens
+}
+
+func modelPrimaryFailureTokens() []string {
+	vocab := contextfabric.ModelPrimaryFailureVocabulary()
+	tokens := []string{""}
+	for _, member := range vocab {
+		tokens = append(tokens, string(member))
+	}
+	return tokens
+}
+
+func interpretAxisSourceTokens() []string {
+	vocab := contextfabric.InterpretAxisSourceVocabulary()
+	tokens := []string{""}
+	for _, member := range vocab {
+		tokens = append(tokens, string(member))
+	}
+	return tokens
+}
+
 // modelDecisionIdentityFields: operation is empty on a call that returned
 // before a receipt was built (an unauthenticated principal, an invalid request
 // or an oversized payload). That empty operation, together with an empty
@@ -1514,7 +1545,7 @@ func modelDecisionIdentityFields(operation string) []Field {
 		{Key: "request_id", Type: FieldString, Presence: PresenceRequired},
 		{Key: "org_id_hash", Type: FieldString, Presence: PresenceRequired},
 		{Key: "operation", Type: FieldString, Presence: PresenceRequired, ClosedVocabulary: []string{operation, ""}},
-		{Key: "outcome", Type: FieldString, Presence: PresenceRequired},
+		{Key: "outcome", Type: FieldString, Presence: PresenceRequired, ClosedVocabulary: modelReceiptOutcomeTokens()},
 		{Key: "attempts", Type: FieldInt, Presence: PresenceRequired},
 	}
 }
@@ -1559,8 +1590,8 @@ var ModelInterpretDecision = Event{
 		modelDecisionIdentityFields("interpret"),
 		[]Field{
 			{Key: "fallback_used", Type: FieldBool, Presence: PresenceRequired},
-			{Key: "primary_failure_classification", Type: FieldString, Presence: PresenceRequired},
-			{Key: "axis_source", Type: FieldString, Presence: PresenceRequired},
+			{Key: "primary_failure_classification", Type: FieldString, Presence: PresenceRequired, ClosedVocabulary: modelPrimaryFailureTokens()},
+			{Key: "axis_source", Type: FieldString, Presence: PresenceRequired, ClosedVocabulary: interpretAxisSourceTokens()},
 			{Key: "decoding_seed", Type: FieldInt, Presence: PresenceRequired},
 			{Key: "sample", Type: FieldInt, Presence: PresenceRequired},
 			{Key: "initial_sample", Type: FieldInt, Presence: PresenceRequired},
@@ -1596,7 +1627,7 @@ var ModelSynthesizeDecision = Event{
 		modelDecisionIdentityFields("synthesize"),
 		[]Field{
 			{Key: "fallback_used", Type: FieldBool, Presence: PresenceRequired},
-			{Key: "primary_failure_classification", Type: FieldString, Presence: PresenceRequired},
+			{Key: "primary_failure_classification", Type: FieldString, Presence: PresenceRequired, ClosedVocabulary: modelPrimaryFailureTokens()},
 			{Key: "drivers", Type: FieldInt, Presence: PresenceRequired},
 			{Key: "findings", Type: FieldInt, Presence: PresenceRequired},
 			{Key: "claims", Type: FieldInt, Presence: PresenceRequired},
@@ -1639,7 +1670,7 @@ var ModelPhraseDecision = Event{
 			{Key: "request_id", Type: FieldString, Presence: PresenceRequired},
 			{Key: "org_id_hash", Type: FieldString, Presence: PresenceRequired},
 			{Key: "operation", Type: FieldString, Presence: PresenceRequired, ClosedVocabulary: []string{"phrase_offers", ""}},
-			{Key: "outcome", Type: FieldString, Presence: PresenceRequired},
+			{Key: "outcome", Type: FieldString, Presence: PresenceRequired, ClosedVocabulary: modelReceiptOutcomeTokens()},
 			{Key: "attempts", Type: FieldInt, Presence: PresenceRequired},
 			{Key: "model_id", Type: FieldString, Presence: PresenceRequired},
 			{Key: "model_version", Type: FieldString, Presence: PresenceRequired},

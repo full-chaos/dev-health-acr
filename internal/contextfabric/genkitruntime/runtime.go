@@ -1264,7 +1264,7 @@ func (r *Runtime) interpretQuestionWithSample(ctx context.Context, principal sto
 	primaryProvider, primaryModel, primaryModelVersion = receipt.Provider, receipt.Model, receipt.ModelVersion
 	if generationErr != nil {
 		primaryFailureClassification = receipt.Outcome
-		if r.config.Fallback != nil && !errors.Is(generationErr, errModelRefusal) && !fallbackWouldSeeADeadContext(ctx, receipt.Outcome != "cancelled") {
+		if r.config.Fallback != nil && !errors.Is(generationErr, errModelRefusal) && !fallbackWouldSeeADeadContext(ctx, receipt.Outcome != string(contextfabric.ModelReceiptOutcomeCancelled)) {
 			interpreted, fallbackReceipt, fallbackErr := r.config.Fallback.InterpretQuestion(ctx, principal, request)
 			// CHAOS-5380: the fallback leg's OWN attempt count, recorded
 			// whether it succeeded or failed. mergeFallbackReceipt keeps
@@ -1273,7 +1273,7 @@ func (r *Runtime) interpretQuestionWithSample(ctx context.Context, principal sto
 			fallbackAttempts = fallbackReceipt.Attempts
 			if fallbackErr == nil {
 				receipt.FallbackUsed = true
-				receipt.Outcome = "fallback"
+				receipt.Outcome = string(contextfabric.ModelReceiptOutcomeFallback)
 				// CHAOS-4631 codex round 3, P2: assign the MERGED receipt back
 				// onto the outer `receipt` variable before returning it, not
 				// just as the return value. logInterpretDecision's defer reads
@@ -1332,14 +1332,14 @@ func (r *Runtime) interpretQuestionWithSample(ctx context.Context, principal sto
 	// off the raw model output (not the post-toDomain InterpretedQuestion),
 	// which is the only place that still distinguishes them.
 	if strings.TrimSpace(output.TimeContext.Axis) == "" {
-		axisSource = "default"
+		axisSource = string(contextfabric.InterpretAxisSourceDefault)
 	} else {
-		axisSource = "model"
+		axisSource = string(contextfabric.InterpretAxisSourceModel)
 	}
 	if err != nil {
-		receipt.Outcome = "invalid_output"
+		receipt.Outcome = string(contextfabric.ModelReceiptOutcomeInvalidOutput)
 		primaryFailureClassification = receipt.Outcome
-		if r.config.Fallback != nil && !fallbackWouldSeeADeadContext(ctx, receipt.Outcome != "cancelled") {
+		if r.config.Fallback != nil && !fallbackWouldSeeADeadContext(ctx, receipt.Outcome != string(contextfabric.ModelReceiptOutcomeCancelled)) {
 			fallback, fallbackReceipt, fallbackErr := r.config.Fallback.InterpretQuestion(ctx, principal, request)
 			// CHAOS-5380: the fallback leg's OWN attempt count, recorded
 			// whether it succeeded or failed. mergeFallbackReceipt keeps
@@ -1348,7 +1348,7 @@ func (r *Runtime) interpretQuestionWithSample(ctx context.Context, principal sto
 			fallbackAttempts = fallbackReceipt.Attempts
 			if fallbackErr == nil {
 				receipt.FallbackUsed = true
-				receipt.Outcome = "fallback"
+				receipt.Outcome = string(contextfabric.ModelReceiptOutcomeFallback)
 				// Same fix as the generation-error branch above -- write the
 				// merged receipt back onto `receipt` so the deferred
 				// telemetry read reports the fallback's own model identity.
@@ -1422,7 +1422,7 @@ func (r *Runtime) interpretQuestionWithSample(ctx context.Context, principal sto
 	}
 	outputBytes, _ := json.Marshal(output)
 	receipt.OutputDigest = contextfabric.DigestModelValue(outputBytes)
-	receipt.Outcome = "success"
+	receipt.Outcome = string(contextfabric.ModelReceiptOutcomeSuccess)
 	// CHAOS-3900 W0 (SHADOW ONLY): sanitize-before-validate (F5 control
 	// flow) -- the raw model pick is checked against the closed vocabulary
 	// HERE, strictly after toDomain/interpreted.Validate() already
@@ -2186,7 +2186,7 @@ func (r *Runtime) SynthesizeAnswer(ctx context.Context, principal storage.Princi
 	primaryProvider, primaryModel, primaryModelVersion = receipt.Provider, receipt.Model, receipt.ModelVersion
 	if generationErr != nil {
 		primaryFailureClassification = receipt.Outcome
-		if r.config.Fallback != nil && !errors.Is(generationErr, errModelRefusal) && !fallbackWouldSeeADeadContext(ctx, receipt.Outcome != "cancelled") {
+		if r.config.Fallback != nil && !errors.Is(generationErr, errModelRefusal) && !fallbackWouldSeeADeadContext(ctx, receipt.Outcome != string(contextfabric.ModelReceiptOutcomeCancelled)) {
 			draft, fallbackReceipt, fallbackErr := r.config.Fallback.SynthesizeAnswer(ctx, principal, input)
 			// CHAOS-5380: the fallback leg's OWN attempt count, recorded
 			// whether it succeeded or failed. mergeFallbackReceipt keeps
@@ -2195,7 +2195,7 @@ func (r *Runtime) SynthesizeAnswer(ctx context.Context, principal storage.Princi
 			fallbackAttempts = fallbackReceipt.Attempts
 			if fallbackErr == nil {
 				receipt.FallbackUsed = true
-				receipt.Outcome = "fallback"
+				receipt.Outcome = string(contextfabric.ModelReceiptOutcomeFallback)
 				grounding = groundingCountsFrom(draft)
 				setGroundingSignal(draft)
 				// CHAOS-5380: assigned back to the outer `receipt`, not
@@ -2232,7 +2232,7 @@ func (r *Runtime) SynthesizeAnswer(ctx context.Context, principal storage.Princi
 	// rejected one if maxDraws was exhausted. toDomain/strip/ValidateAgainst
 	// already ran on every draw inside the loop, so they are not repeated.
 	if err != nil {
-		receipt.Outcome = "invalid_output"
+		receipt.Outcome = string(contextfabric.ModelReceiptOutcomeInvalidOutput)
 		primaryFailureClassification = receipt.Outcome
 		// Digest the REJECTED output too, not only an accepted
 		// one. The stamp below this branch fires on the success path alone, so
@@ -2273,7 +2273,7 @@ func (r *Runtime) SynthesizeAnswer(ctx context.Context, principal storage.Princi
 			diagnosed = schemaOnlySynthesisRejection(err)
 		}
 		setDiagnostics(diagnosed)
-		if r.config.Fallback != nil && !fallbackWouldSeeADeadContext(ctx, receipt.Outcome != "cancelled") {
+		if r.config.Fallback != nil && !fallbackWouldSeeADeadContext(ctx, receipt.Outcome != string(contextfabric.ModelReceiptOutcomeCancelled)) {
 			fallback, fallbackReceipt, fallbackErr := r.config.Fallback.SynthesizeAnswer(ctx, principal, input)
 			// CHAOS-5380: the fallback leg's OWN attempt count, recorded
 			// whether it succeeded or failed. mergeFallbackReceipt keeps
@@ -2282,7 +2282,7 @@ func (r *Runtime) SynthesizeAnswer(ctx context.Context, principal storage.Princi
 			fallbackAttempts = fallbackReceipt.Attempts
 			if fallbackErr == nil {
 				receipt.FallbackUsed = true
-				receipt.Outcome = "fallback"
+				receipt.Outcome = string(contextfabric.ModelReceiptOutcomeFallback)
 				// codex R1 finding 2: the decision line's outcome and its
 				// rejection diagnostics must describe the SAME leg. The
 				// fallback succeeded, so this call did NOT end in a
@@ -2334,7 +2334,7 @@ func (r *Runtime) SynthesizeAnswer(ctx context.Context, principal storage.Princi
 	}
 	outputBytes, _ := json.Marshal(output)
 	receipt.OutputDigest = contextfabric.DigestModelValue(outputBytes)
-	receipt.Outcome = "success"
+	receipt.Outcome = string(contextfabric.ModelReceiptOutcomeSuccess)
 	grounding = groundingCountsFrom(draft)
 	// codex R2 finding 4: grounding a claim against a LATER fact of its
 	// (Kind, Subject) group is an outcome-changing branch -- it turns what
@@ -2465,7 +2465,7 @@ func (r *Runtime) PhraseStructureOffers(ctx context.Context, principal storage.P
 	}
 	outputBytes, _ := json.Marshal(output)
 	receipt.OutputDigest = contextfabric.DigestModelValue(outputBytes)
-	receipt.Outcome = "success"
+	receipt.Outcome = string(contextfabric.ModelReceiptOutcomeSuccess)
 	draft := contextfabric.StructureOfferPhrasingDraft{Phrasings: make([]contextfabric.StructureOfferPhrasingEntry, 0, len(output.Phrasings))}
 	for _, entry := range output.Phrasings {
 		draft.Phrasings = append(draft.Phrasings, contextfabric.StructureOfferPhrasingEntry{OptionID: entry.OptionID, Phrasing: entry.Phrasing})
@@ -3154,15 +3154,15 @@ func (r *Runtime) receipt(operation contextfabric.ModelOperation, promptVersion 
 func receiptOutcomeForError(err error) string {
 	switch {
 	case err == nil:
-		return "pending_validation"
+		return string(contextfabric.ModelReceiptOutcomePendingValidation)
 	case errors.Is(err, contextfabric.ErrModelCancelled):
-		return "cancelled"
+		return string(contextfabric.ModelReceiptOutcomeCancelled)
 	case errors.Is(err, contextfabric.ErrModelRateLimited):
-		return "rate_limited"
+		return string(contextfabric.ModelReceiptOutcomeRateLimited)
 	case errors.Is(err, contextfabric.ErrModelOutput):
-		return "invalid_output"
+		return string(contextfabric.ModelReceiptOutcomeInvalidOutput)
 	default:
-		return "unavailable"
+		return string(contextfabric.ModelReceiptOutcomeUnavailable)
 	}
 }
 

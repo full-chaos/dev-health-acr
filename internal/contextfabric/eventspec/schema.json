@@ -16026,7 +16026,17 @@
       {
         "key": "outcome",
         "type": "string",
-        "presence": "required"
+        "presence": "required",
+        "closed_vocabulary": [
+          "",
+          "pending_validation",
+          "success",
+          "fallback",
+          "invalid_output",
+          "rate_limited",
+          "unavailable",
+          "cancelled"
+        ]
       },
       {
         "key": "attempts",
@@ -16041,12 +16051,24 @@
       {
         "key": "primary_failure_classification",
         "type": "string",
-        "presence": "required"
+        "presence": "required",
+        "closed_vocabulary": [
+          "",
+          "invalid_output",
+          "rate_limited",
+          "unavailable",
+          "cancelled"
+        ]
       },
       {
         "key": "axis_source",
         "type": "string",
-        "presence": "required"
+        "presence": "required",
+        "closed_vocabulary": [
+          "",
+          "default",
+          "model"
+        ]
       },
       {
         "key": "decoding_seed",
@@ -16196,7 +16218,17 @@
       {
         "key": "outcome",
         "type": "string",
-        "presence": "required"
+        "presence": "required",
+        "closed_vocabulary": [
+          "",
+          "pending_validation",
+          "success",
+          "fallback",
+          "invalid_output",
+          "rate_limited",
+          "unavailable",
+          "cancelled"
+        ]
       },
       {
         "key": "attempts",
@@ -16350,7 +16382,17 @@
       {
         "key": "outcome",
         "type": "string",
-        "presence": "required"
+        "presence": "required",
+        "closed_vocabulary": [
+          "",
+          "pending_validation",
+          "success",
+          "fallback",
+          "invalid_output",
+          "rate_limited",
+          "unavailable",
+          "cancelled"
+        ]
       },
       {
         "key": "attempts",
@@ -16365,7 +16407,14 @@
       {
         "key": "primary_failure_classification",
         "type": "string",
-        "presence": "required"
+        "presence": "required",
+        "closed_vocabulary": [
+          "",
+          "invalid_output",
+          "rate_limited",
+          "unavailable",
+          "cancelled"
+        ]
       },
       {
         "key": "drivers",
