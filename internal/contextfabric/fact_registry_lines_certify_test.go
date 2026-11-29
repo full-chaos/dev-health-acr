@@ -330,6 +330,16 @@ func TestFactRegistryLinesCertifyEveryOutcomeAndCauseTheRegistryProduces(t *test
 	if strings.Contains(string(codedRaw), "memory limit") {
 		t.Fatalf("the read failed line carries the exception text: %s", codedRaw)
 	}
+	// The fixed-scope decision is on the line only when it is true.
+	fixed := &registryProviderStub{
+		capability: registryCapability(status, contextfabric.SubjectProject),
+		err: &contextfabric.FactReadFailure{
+			State: contextfabric.SourceUnavailable, Class: contextfabric.FactReadFailureBudgetExceeded, FixedScope: true,
+			Reason: "devhealthfacts: query team blockers exceeded the read budget", Cause: errors.New("stopped"),
+		},
+	}
+	raw = readThroughRegistry(t, context.Background(), []contextfabric.FactProvider{fixed}, registryRequest(status))
+	certifyRegistryLine(t, linesOf(t, raw, "context fabric fact read failed")[0], eventspec.FactReadFailed, map[string]any{"kind": "status", "provider_reason": "budget_exceeded", "fixed_scope": true})
 	untyped := &registryProviderStub{capability: registryCapability(status, contextfabric.SubjectProject), err: errors.New("boom tenant text")}
 	raw = readThroughRegistry(t, context.Background(), []contextfabric.FactProvider{untyped}, registryRequest(status))
 	line := certifyRegistryLine(t, linesOf(t, raw, "context fabric fact read failed")[0], eventspec.FactReadFailed, map[string]any{"kind": "status", "provider_reason": "none"})

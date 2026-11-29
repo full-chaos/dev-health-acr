@@ -2272,6 +2272,20 @@ func FactSubjectKey(subject SubjectRef) string {
 	return canonicalFactSubjectKey(subject)
 }
 
+// failureIsBudgetStop reports whether the failure is a stop at the read budget:
+// its class says so, or it is a read_failed (or unclassified) failure that
+// carries the ClickHouse bytes-to-read code. A code on any other class (a
+// contended read, a rejected result) never turns that class into budget advice.
+func failureIsBudgetStop(failure *FactReadFailure) bool {
+	if failure.Class == FactReadFailureBudgetExceeded {
+		return true
+	}
+	if failure.SourceCode != clickHouseBytesToReadCode {
+		return false
+	}
+	return failure.Class == FactReadFailureReadFailed || !knownFactReadFailureClass(failure.Class)
+}
+
 func classifyFactReadError(kind FactKind, err error) (SourceState, string) {
 	label := contractsv1.ContextFabricFactKindLabel(contractsv1.ContextFabricFactKind(kind))
 	var failure *FactReadFailure
@@ -2288,11 +2302,12 @@ func classifyFactReadError(kind FactKind, err error) (SourceState, string) {
 		// never on the provider's wording: the Reason, the numbers and the
 		// cause stay in the log.
 		switch {
-		case (failure.Class == FactReadFailureBudgetExceeded || failure.SourceCode == clickHouseBytesToReadCode) && !failure.FixedScope:
+		case failureIsBudgetStop(failure) && !failure.FixedScope:
 			return failure.State, "The " + label + " read needed more data than one answer may read; narrow the window or the subject; the facts for it are not shown."
 		case failure.Class == FactReadFailureContended:
 			return failure.State, "The " + label + " read did not complete because the system was busy; try again later; the facts for it are not shown."
-		case failure.SourceCode == clickHouseTimeoutExceededCode:
+		case failure.SourceCode == clickHouseTimeoutExceededCode,
+			failure.Class != FactReadFailureBudgetExceeded && errors.Is(err, context.DeadlineExceeded):
 			return failure.State, "The " + label + " read timed out; the facts for it are not shown."
 		}
 		return failure.State, "The " + label + " read failed; the facts for it are not shown."
@@ -2312,12 +2327,14 @@ func (r *FactCapabilityRegistry) logFactReadFailure(ctx context.Context, kind Fa
 	var failure *FactReadFailure
 	class := FactReadFailureNotTyped
 	var sourceCode int32
+	var fixedScope bool
 	if errors.As(err, &failure) {
 		class = failure.Class
 		if !knownFactReadFailureClass(class) {
 			class = FactReadFailureUnclassified
 		}
 		sourceCode = failure.SourceCode
+		fixedScope = failure.FixedScope
 	}
 	attrs := []any{
 		"kind", SanitizeLogAttr(string(kind)),
@@ -2326,6 +2343,9 @@ func (r *FactCapabilityRegistry) logFactReadFailure(ctx context.Context, kind Fa
 	}
 	if sourceCode != 0 {
 		attrs = append(attrs, "clickhouse_code", int(sourceCode))
+	}
+	if fixedScope {
+		attrs = append(attrs, "fixed_scope", true)
 	}
 	attrs = append(attrs, requestIDLogAttrs(ctx)...)
 	r.logger.WarnContext(ctx, "context fabric fact read failed", attrs...)

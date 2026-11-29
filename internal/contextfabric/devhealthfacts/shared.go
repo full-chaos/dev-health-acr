@@ -1753,8 +1753,6 @@ func mixReadFailure(action string, err error) error {
 }
 
 func readFailure(action string, err error) error {
-	var fixed *fixedScopeReadError
-	fixedScope := errors.As(err, &fixed)
 	var budget *BudgetExceededError
 	if errors.As(err, &budget) {
 		return &contextfabric.FactReadFailure{
@@ -1762,7 +1760,7 @@ func readFailure(action string, err error) error {
 			Reason:     budgetRefusalReason(action, budget),
 			Class:      contextfabric.FactReadFailureBudgetExceeded,
 			Cause:      err,
-			FixedScope: fixedScope,
+			FixedScope: fixedScopeOnChainOf(err, budgetStopTarget),
 		}
 	}
 	// The served reason is closed; the cause stays on the error for tests and
@@ -1771,6 +1769,11 @@ func readFailure(action string, err error) error {
 	code, hasCode := clickHouseExceptionCode(err)
 	if hasCode {
 		attrs = append(attrs, "clickhouse_code", int(code))
+	}
+	var fixed *fixedScopeReadError
+	fixedScope := errors.As(err, &fixed)
+	if hasCode {
+		fixedScope = fixedScopeOnChainOf(err, clickHouseExceptionTarget)
 	}
 	slog.Warn("devhealthfacts.read_failed", attrs...)
 	reason := "devhealthfacts: " + action + " failed"
@@ -1796,6 +1799,59 @@ type fixedScopeReadError struct{ err error }
 func (e *fixedScopeReadError) Error() string { return e.err.Error() }
 
 func (e *fixedScopeReadError) Unwrap() error { return e.err }
+
+// chainTarget names the error a fixed-scope marker is looked for beside.
+type chainTarget int
+
+const (
+	budgetStopTarget chainTarget = iota
+	clickHouseExceptionTarget
+)
+
+func isChainTarget(err error, target chainTarget) bool {
+	switch target {
+	case budgetStopTarget:
+		_, ok := err.(*BudgetExceededError)
+		return ok
+	case clickHouseExceptionTarget:
+		_, ok := err.(*clickhousedriver.Exception)
+		return ok
+	}
+	return false
+}
+
+// fixedScopeOnChainOf reports whether the first target in err (the one
+// errors.As finds) sits on one chain with a fixed-scope marker: the marker
+// wraps it or is wrapped by it. A joined error whose marker belongs to another
+// branch says nothing about the statement that produced the target.
+func fixedScopeOnChainOf(err error, target chainTarget) bool {
+	fixed, _ := walkForTarget(err, target, false)
+	return fixed
+}
+
+func walkForTarget(err error, target chainTarget, markedAbove bool) (fixed, found bool) {
+	if err == nil {
+		return false, false
+	}
+	if _, isMarker := err.(*fixedScopeReadError); isMarker {
+		markedAbove = true
+	}
+	if isChainTarget(err, target) {
+		var marker *fixedScopeReadError
+		return markedAbove || errors.As(err, &marker), true
+	}
+	switch wrapped := err.(type) {
+	case interface{ Unwrap() error }:
+		return walkForTarget(wrapped.Unwrap(), target, markedAbove)
+	case interface{ Unwrap() []error }:
+		for _, branch := range wrapped.Unwrap() {
+			if fixed, found := walkForTarget(branch, target, markedAbove); found {
+				return fixed, true
+			}
+		}
+	}
+	return false, false
+}
 
 func fixedScopeRead(err error) error {
 	if err == nil {
