@@ -414,7 +414,7 @@ func (p *WorkloadProvider) readTeamWorkload(ctx context.Context, orgID string, s
 
 // workloadAttributedRowPredicate and workloadUnattributedRowPredicate are the
 // workload producer's ONE attributed-row check. team_key is already
-// coalesced (ifNull(team_id, '')) in the same subquery, so the plain
+// coalesced (ifNull on team_id) in the same subquery, so the plain
 // comparison keeps the exact bytes served; investment.go's
 // evidenceVoteAttributedPredicate guards a nullable join column instead.
 const workloadAttributedRowPredicate = "team_key != ''"
