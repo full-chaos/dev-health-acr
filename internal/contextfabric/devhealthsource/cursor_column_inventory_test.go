@@ -99,13 +99,19 @@ func cursorExpression(t *testing.T, table, statement string) string {
 	return ""
 }
 
-func TestEveryProjectedTablePagesOnItsIngestColumnOrIsDisclosed(t *testing.T) {
-	registries := map[string][]entityTable{
+// cursorInventoryRegistries are the producer registries the inventory reads,
+// by source; the behavioral guard runs the same producers.
+func cursorInventoryRegistries() map[string][]entityTable {
+	return map[string][]entityTable{
 		"dev_health_clickhouse": entityTables,
-		// CHAOS-12226: the registry with work-item project membership on.
+		// The registry with work-item project membership on.
 		"dev_health_clickhouse_membership": withWorkItemProjectMembership(entityTables),
 		"teams_projects":                   teamsProjectsTables(&ambiguityLedger{}, &presenceTelemetryLedger{}, &teamAuthorizationLedger{}, &repositoryOwnershipLedger{}),
 	}
+}
+
+func TestEveryProjectedTablePagesOnItsIngestColumnOrIsDisclosed(t *testing.T) {
+	registries := cursorInventoryRegistries()
 	cursor := cursorState{Since: time.Date(2026, 9, 30, 12, 0, 0, 0, time.UTC), After: "k", Space: cursorSpaceIngest}
 	seen := map[string]bool{}
 	for source, tables := range registries {

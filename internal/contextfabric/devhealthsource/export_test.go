@@ -636,3 +636,44 @@ func AgeProjectCatalogField(field string, by time.Duration) string {
 	catalog.refreshAt = catalog.refreshAt.Add(-by)
 	return catalog.encode()
 }
+
+// CursorInventoryTablesForTest names, per producer registry the cursor
+// inventory reads, every table in it.
+func CursorInventoryTablesForTest() map[string][]string {
+	out := map[string][]string{}
+	for source, tables := range cursorInventoryRegistries() {
+		for _, table := range tables {
+			out[source] = append(out[source], table.name)
+		}
+	}
+	return out
+}
+
+// CursorUnsoundTableForTest says whether table is disclosed as paging on a
+// provider time (cursorUnsoundTables).
+func CursorUnsoundTableForTest(table string) bool {
+	_, ok := cursorUnsoundTables[table]
+	return ok
+}
+
+// ReadCursorPositionsForTest runs the producer of table in the named registry
+// for one page from the start, and returns the keyset position of every
+// candidate it scanned, in scan order. The last one is where the page leaves
+// the cursor.
+func ReadCursorPositionsForTest(ctx context.Context, client contextpacket.ClickHouseQueryClient, orgID, registry, table string, limit int) ([]time.Time, error) {
+	for _, entry := range cursorInventoryRegistries()[registry] {
+		if entry.name != table {
+			continue
+		}
+		candidates, _, err := entry.query(ctx, client, orgID, cursorState{Space: cursorSpaceIngest}, limit)
+		if err != nil {
+			return nil, err
+		}
+		positions := make([]time.Time, len(candidates))
+		for i, c := range candidates {
+			positions[i] = c.position().UTC()
+		}
+		return positions, nil
+	}
+	return nil, fmt.Errorf("registry %q has no table %q", registry, table)
+}
