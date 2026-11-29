@@ -491,7 +491,7 @@ func TestOwnershipPageCostCountsTheSmallMedianInWholeGranules(t *testing.T) {
 // marks it selected.
 func subOwnershipPageCostIsBoundedAndFlat(t *testing.T, ctx context.Context, f *ownershipFixture) {
 	granularity := ownershipGroupsGranularity(t, ctx, f.direct)
-	big := newOwnershipFixture(t, ctx, f.query, f.direct, "30000000-0000-4000-8000-0000000063ff")
+	big := newOwnershipFixture(t, ctx, f.query, f.direct, ownershipForeignOrgBigFixture)
 	seedBoundBlock(t, ctx, f, 2600)
 	seedBoundBlock(t, ctx, big, 5200)
 	run := fmt.Sprintf("%d", time.Now().UnixNano())
