@@ -132,7 +132,7 @@ func (p *FileHotspotsProvider) readLatestRuns(ctx context.Context, orgID string,
 	// key-prefix memberships, it prunes as well and peaks lower.
 	runs := `SELECT repo_id, day, computed_at
 			FROM file_hotspot_daily
-			WHERE org_id = {org_id:String} AND toString(repo_id) IN {ids:Array(String)}` + timeBound.dayPredicate("day") + `
+			WHERE org_id = {org_id:String} AND ` + repoIDInSQL("repo_id", "ids") + timeBound.dayPredicate("day") + `
 			GROUP BY repo_id, day, computed_at
 			ORDER BY repo_id, day DESC, computed_at DESC
 			LIMIT 1 BY repo_id`
@@ -143,7 +143,7 @@ FROM (
 	SELECT repo_id, max(day) AS run_day, max(computed_at) AS run_at, count() AS files,
 		groupArraySorted(`+top+`)(tuple(-risk_score, file_path, churn_loc_30d, churn_commits_30d, cyclomatic_total, cyclomatic_avg, blame_concentration)) AS top_files
 	FROM file_hotspot_daily
-	WHERE org_id = {org_id:String} AND toString(repo_id) IN {ids:Array(String)}
+	WHERE org_id = {org_id:String} AND `+repoIDInSQL("repo_id", "ids")+`
 		AND (repo_id, day, computed_at) IN (`+runs+`)
 	GROUP BY repo_id
 )
@@ -179,7 +179,7 @@ func (p *FileHotspotsProvider) readComplexitySnapshots(ctx context.Context, orgI
 	out := map[string]time.Time{}
 	statement := withRowLimitOf(`SELECT toString(repo_id), max(as_of_day)
 FROM file_complexity_snapshots
-WHERE org_id = {org_id:String} AND toString(repo_id) IN {ids:Array(String)}`+timeBound.dayPredicate("as_of_day")+`
+WHERE org_id = {org_id:String} AND `+repoIDInSQL("repo_id", "ids")+timeBound.dayPredicate("as_of_day")+`
 GROUP BY repo_id
 ORDER BY repo_id`, maxFactRowsProbe) + fileHotspotSettings
 	err := p.facts.query(ctx, statement, orgID, repoIDs, func(row contextpacket.ClickHouseRowScanner) error {

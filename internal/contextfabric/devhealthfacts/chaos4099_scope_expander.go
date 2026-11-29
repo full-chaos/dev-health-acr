@@ -1173,7 +1173,7 @@ func (e *ScopeExpander) pullRequestReviewsForRepositories(ctx context.Context, o
 	statement := `SELECT r.review_id, toString(r.repo_id), r.number
 FROM git_pull_request_reviews AS r FINAL
 INNER JOIN git_pull_requests AS p FINAL ON r.repo_id = p.repo_id AND r.number = p.number AND r.org_id = p.org_id
-WHERE r.org_id = {org_id:String} AND toString(r.repo_id) IN {repo_ids:Array(String)}` + statusClause + `
+WHERE r.org_id = {org_id:String} AND ` + repoIDInSQL("r.repo_id", "repo_ids") + statusClause + `
 ORDER BY toString(r.repo_id), r.number, r.review_id
 LIMIT ` + strconv.Itoa(limitPlusOne)
 	rows, err := e.client.Query(ctx, statement, append([]contextpacket.ClickHouseBinding{

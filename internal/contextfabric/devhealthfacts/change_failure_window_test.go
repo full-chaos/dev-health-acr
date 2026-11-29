@@ -119,7 +119,7 @@ func TestChangeFailureStatementReadsTheStoredCountsOfTheWindowScopedToTheOrganiz
 			statement = q.statement
 		}
 	}
-	for _, want := range []string{"FROM repo_change_failure_daily FINAL", "org_id = {org_id:String}", "toString(repo_id) IN {ids:Array(String)}", "toDate({", "GROUP BY repo_id", "sum(deployments_count)", "sum(failed_deployments_native)", "sum(failed_deployments_heuristic)", "sum(incidents_direct)", "sum(incidents_via_deployment)"} {
+	for _, want := range []string{"FROM repo_change_failure_daily FINAL", "org_id = {org_id:String}", "repo_id IN (SELECT toUUIDOrZero(id) FROM (SELECT arrayJoin({ids:Array(String)}) AS id) WHERE toString(toUUIDOrZero(id)) = id)", "toDate({", "GROUP BY repo_id", "sum(deployments_count)", "sum(failed_deployments_native)", "sum(failed_deployments_heuristic)", "sum(incidents_direct)", "sum(incidents_via_deployment)"} {
 		if !strings.Contains(statement, want) {
 			t.Fatalf("statement lacks %q:\n%s", want, statement)
 		}

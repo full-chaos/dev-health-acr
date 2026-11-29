@@ -106,7 +106,7 @@ FactContinuousIntegration
   fields             avg_duration_minutes avg_queue_minutes day p90_duration_minutes pipelines_count status success_rate
 
 FactDeployments
-  reached_funcs      157
+  reached_funcs      158
   dynamic_key_sites  0
   leaked_call_sites  23
     leak interface_method     11
@@ -114,7 +114,7 @@ FactDeployments
     leak rebound_func_value   0
     leak no_body              0
     leak unresolvable         1
-    calls followed            1143
+    calls followed            1144
     calls accounted           14
     calls not_a_call          11
     calls excluded_by_design  356
@@ -122,7 +122,7 @@ FactDeployments
   fields             day days_with_data_window deploy_time_p50_hours deploy_time_p50_hours_latest_day deployments_count deployments_count_window environment failed_deployments_basis failed_deployments_count failed_deployments_count_window latest_day lead_time_p50_hours lead_time_p50_hours_latest_day owned_repositories owned_repositories_omitted_count owned_repository_count project_reached_repository_count repositories_with_data_count repositories_without_data_count repository_breakdown repository_breakdown_omitted_count repository_id repository_name repository_tables_basis rollup_basis status window_basis window_end window_start
 
 FactFileHotspots
-  reached_funcs      103
+  reached_funcs      104
   dynamic_key_sites  0
   leaked_call_sites  10
     leak interface_method     8
@@ -130,7 +130,7 @@ FactFileHotspots
     leak rebound_func_value   0
     leak no_body              0
     leak unresolvable         0
-    calls followed            1056
+    calls followed            1059
     calls accounted           13
     calls not_a_call          6
     calls excluded_by_design  127
@@ -138,7 +138,7 @@ FactFileHotspots
   fields             blame_concentration churn_commits_30d churn_loc_30d complexity_basis complexity_snapshot_day cyclomatic_avg cyclomatic_total file_path hotspot_basis hotspot_file_count hotspot_files latest_computed_at latest_run_day rank_basis risk_score
 
 FactFlow
-  reached_funcs      136
+  reached_funcs      137
   dynamic_key_sites  0
   leaked_call_sites  17
     leak interface_method     14
@@ -146,7 +146,7 @@ FactFlow
     leak rebound_func_value   0
     leak no_body              0
     leak unresolvable         1
-    calls followed            1154
+    calls followed            1155
     calls accounted           13
     calls not_a_call          15
     calls excluded_by_design  268
@@ -186,7 +186,7 @@ FactIdentity
   fields             id name owning_teams owning_teams_omitted_count provider team_id team_name title
 
 FactIncidents
-  reached_funcs      157
+  reached_funcs      158
   dynamic_key_sites  0
   leaked_call_sites  24
     leak interface_method     13
@@ -194,7 +194,7 @@ FactIncidents
     leak rebound_func_value   0
     leak no_body              0
     leak unresolvable         1
-    calls followed            1149
+    calls followed            1151
     calls accounted           14
     calls not_a_call          11
     calls excluded_by_design  337
@@ -250,7 +250,7 @@ FactMembership
   fields             organization_id repository_id repository_name
 
 FactMetrics
-  reached_funcs      164
+  reached_funcs      165
   dynamic_key_sites  1
   leaked_call_sites  33
     leak interface_method     18
@@ -258,7 +258,7 @@ FactMetrics
     leak rebound_func_value   0
     leak no_body              0
     leak unresolvable         1
-    calls followed            1175
+    calls followed            1178
     calls accounted           14
     calls not_a_call          15
     calls excluded_by_design  399
@@ -346,7 +346,7 @@ FactReviews
   fields             state
 
 FactSecurityAlerts
-  reached_funcs      98
+  reached_funcs      99
   dynamic_key_sites  2
   leaked_call_sites  8
     leak interface_method     7
@@ -354,7 +354,7 @@ FactSecurityAlerts
     leak rebound_func_value   0
     leak no_body              0
     leak unresolvable         0
-    calls followed            1045
+    calls followed            1046
     calls accounted           13
     calls not_a_call          3
     calls excluded_by_design  116

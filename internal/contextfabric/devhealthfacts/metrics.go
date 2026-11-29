@@ -421,7 +421,7 @@ FROM (
 		SELECT repo_id, day, commits_count, prs_merged, median_pr_cycle_hours, revert_rate, mttr_hours, bus_factor, code_ownership_gini,
 			row_number() OVER (PARTITION BY repo_id, day ORDER BY computed_at DESC, cityHash64(tuple(commits_count, prs_merged, median_pr_cycle_hours, ifNull(revert_rate, -1), ifNull(mttr_hours, -1), bus_factor, code_ownership_gini)) DESC) AS rn
 		FROM repo_metrics_daily
-		WHERE org_id = {org_id:String} AND toString(repo_id) IN {ids:Array(String)}` + dayPredicate + `
+		WHERE org_id = {org_id:String} AND ` + repoIDInSQL("repo_id", "ids") + dayPredicate + `
 	)
 	WHERE rn = 1
 )

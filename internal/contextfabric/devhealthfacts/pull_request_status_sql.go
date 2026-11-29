@@ -29,7 +29,7 @@ func pullRequestStatusSQL(status string) (string, []contextpacket.ClickHouseBind
   AND (p.repo_id, p.number) NOT IN (
     SELECT rv.repo_id, rv.number
     FROM git_pull_request_reviews AS rv FINAL
-    WHERE rv.org_id = {org_id:String} AND toString(rv.repo_id) IN {repo_ids:Array(String)}
+    WHERE rv.org_id = {org_id:String} AND ` + repoIDInSQL("rv.repo_id", "repo_ids") + `
       AND upper(trim(rv.state)) != 'PENDING')`
 	case contextfabric.PullRequestStatusApproved, contextfabric.PullRequestStatusChangesRequested:
 		decision := "APPROVED"
@@ -43,7 +43,7 @@ func pullRequestStatusSQL(status string) (string, []contextpacket.ClickHouseBind
       SELECT rv.repo_id AS repo_id, rv.number AS number, upper(trim(rv.state)) AS decision, rv.submitted_at AS submitted_at,
         max(rv.submitted_at) OVER (PARTITION BY rv.repo_id, rv.number) AS latest
       FROM git_pull_request_reviews AS rv FINAL
-      WHERE rv.org_id = {org_id:String} AND toString(rv.repo_id) IN {repo_ids:Array(String)}
+      WHERE rv.org_id = {org_id:String} AND ` + repoIDInSQL("rv.repo_id", "repo_ids") + `
         AND upper(trim(rv.state)) IN ('APPROVED', 'CHANGES_REQUESTED'))
     WHERE submitted_at = latest
     GROUP BY repo_id, number

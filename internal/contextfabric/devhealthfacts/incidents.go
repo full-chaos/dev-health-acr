@@ -157,7 +157,7 @@ func (p *IncidentsProvider) readTeamRollup(ctx context.Context, orgID string, or
 FROM (
 	SELECT DISTINCT repo_id, incident_id
 	FROM work_graph_deployment_incident_edges
-	WHERE toString(org_id) = {org_id:String} AND repo_id IS NOT NULL AND toString(repo_id) IN {ids:Array(String)}
+	WHERE toString(org_id) = {org_id:String} AND repo_id IS NOT NULL AND ` + repoIDInSQL("repo_id", "ids") + `
 ) AS e
 INNER JOIN (
 	SELECT id, started_at, observed_at, resolved_at
@@ -292,7 +292,7 @@ func (p *IncidentsProvider) teamDistinctIncidents(ctx context.Context, orgID str
 FROM (
 	SELECT DISTINCT incident_id
 	FROM work_graph_deployment_incident_edges
-	WHERE toString(org_id) = {org_id:String} AND repo_id IS NOT NULL AND toString(repo_id) IN {ids:Array(String)}
+	WHERE toString(org_id) = {org_id:String} AND repo_id IS NOT NULL AND ` + repoIDInSQL("repo_id", "ids") + `
 ) AS e
 INNER JOIN (
 	SELECT id, started_at, observed_at, resolved_at

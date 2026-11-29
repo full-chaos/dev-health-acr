@@ -1954,6 +1954,15 @@ func subjectIndex(subjects []contextfabric.SubjectRef, prefix string) (ids []str
 	return ids, bySubject, rejected
 }
 
+// repoIDInSQL is `column IN {param}` on a UUID repo_id column, written so the
+// (org_id, repo_id, ...) key is usable: toString(column) IN ids reads the
+// whole organization. The WHERE keeps exactly the ids that are a UUID's own
+// canonical text, the set toString(column) IN ids matches, so a non-UUID or an
+// upper-case id never reaches the zero UUID or another repository.
+func repoIDInSQL(column, param string) string {
+	return column + " IN (SELECT toUUIDOrZero(id) FROM (SELECT arrayJoin({" + param + ":Array(String)}) AS id) WHERE toString(toUUIDOrZero(id)) = id)"
+}
+
 // bindingSafeKey reports whether key can travel inside the Array(String) "ids"
 // binding. The ClickHouse client refuses a backslash for the WHOLE batch
 // (ErrUnsafeBindingValue), which read as a store outage for every sibling id.
