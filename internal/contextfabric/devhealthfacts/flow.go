@@ -937,7 +937,7 @@ FROM (
 	SELECT repo_id, day, prs_merged, prs_with_first_review, pr_pickup_time_p50_hours, pr_review_time_p50_hours, pr_first_review_p50_hours, pr_first_review_p90_hours,
 		row_number() OVER (PARTITION BY repo_id ORDER BY day DESC, computed_at DESC, cityHash64(tuple(prs_merged, prs_with_first_review, ifNull(pr_pickup_time_p50_hours, -1), ifNull(pr_review_time_p50_hours, -1), ifNull(pr_first_review_p50_hours, -1), ifNull(pr_first_review_p90_hours, -1))) DESC) AS rn
 	FROM repo_metrics_daily
-	WHERE org_id = {org_id:String} AND toString(repo_id) IN {ids:Array(String)}` + timeBound.dayPredicate("day") + `
+	WHERE org_id = {org_id:String} AND ` + repoIDInSQL("repo_id", "ids") + timeBound.dayPredicate("day") + `
 )
 WHERE rn = 1
 ORDER BY repo_id`)

@@ -406,7 +406,7 @@ func assertQueryScopedToOrgAndSubjects(t *testing.T, statement string) {
 	if !strings.Contains(statement, "org_id = {org_id:String}") {
 		t.Fatalf("statement = %q, want it to filter by org_id = {org_id:String}", statement)
 	}
-	if !strings.Contains(statement, "IN {ids:Array(String)}") {
+	if !strings.Contains(statement, "IN {ids:Array(String)}") && !strings.Contains(statement, "repo_id IN (SELECT toUUIDOrZero(id) FROM (SELECT arrayJoin({ids:Array(String)}) AS id)") {
 		t.Fatalf("statement = %q, want it to filter by ids IN {ids:Array(String)}", statement)
 	}
 }

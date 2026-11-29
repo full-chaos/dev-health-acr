@@ -44,7 +44,7 @@ func readWindowPRCycle(ctx context.Context, client contextpacket.ClickHouseQuery
 	toInt64(count()),
 	toFloat64(quantileExactInclusive(0.5)((toUnixTimestamp64Milli(assumeNotNull(merged_at)) - toUnixTimestamp64Milli(created_at)) / 3600000.0))
 FROM git_pull_requests FINAL
-WHERE org_id = {org_id:String} AND toString(repo_id) IN {ids:Array(String)}
+WHERE org_id = {org_id:String} AND ` + repoIDInSQL("repo_id", "ids") + `
 	AND merged_at IS NOT NULL AND ` + window.timestampExpr("merged_at") + groupBy
 	err := readers.QueryOrgScopedNamed(ctx, client, "ReadWindowPullRequestCycle", statement, orgID, repoKeys, func(row contextpacket.ClickHouseRowScanner) error {
 		var key string

@@ -141,7 +141,7 @@ FROM (
 		argMax(created_at, last_synced) AS latest_created_at,
 		max(last_synced) AS latest_synced
 	FROM security_alerts
-	WHERE org_id = {org_id:String} AND toString(repo_id) IN {ids:Array(String)}
+	WHERE org_id = {org_id:String} AND `+repoIDInSQL("repo_id", "ids")+`
 	GROUP BY repo_id, alert_id
 )
 GROUP BY repo_id, latest_source, latest_severity

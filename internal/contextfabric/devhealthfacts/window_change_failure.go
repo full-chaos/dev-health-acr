@@ -163,7 +163,7 @@ func readWindowChangeFailure(ctx context.Context, client contextpacket.ClickHous
 	toInt64(sum(incidents_direct)),
 	toInt64(sum(incidents_via_deployment))` + statusSelect + `
 FROM repo_change_failure_daily FINAL
-WHERE org_id = {org_id:String} AND toString(repo_id) IN {ids:Array(String)}
+WHERE org_id = {org_id:String} AND ` + repoIDInSQL("repo_id", "ids") + `
 	AND ` + window.dayExpr("day") + groupBy
 	err := readers.QueryOrgScopedNamed(ctx, client, "ReadWindowChangeFailure", statement, orgID, repoKeys, func(row contextpacket.ClickHouseRowScanner) error {
 		var key string

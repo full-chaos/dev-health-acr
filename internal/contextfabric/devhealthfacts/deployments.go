@@ -242,7 +242,7 @@ FROM (
 		SELECT repo_id, day, deployments_count, failed_deployments_count, deploy_time_p50_hours AS deploy_time, lead_time_p50_hours AS lead_time,
 			row_number() OVER (PARTITION BY repo_id, day ORDER BY computed_at DESC, cityHash64(tuple(deployments_count, failed_deployments_count, ifNull(deploy_time_p50_hours, -1), ifNull(lead_time_p50_hours, -1))) DESC) AS rn
 		FROM deploy_metrics_daily
-		WHERE org_id = {org_id:String} AND toString(repo_id) IN {ids:Array(String)} AND ` + window.dayExpr("day") + `
+		WHERE org_id = {org_id:String} AND ` + repoIDInSQL("repo_id", "ids") + ` AND ` + window.dayExpr("day") + `
 	)
 	WHERE rn = 1
 )

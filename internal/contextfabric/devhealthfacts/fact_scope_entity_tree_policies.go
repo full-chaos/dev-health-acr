@@ -260,7 +260,7 @@ LEFT JOIN (SELECT id, repo FROM repos FINAL WHERE org_id = {org_id:String}) AS r
 WHERE toString(e.org_id) = {org_id:String} AND e.repo_id IS NOT NULL AND e.deployment_id != '' AND e.incident_id NOT IN ('', 'none')
   AND e.incident_id IN (
     SELECT incident_id FROM work_graph_deployment_incident_edges FINAL
-    WHERE toString(org_id) = {org_id:String} AND repo_id IS NOT NULL AND deployment_id != '' AND toString(repo_id) IN {repo_ids:Array(String)}
+    WHERE toString(org_id) = {org_id:String} AND repo_id IS NOT NULL AND deployment_id != '' AND ` + repoIDInSQL("repo_id", "repo_ids") + `
   )
   AND e.incident_id IN (SELECT id FROM ` + devhealthschema.CurrentOperationalIncidents + ` WHERE org_id = {org_id:String} AND is_deleted = 0)
 GROUP BY e.incident_id
