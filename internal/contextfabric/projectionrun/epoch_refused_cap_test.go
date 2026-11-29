@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/full-chaos/dev-health-acr/internal/contextfabric"
+	"github.com/full-chaos/dev-health-acr/internal/contextfabric/pglifecycle"
 	"github.com/full-chaos/dev-health-acr/internal/contextfabric/projectionrun"
 	"github.com/stretchr/testify/require"
 )
@@ -50,9 +51,25 @@ type cappedRig struct {
 	next   *projectionrun.Coordinator
 	source *stampingSource
 	offset atomic.Int64
+	// restart replaces next with a fresh coordinator over the same stores,
+	// sources and graph: a projector restart.
+	restart func()
+}
+
+// failingNoteLifecycle is the real lifecycle store whose refused build write
+// always fails while its reads work.
+type failingNoteLifecycle struct{ *pglifecycle.Store }
+
+func (failingNoteLifecycle) NoteRefusedBuild(context.Context, string, string) (int, bool, error) {
+	return 0, false, contextfabric.ErrUnavailable
 }
 
 func newCappedRig(t *testing.T, ctx context.Context, rig *abortRig, maxRefused int) *cappedRig {
+	t.Helper()
+	return newCappedRigOn(t, ctx, rig, maxRefused, nil)
+}
+
+func newCappedRigOn(t *testing.T, ctx context.Context, rig *abortRig, maxRefused int, lifecycle contextfabric.GraphLifecycleStore) *cappedRig {
 	t.Helper()
 	servedGraph := newFakeBackend()
 	old := rig.coordinator(abortCoordinatorOptions{budget: -1, backend: servedGraph},
@@ -67,9 +84,12 @@ func newCappedRig(t *testing.T, ctx context.Context, rig *abortRig, maxRefused i
 	lostGraph := newFakeBackend()
 	lostGraph.setWatermarkErr(rig.org, epochGuardSource, contextfabric.ErrProjectionWatermarkNotFound)
 	capped := &cappedRig{abortRig: rig, buffer: buffer, source: source}
-	capped.next = rig.coordinatorWithCap(abortCoordinatorOptions{budget: -1, logger: jsonLogger(buffer), backend: lostGraph,
-		now: func() time.Time { return time.Now().Add(time.Duration(capped.offset.Load())) }}, maxRefused,
-		projectionrun.SourcePair{Name: epochGuardSource, Source: reportingStampingSource{source}})
+	capped.restart = func() {
+		capped.next = rig.coordinatorWithCap(abortCoordinatorOptions{budget: -1, logger: jsonLogger(buffer), backend: lostGraph, lifecycle: lifecycle,
+			now: func() time.Time { return time.Now().Add(time.Duration(capped.offset.Load())) }}, maxRefused,
+			projectionrun.SourcePair{Name: epochGuardSource, Source: reportingStampingSource{source}})
+	}
+	capped.restart()
 	return capped
 }
 
@@ -114,6 +134,30 @@ func TestRefusedBuildCap(t *testing.T) {
 		require.Equal(t, true, summary["tick_complete"], "the bucket identity balances on the capped path")
 		require.Len(t, logRecords(t, rig.buffer, recoveryHeldWarn), 1)
 		require.Equal(t, int64(3), rig.row().LastAllocatedEpoch)
+	})
+
+	t.Run("the_cap_survives_a_coordinator_restart", func(t *testing.T) {
+		rig := newCappedRig(t, ctx, newAbortRig(t, ctx, db, "org-cap-restart"), 3)
+		rig.ticks(ctx, 20)
+		require.Equal(t, int64(3), rig.row().LastAllocatedEpoch, "precondition: capped after three refused builds")
+
+		rig.restart()
+		rig.ticks(ctx, 20)
+		_, aborts, _ := rig.telemetry.snapshot()
+		require.Len(t, aborts, 3, "the restarted coordinator opens no build past the cap")
+		require.Equal(t, int64(3), rig.row().LastAllocatedEpoch, "no build is opened after the restart")
+		summary := rig.tick(ctx)
+		require.Equal(t, float64(1), summaryNumber(t, summary, "orgs_build_refused_capped"), "the restarted coordinator still reports the cap")
+	})
+
+	t.Run("the_cap_trips_when_the_durable_write_keeps_failing", func(t *testing.T) {
+		base := newAbortRig(t, ctx, db, "org-cap-write-fails")
+		rig := newCappedRigOn(t, ctx, base, 3, failingNoteLifecycle{base.store})
+		rig.ticks(ctx, 20)
+		_, aborts, _ := rig.telemetry.snapshot()
+		require.Len(t, aborts, 3, "the process's own count caps recovery while the durable count stays at zero")
+		require.Equal(t, int64(3), rig.row().LastAllocatedEpoch)
+		require.Equal(t, float64(1), summaryNumber(t, rig.tick(ctx), "orgs_build_refused_capped"))
 	})
 
 	t.Run("a_changed_source_version_reopens_and_the_build_flips", func(t *testing.T) {
