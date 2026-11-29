@@ -151,14 +151,18 @@ func (s *workItemScanner) Scan(dest ...any) error {
 	return nil
 }
 
-// workItemClient finds the work item in one repository, and fails the row read
-// so a test sees whether the row statement was reached.
+// workItemClient finds the work item in one repository, holds no repo-less
+// row of it, and fails the row read so a test sees whether the row statement
+// was reached.
 type workItemClient struct{ statements []string }
 
 func (c *workItemClient) Query(_ context.Context, statement string, _ []contextpacket.ClickHouseBinding) (contextpacket.ClickHouseRowScanner, error) {
 	c.statements = append(c.statements, statement)
 	if strings.Contains(statement, "evidence_locator") {
 		return nil, errors.New("row read reached")
+	}
+	if !strings.Contains(statement, "SELECT DISTINCT toString(w.repo_id)") {
+		return &workItemScanner{}, nil
 	}
 	return &workItemScanner{rows: [][]string{{"20000000-0000-4000-8000-000000000002", "acme/api"}}}, nil
 }
