@@ -219,9 +219,6 @@ type SynthesisFailure struct {
 	// failure, and the stage that served it (synthesis or validation).
 	Rule  string
 	Stage string
-	// DeferEvent leaves the model-failure event to the caller, which records it
-	// only once the degraded answer is actually served.
-	DeferEvent bool
 	// ReserveFired is set when the call was ended by the composition reserve
 	// and not by its own timeout or the provider: the degraded answer says so
 	// in the log.
@@ -248,9 +245,6 @@ type DegradedSynthesizer interface {
 // paths and coverage of the input, no model-authored content, a degraded
 // status and the fixed warning.
 func (r RuntimeAnswerSynthesizer) ComposeDegraded(ctx context.Context, principal storage.Principal, input SynthesisInput, failure *SynthesisFailure) (InvestigationResult, error) {
-	if !failure.DeferEvent {
-		r.recordSynthesisModelFailure(ctx, principal, SynthesisModelFailureEvent{Class: failure.Class, Attempts: failure.Attempts, ElapsedMS: failure.Elapsed.Milliseconds(), Rule: failure.Rule, Stage: failure.Stage, ReserveFired: failure.ReserveFired, CallDeadline: failure.CallDeadline})
-	}
 	draft := degradedSynthesisDraft(failure.Class)
 	claims, evidence, truncated, withheld := mintDegradedFactClaimsWithholding(input.Facts.Facts, degradedClaimLimit(input), scoreLookup(r.FactCapabilities))
 	r.recordWithheldScores(ctx, principal, failure.Class, withheld)
@@ -302,12 +296,11 @@ type SynthesisModelFailureEvent struct {
 	CallDeadline time.Time
 }
 
-func (r RuntimeAnswerSynthesizer) recordSynthesisModelFailure(ctx context.Context, principal storage.Principal, event SynthesisModelFailureEvent) {
-	if r.Telemetry != nil {
-		r.Telemetry.RecordSynthesisModelFailure(ctx, principal, event)
-		return
-	}
-	NewSlogEngineTelemetry(slog.Default()).RecordSynthesisModelFailure(ctx, principal, event)
+// event is the model-failure event of this failure. ComposeDegraded does not
+// record it: the engine records it once, after the degraded answer is final
+// and served.
+func (f *SynthesisFailure) event() SynthesisModelFailureEvent {
+	return SynthesisModelFailureEvent{Class: f.Class, Attempts: f.Attempts, ElapsedMS: f.Elapsed.Milliseconds(), Rule: f.Rule, Stage: f.Stage, ReserveFired: f.ReserveFired, CallDeadline: f.CallDeadline}
 }
 
 // recordWithheldScores logs the score fields a degraded answer did not claim and the drivers table each one needed, at

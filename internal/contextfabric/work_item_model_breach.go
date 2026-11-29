@@ -90,26 +90,27 @@ func newWorkItemDegradeBasis(input SynthesisInput, draft InvestigationResult) *w
 // answer is composed by the same ComposeDegraded a rejected draft is served
 // with, and only its model-authored fields replace the result's; everything the
 // server wrote (cohort, coverage, plan, limitations, the cardinality claim)
-// stays. It returns false when the breach is server-caused, the answer cannot
-// be composed or still fails the validator, so the original failure stands.
-func (e *Engine) degradeWorkItemModelBreach(ctx context.Context, principal storage.Principal, result InvestigationResult, basis *workItemDegradeBasis) (InvestigationResult, bool) {
+// stays. It returns nil when the breach is server-caused, the answer cannot
+// be composed or still fails the validator, so the original failure stands;
+// otherwise the failure it was served as, whose event the caller records once
+// the answer is served.
+func (e *Engine) degradeWorkItemModelBreach(ctx context.Context, principal storage.Principal, result InvestigationResult, basis *workItemDegradeBasis) (InvestigationResult, *SynthesisFailure) {
 	if basis == nil {
-		return result, false
+		return result, nil
 	}
 	token, fired := WorkItemTupleRuleFiredBy(ValidateWorkItemTuplePayload(result, principal))
 	rule := WorkItemTupleRule(token)
 	if !fired || !WorkItemTupleRuleModelCaused(rule) {
-		return result, false
+		return result, nil
 	}
 	composer, ok := e.synthesizer.(DegradedSynthesizer)
 	if !ok {
-		return result, false
+		return result, nil
 	}
 	failure := workItemModelBreachFailure(rule, "validation", synthesisInputBoundOf(result))
-	failure.DeferEvent = true
 	composed, err := composer.ComposeDegraded(ctx, principal, basis.Input, failure)
 	if err != nil {
-		return result, false
+		return result, nil
 	}
 	out := result
 	out.Status = composed.Status
@@ -195,13 +196,7 @@ func (e *Engine) degradeWorkItemModelBreach(ctx context.Context, principal stora
 		}
 	}
 	if ValidateWorkItemTuplePayload(out, principal) != nil {
-		return result, false
+		return result, nil
 	}
-	event := SynthesisModelFailureEvent{Class: failure.Class, Rule: failure.Rule, Stage: failure.Stage}
-	if e.telemetry != nil {
-		e.telemetry.RecordSynthesisModelFailure(ctx, principal, event)
-	} else {
-		NewSlogEngineTelemetry(slog.Default()).RecordSynthesisModelFailure(ctx, principal, event)
-	}
-	return out, true
+	return out, failure
 }

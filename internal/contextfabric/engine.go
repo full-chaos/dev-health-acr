@@ -1726,8 +1726,12 @@ func (e *Engine) Investigate(ctx context.Context, principal storage.Principal, r
 		answered           bool
 		disclosure         *CohortNarrowingDisclosureEvent
 		disclosureMeasured *disclosureMeasurement
+		modelFailure       *SynthesisFailure
 	}
 	defer func() {
+		if cover.answered && cover.modelFailure != nil {
+			e.recordSynthesisModelFailure(ctx, principal, cover.modelFailure.event())
+		}
 		e.publishObservationCover(ctx, principal, cover.events, cover.answered)
 		e.publishCohortNarrowingDisclosure(ctx, principal, cover.disclosure, cover.answered, cover.disclosureMeasured)
 	}()
@@ -4517,6 +4521,7 @@ func (e *Engine) Investigate(ctx context.Context, principal storage.Principal, r
 	// it made (published with AnswerWithheld by the deferred publisher).
 	cover.events = pendingTelemetry.ObservationCover
 	cover.disclosure = pendingTelemetry.CohortNarrowingDisclosure
+	cover.modelFailure = pendingTelemetry.ReportedFailure
 	if err != nil {
 		cover.disclosureMeasured = refusalMeasurementOf(err)
 		return InvestigationResult{}, err
@@ -4615,11 +4620,12 @@ func (e *Engine) Investigate(ctx context.Context, principal storage.Principal, r
 	// to stamp. It still measures, which is the half that matters.
 	if tupleCensus != nil {
 		if err := ValidateWorkItemTuplePayload(result, principal); err != nil {
-			degraded, ok := e.degradeWorkItemModelBreach(ctx, principal, result, pendingTelemetry.WorkItemDegrade)
-			if !ok {
+			degraded, failure := e.degradeWorkItemModelBreach(ctx, principal, result, pendingTelemetry.WorkItemDegrade)
+			if failure == nil {
 				return InvestigationResult{}, stageError(StageValidation, err)
 			}
 			result = degraded
+			cover.modelFailure = failure
 		}
 	}
 	decisiveBudget := ResponseBudget{MaxItems: plan.Budget.MaxItems, MaxSerializedBytes: answerFitBytes(request, plan.Budget.MaxSerializedBytes, pendingTelemetry.ClientSynthesisInput)}

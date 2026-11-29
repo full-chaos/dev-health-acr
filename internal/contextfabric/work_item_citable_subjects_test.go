@@ -90,9 +90,6 @@ type fixedDegradedComposer struct {
 }
 
 func (f fixedDegradedComposer) ComposeDegraded(_ context.Context, principal storage.Principal, _ SynthesisInput, failure *SynthesisFailure) (InvestigationResult, error) {
-	if !failure.DeferEvent {
-		f.telemetry.RecordSynthesisModelFailure(context.Background(), principal, SynthesisModelFailureEvent{Class: failure.Class, Rule: failure.Rule, Stage: failure.Stage})
-	}
 	failureDetail, err := newSynthesisModelFailureDetail(failure.Class)
 	if err != nil {
 		return InvestigationResult{}, err
@@ -115,7 +112,8 @@ func validationStageFixture(t *testing.T) (*Engine, *recordingTelemetry, Investi
 
 func TestTheValidationStageDegradeServesTheComposedFactsOnlyAnswer(t *testing.T) {
 	engine, telemetry, result, basis := validationStageFixture(t)
-	out, ok := engine.degradeWorkItemModelBreach(context.Background(), storage.Principal{OrgID: "org-1"}, result, basis)
+	out, failure := engine.degradeWorkItemModelBreach(context.Background(), storage.Principal{OrgID: "org-1"}, result, basis)
+	ok := failure != nil
 	if !ok {
 		t.Fatal("not degraded")
 	}
@@ -125,8 +123,8 @@ func TestTheValidationStageDegradeServesTheComposedFactsOnlyAnswer(t *testing.T)
 	if !slices.Equal(out.Limitations, []string{"server caveat", contractsv1.ContextFabricSynthesisFailedNoFactsLimitation}) {
 		t.Fatalf("limitations %v: want the server's own and the no-facts sentence", out.Limitations)
 	}
-	if len(telemetry.synthesisModelFailures) != 1 || telemetry.synthesisModelFailures[0].Rule != string(WorkItemRuleDriverSubjectOutsideMembers) || telemetry.synthesisModelFailures[0].Stage != "validation" {
-		t.Fatalf("validation-stage event %+v", telemetry.synthesisModelFailures)
+	if event := failure.event(); event.Rule != string(WorkItemRuleDriverSubjectOutsideMembers) || event.Stage != "validation" || len(telemetry.synthesisModelFailures) != 0 {
+		t.Fatalf("validation-stage event %+v, recorded %+v: want the failure to carry the rule and stage and nothing recorded before the answer is served", event, telemetry.synthesisModelFailures)
 	}
 }
 
@@ -134,7 +132,8 @@ func TestTheValidationStageDegradeKeepsTheServerDisclosuresAndMarksCoverageParti
 	engine, telemetry, result, basis := validationStageFixture(t)
 	result.Limitations = []string{"model caveat", contractsv1.ContextFabricSynthesisInputBoundedLimitation}
 	result.Coverage.Partial = false
-	out, ok := engine.degradeWorkItemModelBreach(context.Background(), storage.Principal{OrgID: "org-1"}, result, basis)
+	out, failure := engine.degradeWorkItemModelBreach(context.Background(), storage.Principal{OrgID: "org-1"}, result, basis)
+	ok := failure != nil
 	if !ok {
 		t.Fatal("not degraded")
 	}
@@ -144,8 +143,8 @@ func TestTheValidationStageDegradeKeepsTheServerDisclosuresAndMarksCoverageParti
 	if !out.Coverage.Partial {
 		t.Fatal("coverage.partial not carried from the composed degraded answer")
 	}
-	if len(telemetry.synthesisModelFailures) != 1 {
-		t.Fatalf("events %+v: want exactly one, recorded by the caller after the answer was accepted", telemetry.synthesisModelFailures)
+	if len(telemetry.synthesisModelFailures) != 0 {
+		t.Fatalf("events %+v: want none recorded by the degrade, the engine records once the answer is served", telemetry.synthesisModelFailures)
 	}
 }
 
@@ -172,7 +171,8 @@ func TestTheValidationStageDegradeKeepsWithinTheWarningCap(t *testing.T) {
 		result.Warnings[i] = fmt.Sprintf("model warning %03d", i)
 	}
 	basis.DraftWarnings = slices.Clone(result.Warnings)
-	out, ok := engine.degradeWorkItemModelBreach(context.Background(), storage.Principal{OrgID: "org-1"}, result, basis)
+	out, failure := engine.degradeWorkItemModelBreach(context.Background(), storage.Principal{OrgID: "org-1"}, result, basis)
+	ok := failure != nil
 	if !ok || len(out.Warnings) != 1 || out.Warnings[0] != synthesisFailureWarning(SynthesisFailureRejected) {
 		t.Fatalf("ok=%v warnings=%d %v: want the draft's warnings replaced by the one composed warning", ok, len(out.Warnings), out.Warnings)
 	}
@@ -180,7 +180,8 @@ func TestTheValidationStageDegradeKeepsWithinTheWarningCap(t *testing.T) {
 		result.Warnings[i] = fmt.Sprintf("server warning %03d", i)
 	}
 	basis.DraftWarnings = nil
-	out, ok = engine.degradeWorkItemModelBreach(context.Background(), storage.Principal{OrgID: "org-1"}, result, basis)
+	out, failure = engine.degradeWorkItemModelBreach(context.Background(), storage.Principal{OrgID: "org-1"}, result, basis)
+	ok = failure != nil
 	if !ok || len(out.Warnings) > contractsv1.ContextFabricWarningsMaxCount || out.Warnings[0] != synthesisFailureWarning(SynthesisFailureRejected) {
 		t.Fatalf("ok=%v warnings=%d: cap broken or degraded warning not first", ok, len(out.Warnings))
 	}
@@ -188,7 +189,7 @@ func TestTheValidationStageDegradeKeepsWithinTheWarningCap(t *testing.T) {
 
 func TestASuppliedSynthesisIsNeverDegradedAtValidation(t *testing.T) {
 	engine, telemetry, result, _ := validationStageFixture(t)
-	if _, ok := engine.degradeWorkItemModelBreach(context.Background(), storage.Principal{OrgID: "org-1"}, result, nil); ok || len(telemetry.synthesisModelFailures) != 0 {
+	if _, failure := engine.degradeWorkItemModelBreach(context.Background(), storage.Principal{OrgID: "org-1"}, result, nil); failure != nil || len(telemetry.synthesisModelFailures) != 0 {
 		t.Fatal("a supplied synthesis (no degrade basis) was degraded")
 	}
 }
@@ -197,7 +198,7 @@ func TestAServerCausedBreachIsNotDegradedAtValidation(t *testing.T) {
 	engine, telemetry, result, basis := validationStageFixture(t)
 	result.Drivers = nil
 	result.SubjectResolution.Candidates[0].EvidenceRefIDs = []string{"evidence-outside-members"}
-	if _, ok := engine.degradeWorkItemModelBreach(context.Background(), storage.Principal{OrgID: "org-1"}, result, basis); ok || len(telemetry.synthesisModelFailures) != 0 {
+	if _, failure := engine.degradeWorkItemModelBreach(context.Background(), storage.Principal{OrgID: "org-1"}, result, basis); failure != nil || len(telemetry.synthesisModelFailures) != 0 {
 		t.Fatal("a server-caused rule was degraded")
 	}
 }
@@ -213,15 +214,18 @@ func TestTheSynthesisStageDegradeNamesItsRuleAndStage(t *testing.T) {
 	}
 }
 
-func TestTheRealComposerCarriesTheRuleAndStageIntoItsEvent(t *testing.T) {
+func TestTheFailureCarriesTheRuleAndStageIntoItsEventAndTheComposerRecordsNone(t *testing.T) {
 	telemetry := &recordingTelemetry{}
 	input := largeSynthesisInputFixture(3)
 	synthesizer := RuntimeAnswerSynthesizer{Telemetry: telemetry}
 	if _, err := synthesizer.ComposeDegraded(context.Background(), storage.Principal{OrgID: "org_1"}, input, workItemModelBreachFailure(WorkItemRuleDriverSubjectOutsideMembers, "validation", nil)); err != nil {
 		t.Fatal(err)
 	}
-	if len(telemetry.synthesisModelFailures) != 1 || telemetry.synthesisModelFailures[0].Rule != "driver_subject_outside_members" || telemetry.synthesisModelFailures[0].Stage != "validation" {
-		t.Fatalf("events %+v", telemetry.synthesisModelFailures)
+	if event := workItemModelBreachFailure(WorkItemRuleDriverSubjectOutsideMembers, "validation", nil).event(); event.Rule != "driver_subject_outside_members" || event.Stage != "validation" {
+		t.Fatalf("event %+v", event)
+	}
+	if len(telemetry.synthesisModelFailures) != 0 {
+		t.Fatalf("composer recorded %+v", telemetry.synthesisModelFailures)
 	}
 }
 
@@ -233,15 +237,14 @@ func TestTheDegradeBasisKeepsTheServiceAuthoredDisclosures(t *testing.T) {
 	}
 }
 
-func TestADeferredEventIsLeftToTheCaller(t *testing.T) {
+func TestTheComposerLeavesTheEventToTheEngine(t *testing.T) {
 	telemetry := &recordingTelemetry{}
 	synthesizer := RuntimeAnswerSynthesizer{Telemetry: telemetry}
 	failure := workItemModelBreachFailure(WorkItemRuleDriverSubjectOutsideMembers, "validation", nil)
-	failure.DeferEvent = true
 	if _, err := synthesizer.ComposeDegraded(context.Background(), storage.Principal{OrgID: "org_1"}, largeSynthesisInputFixture(3), failure); err != nil {
 		t.Fatal(err)
 	}
 	if len(telemetry.synthesisModelFailures) != 0 {
-		t.Fatalf("composer recorded %+v for a deferred event", telemetry.synthesisModelFailures)
+		t.Fatalf("composer recorded %+v", telemetry.synthesisModelFailures)
 	}
 }

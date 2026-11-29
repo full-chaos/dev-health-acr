@@ -34,7 +34,7 @@ func k7Fact(withTable bool) CanonicalFact {
 // and the plain scalar beside it is still claimed. On main the score was claimed ("compounding risk score: 0.99").
 func TestADegradedAnswerNeverClaimsABareScore(t *testing.T) {
 	for _, class := range []SynthesisFailureClass{SynthesisFailureCallNotCompleted, SynthesisFailureModelOutputInvalid} {
-		failure := &SynthesisFailure{Class: class, DeferEvent: true, cause: fmt.Errorf("model failed")}
+		failure := &SynthesisFailure{Class: class, cause: fmt.Errorf("model failed")}
 		synthesizer := RuntimeAnswerSynthesizer{FactCapabilities: k7Capabilities()}
 
 		result, err := synthesizer.ComposeDegraded(context.Background(), storage.Principal{OrgID: "org_1"}, SynthesisInput{Facts: CanonicalFactBundle{Facts: []CanonicalFact{k7Fact(false)}}}, failure)
@@ -67,7 +67,7 @@ func TestADegradedAnswerNeverClaimsABareScore(t *testing.T) {
 // Without field declarations the synthesizer cannot know a score from a scalar and claims every scalar, as it always has
 // (a hand-built synthesizer in a test); production wiring passes the registry's capabilities.
 func TestADegradedAnswerWithoutDeclarationsClaimsEveryScalar(t *testing.T) {
-	failure := &SynthesisFailure{Class: SynthesisFailureCallNotCompleted, DeferEvent: true, cause: fmt.Errorf("model failed")}
+	failure := &SynthesisFailure{Class: SynthesisFailureCallNotCompleted, cause: fmt.Errorf("model failed")}
 
 	result, err := RuntimeAnswerSynthesizer{}.ComposeDegraded(context.Background(), storage.Principal{OrgID: "org_1"}, SynthesisInput{Facts: CanonicalFactBundle{Facts: []CanonicalFact{k7Fact(false)}}}, failure)
 

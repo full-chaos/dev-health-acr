@@ -122,7 +122,7 @@ func TestSuppliedDraftLookalikesAreNotServedAsServiceDisclosures(t *testing.T) {
 }
 
 func TestDegradedAndBoundedCompositionKeepTheirServiceDisclosures(t *testing.T) {
-	failure := &SynthesisFailure{Class: SynthesisFailureModelOutputInvalid, DeferEvent: true, Bound: &synthesisInputBound{}, cause: fmt.Errorf("model output")}
+	failure := &SynthesisFailure{Class: SynthesisFailureModelOutputInvalid, Bound: &synthesisInputBound{}, cause: fmt.Errorf("model output")}
 	result, err := RuntimeAnswerSynthesizer{}.ComposeDegraded(context.Background(), storage.Principal{OrgID: "org_1"}, SynthesisInput{}, failure)
 	if err != nil {
 		t.Fatal(err)
