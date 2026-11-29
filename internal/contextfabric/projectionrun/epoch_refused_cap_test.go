@@ -50,6 +50,9 @@ type cappedRig struct {
 	next   *projectionrun.Coordinator
 	source *stampingSource
 	offset atomic.Int64
+	// restart replaces next with a fresh coordinator over the same stores,
+	// sources and graph: a projector restart.
+	restart func()
 }
 
 func newCappedRig(t *testing.T, ctx context.Context, rig *abortRig, maxRefused int) *cappedRig {
@@ -67,9 +70,12 @@ func newCappedRig(t *testing.T, ctx context.Context, rig *abortRig, maxRefused i
 	lostGraph := newFakeBackend()
 	lostGraph.setWatermarkErr(rig.org, epochGuardSource, contextfabric.ErrProjectionWatermarkNotFound)
 	capped := &cappedRig{abortRig: rig, buffer: buffer, source: source}
-	capped.next = rig.coordinatorWithCap(abortCoordinatorOptions{budget: -1, logger: jsonLogger(buffer), backend: lostGraph,
-		now: func() time.Time { return time.Now().Add(time.Duration(capped.offset.Load())) }}, maxRefused,
-		projectionrun.SourcePair{Name: epochGuardSource, Source: reportingStampingSource{source}})
+	capped.restart = func() {
+		capped.next = rig.coordinatorWithCap(abortCoordinatorOptions{budget: -1, logger: jsonLogger(buffer), backend: lostGraph,
+			now: func() time.Time { return time.Now().Add(time.Duration(capped.offset.Load())) }}, maxRefused,
+			projectionrun.SourcePair{Name: epochGuardSource, Source: reportingStampingSource{source}})
+	}
+	capped.restart()
 	return capped
 }
 
@@ -114,6 +120,20 @@ func TestRefusedBuildCap(t *testing.T) {
 		require.Equal(t, true, summary["tick_complete"], "the bucket identity balances on the capped path")
 		require.Len(t, logRecords(t, rig.buffer, recoveryHeldWarn), 1)
 		require.Equal(t, int64(3), rig.row().LastAllocatedEpoch)
+	})
+
+	t.Run("the_cap_survives_a_coordinator_restart", func(t *testing.T) {
+		rig := newCappedRig(t, ctx, newAbortRig(t, ctx, db, "org-cap-restart"), 3)
+		rig.ticks(ctx, 20)
+		require.Equal(t, int64(3), rig.row().LastAllocatedEpoch, "precondition: capped after three refused builds")
+
+		rig.restart()
+		rig.ticks(ctx, 20)
+		_, aborts, _ := rig.telemetry.snapshot()
+		require.Len(t, aborts, 3, "the restarted coordinator opens no build past the cap")
+		require.Equal(t, int64(3), rig.row().LastAllocatedEpoch, "no build is opened after the restart")
+		summary := rig.tick(ctx)
+		require.Equal(t, float64(1), summaryNumber(t, summary, "orgs_build_refused_capped"), "the restarted coordinator still reports the cap")
 	})
 
 	t.Run("a_changed_source_version_reopens_and_the_build_flips", func(t *testing.T) {
