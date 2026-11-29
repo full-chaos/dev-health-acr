@@ -33,12 +33,13 @@ func SuppliedSynthesisContractFieldVocabulary() []string {
 // is the caller's declared model name, bounded to a fixed character class by
 // the request contract.
 var SuppliedSynthesisDecision = Event{
-	ID:                 "contextfabric.supplied_synthesis_decision",
-	Msg:                contextfabric.SuppliedSynthesisDecisionLogMessage,
-	Level:              LevelInfo,
-	Multiplicity:       MultiplicityZeroOrOnePerRequest,
-	Attribution:        []string{"request_id"},
-	BoundedAggregation: "at most one line per investigation that carries a supplied synthesis, written when the turn is refused at its start, when the draft is checked against the rebuilt input, or when the result is saved; a turn that ends before the synthesis step with an accepted contract emits none, and a request with no supplied synthesis emits none",
+	ID:                       "contextfabric.supplied_synthesis_decision",
+	RequiredOnlyConstruction: true,
+	Msg:                      contextfabric.SuppliedSynthesisDecisionLogMessage,
+	Level:                    LevelInfo,
+	Multiplicity:             MultiplicityZeroOrOnePerRequest,
+	Attribution:              []string{"request_id"},
+	BoundedAggregation:       "at most one line per investigation that carries a supplied synthesis, written when the turn is refused at its start, when the draft is checked against the rebuilt input, or when the result is saved; a turn that ends before the synthesis step with an accepted contract emits none, and a request with no supplied synthesis emits none",
 	Fields: []Field{
 		{Key: "org_id", Type: FieldString, Presence: PresenceRequired},
 		{Key: "outcome", Type: FieldString, Presence: PresenceRequired, ClosedVocabulary: SuppliedSynthesisOutcomeVocabulary()},

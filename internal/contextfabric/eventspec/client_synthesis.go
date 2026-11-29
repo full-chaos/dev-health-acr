@@ -19,12 +19,13 @@ func ClientSynthesisOutcomeVocabulary() []string {
 // because this deployment cannot serve it, its input did not fit the bound, or
 // the input was served. It carries no question text and no part of the input.
 var ClientSynthesisDecision = Event{
-	ID:                 "contextfabric.client_synthesis_decision",
-	Msg:                contextfabric.ClientSynthesisDecisionLogMessage,
-	Level:              LevelInfo,
-	Multiplicity:       MultiplicityZeroOrOnePerRequest,
-	Attribution:        []string{"request_id"},
-	BoundedAggregation: "at most one line per investigation that asked for client synthesis, written when the turn is refused at its start, when the input cannot be bounded, or when the input is served; a turn that ends before the synthesis step emits none, and a request that did not ask for client synthesis emits none",
+	ID:                       "contextfabric.client_synthesis_decision",
+	RequiredOnlyConstruction: true,
+	Msg:                      contextfabric.ClientSynthesisDecisionLogMessage,
+	Level:                    LevelInfo,
+	Multiplicity:             MultiplicityZeroOrOnePerRequest,
+	Attribution:              []string{"request_id"},
+	BoundedAggregation:       "at most one line per investigation that asked for client synthesis, written when the turn is refused at its start, when the input cannot be bounded, or when the input is served; a turn that ends before the synthesis step emits none, and a request that did not ask for client synthesis emits none",
 	Fields: []Field{
 		{Key: "org_id", Type: FieldString, Presence: PresenceRequired},
 		{Key: "outcome", Type: FieldString, Presence: PresenceRequired, ClosedVocabulary: ClientSynthesisOutcomeVocabulary()},
