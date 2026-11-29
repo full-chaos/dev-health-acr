@@ -12,6 +12,7 @@ import (
 // asOfExpansionStatements names every statement the as-of project
 // repositories expansion sends, by a fragment only it carries and a table it
 // reads.
+// devhealthschema:not-a-production-replica: these names select query_log rows of the sent statements; they declare no table.
 var asOfExpansionStatements = []struct{ label, table, fragment string }{
 	{"repositories", "work_graph_issue_pr", "max(a.via_history) AS via_history"},
 	{"unlinked", "work_graph_issue_pr", "SELECT uniqExact(a.work_item_id)"},
@@ -47,7 +48,8 @@ func TestScopeExpansionRefusesRequestedWorkItemsAboveTheSupportedSizeOnRealClick
 	if !errors.Is(err, contextfabric.ErrFactScopeReadLimitExceeded) || !errors.Is(err, devhealthfacts.ErrScopeExpansionAboveSupportedSize) {
 		t.Fatalf("ExpandFactScope error = %v (%s), want the supported-size refusal (ErrFactScopeReadLimitExceeded)", err, readFailureCause(err))
 	}
-	guard := h.statsOf(t, "work_items", "SELECT count() FROM (SELECT DISTINCT work_item_id FROM ", mark)
+	// devhealthschema:not-a-production-replica: this name selects the guard's query_log row; it declares no table.
+	guard := h.statsOf(t, "work_items", sizeGuardStatementMarker, mark)
 	t.Logf("GUARD 50000 requested: read_bytes=%d memory=%d read_rows=%d (ceiling %d)", guard.readBytes, guard.memory, guard.readRows, asOfSizeGuardReadCeiling)
 	if guard.readBytes == 0 || guard.readBytes > asOfSizeGuardReadCeiling {
 		t.Errorf("the guard read %d bytes, want above zero and at most %d", guard.readBytes, asOfSizeGuardReadCeiling)
@@ -71,18 +73,58 @@ const asOfSupportedSizeReadCeiling = uint64(200 << 20)
 // read at twice the supported size.
 const asOfSizeGuardReadCeiling = uint64(64 << 20)
 
+// requestedCount sends the supported-size guard statement the last expansion
+// sent and returns the requested work items it counts.
+func (h *readOnceHarness) requestedCount(t *testing.T) uint64 {
+	t.Helper()
+	captured, ok := h.recorder.find(sizeGuardStatementMarker)
+	if !ok {
+		t.Fatal("the supported-size guard was not sent")
+	}
+	rows, err := h.query.Query(h.ctx, captured.statement, captured.bindings)
+	if err != nil {
+		t.Fatalf("send the guard: %v", err)
+	}
+	defer rows.Close()
+	var count uint64
+	if !rows.Next() {
+		t.Fatalf("the guard returned no row: %v", rows.Err())
+	}
+	if err := rows.Scan(&count); err != nil {
+		t.Fatalf("scan the guard: %v", err)
+	}
+	if err := rows.Err(); err != nil {
+		t.Fatalf("read the guard: %v", err)
+	}
+	return count
+}
+
 // TestScopeExpansionAtTheSupportedSizeStaysUnderTheReadBoundsOnRealClickHouse
 // serves the as-of project repositories expansion at exactly the supported
-// size: every statement is sent and stays under the read ceiling.
+// size (the fixture's own requested work items plus the seeded ones): every
+// statement is sent and stays under the read ceiling.
 func TestScopeExpansionAtTheSupportedSizeStaysUnderTheReadBoundsOnRealClickHouse(t *testing.T) {
 	h := newReadOnceHarness(t, "5f0e3c1d-7a2b-4c9e-8d61-0b3a9e7c2f45")
 	fillScopeOrganization(t, h.ctx, h.direct, h.fixture, "large", 200_000)
-	h.seedRequestedWorkItems(t, time.Now().UTC().Add(-7*24*time.Hour), 0, devhealthfacts.AsOfScopeSupportedRequestedWorkItemsForTest)
+	request := h.asOfRequest(t)
+	h.recorder.reset()
+	if _, err := h.expander.ExpandFactScope(h.ctx, request); err != nil {
+		t.Fatalf("ExpandFactScope over the fixture: %v (%s)", err, readFailureCause(err))
+	}
+	const supported = uint64(devhealthfacts.AsOfScopeSupportedRequestedWorkItemsForTest)
+	fixture := h.requestedCount(t)
+	if fixture == 0 || fixture >= supported {
+		t.Fatalf("the fixture holds %d requested work items, want above zero and below %d", fixture, supported)
+	}
+	h.seedRequestedWorkItems(t, time.Now().UTC().Add(-7*24*time.Hour), 0, supported-fixture)
 	mergeScopeTables(t, h.ctx, h.direct)
 	h.recorder.reset()
 	mark := serverNowMicros(t, h.ctx, h.direct)
-	if _, err := h.expander.ExpandFactScope(h.ctx, h.asOfRequest(t)); err != nil {
+	if _, err := h.expander.ExpandFactScope(h.ctx, request); err != nil {
 		t.Fatalf("ExpandFactScope at the supported size: %v (%s)", err, readFailureCause(err))
+	}
+	if got := h.requestedCount(t); got != supported {
+		t.Fatalf("the guard counts %d requested work items, want exactly %d", got, supported)
 	}
 	for _, statement := range asOfExpansionStatements {
 		if _, sent := h.recorder.find(statement.fragment); !sent {

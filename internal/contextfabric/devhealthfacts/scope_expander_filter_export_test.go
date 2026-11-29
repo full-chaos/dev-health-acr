@@ -42,6 +42,7 @@ func OrgWideScopeStatementForTest(statement string) (orgWide string, filtered, o
 	out = strings.ReplaceAll(out, teamOwnedProjectsSQL, "(SELECT provider, id, team_id FROM "+readers.ProjectOwnershipCatalogJoinSQL(current)+")")
 	out = strings.ReplaceAll(out, requestedTeamRepositoryOwnershipSQL, readers.TeamRepositoryOwnershipSQL(current))
 	out = strings.ReplaceAll(out, " AND (repo_id, work_item_id) IN "+teamAttributedWorkItemKeysSQL, "")
+	out = strings.ReplaceAll(out, "SELECT DISTINCT work_item_id FROM "+requestedProjectHistoryWorkItemIDsSQL(requestedProjectKeysPredicate)+" LIMIT", "SELECT DISTINCT work_item_id FROM (SELECT work_item_id FROM work_items FINAL WHERE org_id = {org_id:String}) AS w LIMIT")
 	for _, candidates := range scopeCandidateSets() {
 		out = strings.ReplaceAll(out, authorizationJoinSQL(candidates), authorizationJoinSQL(""))
 		out = strings.ReplaceAll(out, issueLinkRowsAmongSQL(candidates), issueLinkRowsSQL)
