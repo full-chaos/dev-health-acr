@@ -37,9 +37,9 @@ const (
 	candidateAllInsideAmbiguousBound = uint64(96 << 20)
 	// candidateMovedBound is the bound of the served candidate statement after
 	// candidateAllInsideMoved issues are also stored under a second repository
-	// (96,000 distinct ids, 97,000 entries before the compaction): the all-inside
-	// bound until a hosted CI measure over three runs sets its own.
-	candidateMovedBound = candidateAllInsideBound
+	// (96,000 distinct ids, 97,000 entries before the compaction): the hosted CI
+	// peak of 48,816,440 bytes times 1.15 plus 2 MiB.
+	candidateMovedBound = uint64((48_816_440*115+99)/100 + 2<<20)
 )
 
 func candidateMovedWithinBound(peak uint64) bool {
@@ -204,7 +204,6 @@ SELECT concat('owned-', repeat('x', 96), '-', toString(number)), ?, ?, 'issue', 
 	}
 	t.Logf("MOVED team link candidate statement over %d served entries: peak %d bytes (%.1f%% of the API statement cap; bound %d)",
 		len(served), movedLowest, 100*float64(movedLowest)/float64(contextpacket.APIStatementMaxMemoryUsage), candidateMovedBound)
-	t.Errorf("DIAG MOVED peak %d bytes", movedLowest)
 	if !candidateMovedWithinBound(movedLowest) {
 		t.Errorf("moved issues: team link candidate statement peaked at %d bytes with %d issues stored under two repositories, want at most %d", movedLowest, candidateAllInsideMoved, candidateMovedBound)
 	}
