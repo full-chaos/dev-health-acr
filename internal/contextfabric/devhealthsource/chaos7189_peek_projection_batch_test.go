@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"log/slog"
+	"reflect"
 	"strings"
 	"testing"
 	"time"
@@ -79,7 +80,10 @@ func TestClickHouseProjectionSourcePeekIsNonConsuming(t *testing.T) {
 // snapshot success path would (forgetConsumed), (b) emit no quarantine
 // telemetry, and (c) leave the next real call serving the same batch as a
 // never-peeked source. NextProjectionBatch itself forgets the memo at a blank
-// cursor; the peek must not.
+// cursor; the peek must not. Claim scope: dropConsumed, observeQuarantine and
+// the logger (any log line) are pinned here; recordConsumed is pinned by
+// TestClickHouseProjectionSourcePeekRecordsNoConsumedProgress. observe,
+// observeNormalization and ignored have no fixture here and are not pinned.
 func TestClickHouseProjectionSourcePeekFromBlankCursorIsNonConsuming(t *testing.T) {
 	t.Parallel()
 	at := time.Date(2026, 6, 30, 10, 47, 54, 0, time.UTC)
@@ -113,6 +117,7 @@ func TestClickHouseProjectionSourcePeekFromBlankCursorIsNonConsuming(t *testing.
 		t.Fatal("setup: the tail tick quarantined nothing, so the telemetry half of this test cannot fail")
 	}
 
+	loggedAll := strings.Count(log.String(), "\n")
 	for i := 0; i < 2; i++ {
 		available, err := source.PeekProjectionBatch(ctx, blank)
 		if err != nil || !available {
@@ -122,6 +127,9 @@ func TestClickHouseProjectionSourcePeekFromBlankCursorIsNonConsuming(t *testing.
 	if got := strings.Count(log.String(), quarantineLine); got != logged {
 		t.Fatalf("a blank-cursor peek emitted quarantine telemetry: %d lines, want %d", got, logged)
 	}
+	if got := strings.Count(log.String(), "\n"); got != loggedAll {
+		t.Fatalf("a blank-cursor peek logged: %d lines, want %d: %s", got, loggedAll, log.String())
+	}
 	if _, ok, err := source.ConsumedWithoutPublishing(ctx, tail); err != nil || !ok {
 		t.Fatalf("a blank-cursor peek dropped the consumed-progress memo: ok=%v err=%v", ok, err)
 	}
@@ -130,7 +138,45 @@ func TestClickHouseProjectionSourcePeekFromBlankCursorIsNonConsuming(t *testing.
 	if err != nil || !available {
 		t.Fatalf("batch after blank peeks: available=%v err=%v", available, err)
 	}
-	if batch.BatchID != control.BatchID || batch.NextCursor != control.NextCursor || len(batch.Entities) != len(control.Entities) || !batch.FullSnapshot {
+	if batch.BatchID != control.BatchID || batch.NextCursor != control.NextCursor || !batch.FullSnapshot {
 		t.Fatalf("peeked source served a different snapshot: %s/%s vs control %s/%s", batch.BatchID, batch.NextCursor, control.BatchID, control.NextCursor)
+	}
+	// BatchID hashes org, source and the cursor range, not the payload, so
+	// the contents are compared directly.
+	if len(control.Entities) == 0 {
+		t.Fatal("setup: the control snapshot has no entities, so a content compare would be vacuous")
+	}
+	if !reflect.DeepEqual(batch.Entities, control.Entities) || !reflect.DeepEqual(batch.Relationships, control.Relationships) ||
+		!reflect.DeepEqual(batch.Contents, control.Contents) || !reflect.DeepEqual(batch.Episodes, control.Episodes) || !reflect.DeepEqual(batch.Tombstones, control.Tombstones) {
+		t.Fatalf("peeked source served different snapshot contents than the control:\n  %+v\n  %+v", batch, control)
+	}
+}
+
+// A peek at a non-blank cursor must not record a consumed-progress memo
+// (recordConsumed is nilled on the peek plan); the real call at the same
+// checkpoint does.
+func TestClickHouseProjectionSourcePeekRecordsNoConsumedProgress(t *testing.T) {
+	t.Parallel()
+	at := time.Date(2026, 6, 30, 10, 47, 54, 0, time.UTC)
+	created := time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)
+	rows := [][]any{unresolvedDependencyRow("WI-1", "EXT-1", "UNMAPPED_TEST_TYPE", at, created)}
+	source, err := devhealthsource.NewClickHouseProjectionSource(&fakeClient{tables: dependencyTablesOnly(t, at, rows)})
+	if err != nil {
+		t.Fatalf("new source: %v", err)
+	}
+	ctx := context.Background()
+	tail := contextfabric.ProjectionCheckpoint{OrgID: "org-1", Source: devhealthsource.SourceName, Cursor: testCursor(t, at.Add(-time.Hour), "")}
+
+	if _, err := source.PeekProjectionBatch(ctx, tail); err != nil {
+		t.Fatalf("peek: %v", err)
+	}
+	if _, ok, err := source.ConsumedWithoutPublishing(ctx, tail); err != nil || ok {
+		t.Fatalf("a peek recorded consumed progress: ok=%v err=%v", ok, err)
+	}
+	if _, available, err := source.NextProjectionBatch(ctx, tail); err != nil || available {
+		t.Fatalf("tail tick: available=%v err=%v, want no batch", available, err)
+	}
+	if _, ok, err := source.ConsumedWithoutPublishing(ctx, tail); err != nil || !ok {
+		t.Fatalf("setup: the real tail tick recorded no memo, so the peek half cannot fail: ok=%v err=%v", ok, err)
 	}
 }

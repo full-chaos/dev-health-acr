@@ -265,7 +265,7 @@ func TestChaos3826_DrainLogLevelKeysOnAppliedNotBatches(t *testing.T) {
 	}
 }
 
-// The starvation shape: a source that ends its tick on budget_exceeded with
+// The budget-spent shape: a source that ends its tick on budget_exceeded with
 // Applied <= 1 may still have work (proven by a peeker, or unknown when the
 // source has no peeker). It must be visible at Info; the healthy
 // shape (exhausted, Applied <= 1) stays Debug.
