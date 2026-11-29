@@ -159,19 +159,31 @@ var (
 // evidence text), keeps fitting.
 var citationFieldNames = deriveCitationFieldNames(SourceQueryCatalogV1)
 
+// citationExpression is the citation column expression of a catalog statement
+// written in the standard wrapper.
+func citationExpression(statement string) (string, bool) {
+	_, inner, found := strings.Cut(statement, "FROM (")
+	if !found {
+		return "", false
+	}
+	match := citationExpressionPattern.FindStringSubmatch(inner)
+	if match == nil {
+		return "", false
+	}
+	return match[1], true
+}
+
+// deriveCitationFieldNames panics on a statement it cannot read: skipping it
+// would leave a name= its citation writes fitting a goal word.
 func deriveCitationFieldNames(catalog []SourceQuery) map[string]*regexp.Regexp {
 	patterns := map[string]*regexp.Regexp{}
 	for _, query := range catalog {
-		_, inner, found := strings.Cut(query.Statement, "FROM (")
-		if !found {
-			continue
-		}
-		match := citationExpressionPattern.FindStringSubmatch(inner)
-		if match == nil {
-			continue
+		expression, ok := citationExpression(query.Statement)
+		if !ok {
+			panic("contextpacket: catalog statement " + query.ID + " has no citation expression after the standard wrapper, so its citation field names cannot be derived")
 		}
 		names := map[string]bool{}
-		for _, literal := range sqlLiteralPattern.FindAllStringSubmatch(match[1], -1) {
+		for _, literal := range sqlLiteralPattern.FindAllStringSubmatch(expression, -1) {
 			for _, name := range citationKeyPattern.FindAllString(literal[1], -1) {
 				names[regexp.QuoteMeta(strings.TrimSuffix(name, "="))] = true
 			}
