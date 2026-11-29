@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"fmt"
 	"reflect"
+	"slices"
 	"testing"
 
 	"github.com/full-chaos/dev-health-acr/internal/contextfabric"
@@ -50,7 +51,10 @@ func TestRenderShapeSummaryAndSkippedLinesCertify(t *testing.T) {
 		contractsv1.ContextFabricRenderRuleCompletionForecast, contractsv1.ContextFabricRenderRuleCompletionForecastPercentiles,
 		contractsv1.ContextFabricRenderRuleInvestmentRepositoryFlow,
 	}
-	reasons := contextfabric.RenderShapeSkipReasonLineVocabulary()
+	reasons := emittedSkipReasons(t)
+	if len(reasons) < len(rules) {
+		t.Fatalf("the scenarios emitted %d skip reasons, want at least %d", len(reasons), len(rules))
+	}
 	ok := contextfabric.RenderShapeSelectionEvent{Shape: contractsv1.ContextFabricShapeOpen, MembersTruncated: 2, TrendsOmitted: 3, ComparisonMeasuresLeftOut: 4, LandscapeSidesLeftOut: 5, TablesCadenceWithheld: 6}
 	for i, rule := range rules {
 		ok.Skipped = append(ok.Skipped, contextfabric.RenderShapeSkip{Rule: rule, Reason: contextfabric.RenderShapeSkipReason(reasons[i])})
@@ -101,6 +105,90 @@ func TestRenderShapeSummaryAndSkippedLinesCertify(t *testing.T) {
 	if line["render_shapes_selected"] != float64(0) {
 		t.Fatalf("an empty selection must write a measured zero, got %v", line["render_shapes_selected"])
 	}
+}
+
+// emittedSkipReasons is every skip reason the real selector writes over the
+// scenarios of RenderShapeSkipScenarios, sorted.
+func emittedSkipReasons(t *testing.T) []string {
+	t.Helper()
+	seen := map[string]struct{}{}
+	for _, scenario := range contextfabric.RenderShapeSkipScenarios() {
+		for _, skip := range scenario.Event.Skipped {
+			seen[string(skip.Reason)] = struct{}{}
+		}
+	}
+	out := make([]string, 0, len(seen))
+	for reason := range seen {
+		out = append(out, reason)
+	}
+	slices.Sort(out)
+	return out
+}
+
+// skipReasonDrift names the reasons the code emits that the published set
+// lacks, and the published ones no scenario reaches.
+func skipReasonDrift(emitted, declared []string) (undeclared, unreached []string) {
+	for _, reason := range emitted {
+		if !slices.Contains(declared, reason) {
+			undeclared = append(undeclared, reason)
+		}
+	}
+	for _, reason := range declared {
+		if !slices.Contains(emitted, reason) {
+			unreached = append(unreached, reason)
+		}
+	}
+	return undeclared, unreached
+}
+
+// TestEverySkipReasonTheSelectorWritesIsPublishedAndCertifies drives the real
+// selector, writes each decision record through the real sink and certifies the
+// summary and every skip line it wrote; the published reason set and the set the
+// selector emits must be equal.
+func TestEverySkipReasonTheSelectorWritesIsPublishedAndCertifies(t *testing.T) {
+	t.Parallel()
+	for _, scenario := range contextfabric.RenderShapeSkipScenarios() {
+		if len(scenario.Event.Skipped) == 0 {
+			t.Errorf("%s: the scenario recorded no skip", scenario.Name)
+			continue
+		}
+		var buf bytes.Buffer
+		telemetry, ctx := cohortTelemetry(&buf)
+		telemetry.RecordRenderShapeSelection(ctx, storage.Principal{OrgID: "org_1"}, scenario.Event)
+		for _, skip := range scenario.Event.Skipped {
+			certifyRequestLine(t, buf.Bytes(), eventspec.RenderShapeRuleSkipped, map[string]any{
+				"org_id": "org_1", "render_shape_rule": string(skip.Rule), "render_shape_skip_reason": string(skip.Reason),
+			})
+		}
+	}
+	undeclared, unreached := skipReasonDrift(emittedSkipReasons(t), contextfabric.RenderShapeSkipReasonLineVocabulary())
+	if len(undeclared) != 0 {
+		t.Errorf("the selector writes skip reasons the published set lacks: %v", undeclared)
+	}
+	if len(unreached) != 0 {
+		t.Errorf("published skip reasons no scenario drives: %v", unreached)
+	}
+}
+
+// TestTheSkipReasonDriftCheckFailsOnEitherSide plants a reason the code emits
+// and the set lacks, and a reason the set holds and the code never emits.
+func TestTheSkipReasonDriftCheckFailsOnEitherSide(t *testing.T) {
+	t.Parallel()
+	emitted := emittedSkipReasons(t)
+	declared := contextfabric.RenderShapeSkipReasonLineVocabulary()
+	if undeclared, unreached := skipReasonDrift(emitted, declared[1:]); !slices.Equal(undeclared, []string{declared[0]}) || len(unreached) != 0 {
+		t.Errorf("a reason dropped from the set: undeclared %v unreached %v, want only %q", undeclared, unreached, declared[0])
+	}
+	if undeclared, unreached := skipReasonDrift(emitted, append(slices.Clone(declared), "future_reason")); len(undeclared) != 0 || !slices.Equal(unreached, []string{"future_reason"}) {
+		t.Errorf("a reason added to the set: undeclared %v unreached %v, want only future_reason", undeclared, unreached)
+	}
+	var buf bytes.Buffer
+	telemetry, ctx := cohortTelemetry(&buf)
+	telemetry.RecordRenderShapeSelection(ctx, storage.Principal{OrgID: "org_1"}, contextfabric.RenderShapeSelectionEvent{
+		Shape:   contractsv1.ContextFabricShapeOpen,
+		Skipped: []contextfabric.RenderShapeSkip{{Rule: contractsv1.ContextFabricRenderRuleDatedFactTrend, Reason: "future_reason"}},
+	})
+	certifyRefused(t, buf.Bytes(), eventspec.RenderShapeRuleSkipped, "a skip reason outside the published set", map[string]any{"render_shape_skip_reason": "future_reason"})
 }
 
 func TestInterpretationEnsembleLinesCertifyAtTheirLevels(t *testing.T) {
@@ -165,7 +253,7 @@ func certifyRefused(t *testing.T, raw []byte, event eventspec.Event, what string
 func TestRenderShapeAndStatusLinesCertifyEveryProducerValueAndRefuseAnyOther(t *testing.T) {
 	t.Parallel()
 	rules := contextfabric.RenderShapeRuleLineVocabulary()
-	reason := contextfabric.RenderShapeSkipReason(contextfabric.RenderShapeSkipReasonLineVocabulary()[0])
+	reason := contextfabric.RenderShapeSkipReason(emittedSkipReasons(t)[0])
 	record := func(shape, rule string) []byte {
 		var buf bytes.Buffer
 		telemetry, ctx := cohortTelemetry(&buf)
