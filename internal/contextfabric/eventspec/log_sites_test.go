@@ -20,6 +20,8 @@ type logSite struct {
 	Path   string
 	Line   int
 	Method string
+	// Func is the name of the function or method the call sits in.
+	Func string
 	// Msg is the resolved message; empty when Dynamic.
 	Msg     string
 	Dynamic bool
@@ -104,7 +106,11 @@ func scanLogSites(t *testing.T, root string) []logSite {
 
 	var sites []logSite
 	for _, file := range files {
+		enclosing := ""
 		ast.Inspect(file.f, func(n ast.Node) bool {
+			if fn, ok := n.(*ast.FuncDecl); ok {
+				enclosing = fn.Name.Name
+			}
 			call, ok := n.(*ast.CallExpr)
 			if !ok {
 				return true
@@ -117,7 +123,7 @@ func scanLogSites(t *testing.T, root string) []logSite {
 			if !ok || len(call.Args) <= index {
 				return true
 			}
-			site := logSite{Path: file.rel, Line: fset.Position(call.Pos()).Line, Method: sel.Sel.Name}
+			site := logSite{Path: file.rel, Line: fset.Position(call.Pos()).Line, Method: sel.Sel.Name, Func: enclosing}
 			if msg, ok := resolveLogString(file.pkg, call.Args[index], values); ok {
 				site.Msg = msg
 			} else {
@@ -249,5 +255,32 @@ func TestTheRejectedInterpretDrawLineIsADeclaredEvent(t *testing.T) {
 	}
 	if found == 0 {
 		t.Fatalf("the scan found no genkitruntime line with the message %q", msg)
+	}
+}
+
+// TestTheGroupReadLeverAndOfferPhrasingLinesAreDeclaredEvents requires every
+// log call of the group read, budget lever and fact retention sink methods and
+// of the offer phraser to write the message of a declared event.
+func TestTheGroupReadLeverAndOfferPhrasingLinesAreDeclaredEvents(t *testing.T) {
+	t.Parallel()
+	sinkMethods := map[string]bool{
+		"RecordCohortGroupRead": true, "RecordPlanGroupAxisCollapsed": true, "RecordGroupReadCoverageState": true,
+		"RecordCohortMemberAllowance": true, "RecordFactRowTruncation": true, "RecordClaimDepthNarrowing": true,
+		"RecordPathDrop": true, "RecordMemberCut": true, "RecordFactRetention": true,
+	}
+	declared := declaredMessages()
+	found := 0
+	for _, site := range scanLogSites(t, contextFabricRoot) {
+		inScope := (site.Path == "telemetry.go" && sinkMethods[site.Func]) || site.Path == "chaos4171_offer_phrasing.go"
+		if !inScope {
+			continue
+		}
+		found++
+		if site.Dynamic || !declared[site.Msg] {
+			t.Errorf("log line is not a declared event: %s (in %s)", site, site.Func)
+		}
+	}
+	if found != len(sinkMethods)+2 {
+		t.Fatalf("the scan found %d lines in the group read, lever, retention and offer phrasing producers, want %d", found, len(sinkMethods)+2)
 	}
 }
