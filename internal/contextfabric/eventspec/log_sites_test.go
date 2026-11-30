@@ -4,6 +4,7 @@ import (
 	"go/ast"
 	"go/parser"
 	"go/token"
+	"go/types"
 	"io/fs"
 	"path/filepath"
 	"sort"
@@ -22,6 +23,8 @@ type logSite struct {
 	Method string
 	// Func is the name of the function or method the call sits in.
 	Func string
+	// Expr is the source of the message argument.
+	Expr string
 	// Msg is the resolved message; empty when Dynamic.
 	Msg     string
 	Dynamic bool
@@ -123,7 +126,7 @@ func scanLogSites(t *testing.T, root string) []logSite {
 			if !ok || len(call.Args) <= index {
 				return true
 			}
-			site := logSite{Path: file.rel, Line: fset.Position(call.Pos()).Line, Method: sel.Sel.Name, Func: enclosing}
+			site := logSite{Path: file.rel, Line: fset.Position(call.Pos()).Line, Method: sel.Sel.Name, Func: enclosing, Expr: types.ExprString(call.Args[index])}
 			if msg, ok := resolveLogString(file.pkg, call.Args[index], values); ok {
 				site.Msg = msg
 			} else {
