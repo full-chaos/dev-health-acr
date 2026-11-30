@@ -6355,6 +6355,17 @@ var All = []Event{
 	DeploymentModelWithheld,
 	ModelRuntimeNotSampled,
 	InterpretDrawRejected,
+	CohortGroupRead,
+	PlanGroupAxisCollapsed,
+	GroupReadCoverageState,
+	CohortMemberAllowance,
+	FactRowTruncation,
+	ClaimDepthNarrowing,
+	PathDrop,
+	MemberCut,
+	FactRetention,
+	OfferPhrasingGuardDecision,
+	OfferPhrasingReceiptSinkFailed,
 }
 
 // CountPopulationScope (CHAOS-5775) is the Info line for whether a served

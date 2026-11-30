@@ -1367,6 +1367,141 @@
     ]
   },
   {
+    "id": "contextfabric.claim_depth_narrowing",
+    "msg": "context fabric claim depth narrowing",
+    "level": "info",
+    "multiplicity": "zero_or_many_per_request",
+    "attribution": [
+      "request_id"
+    ],
+    "bounded_aggregation": "one line per application of the lever: four call sites, each at most once per pass.",
+    "max_lines_per_scope": 8,
+    "fields": [
+      {
+        "key": "org_id",
+        "type": "string",
+        "presence": "required"
+      },
+      {
+        "key": "family",
+        "type": "string",
+        "presence": "required",
+        "closed_vocabulary": [
+          "subject_investigation",
+          "discovered_cohort_ranking",
+          "scoped_cohort_status",
+          "grouped_cohort_status",
+          "explicit_comparison",
+          "trend",
+          "investment_allocation",
+          "unclassified"
+        ]
+      },
+      {
+        "key": "stage",
+        "type": "string",
+        "presence": "required",
+        "closed_vocabulary": [
+          "cardinality",
+          "synthesis_input",
+          "assembled_result"
+        ]
+      },
+      {
+        "key": "pass",
+        "type": "int",
+        "presence": "required"
+      },
+      {
+        "key": "axis",
+        "type": "string",
+        "presence": "required",
+        "closed_vocabulary": [
+          "",
+          "fits",
+          "items",
+          "bytes",
+          "unclassified"
+        ]
+      },
+      {
+        "key": "max_items",
+        "type": "int",
+        "presence": "required"
+      },
+      {
+        "key": "items_before",
+        "type": "int",
+        "presence": "required"
+      },
+      {
+        "key": "items_after",
+        "type": "int",
+        "presence": "required"
+      },
+      {
+        "key": "members",
+        "type": "int",
+        "presence": "required"
+      },
+      {
+        "key": "claims_before",
+        "type": "int",
+        "presence": "required"
+      },
+      {
+        "key": "claims_after",
+        "type": "int",
+        "presence": "required"
+      },
+      {
+        "key": "claims_dropped",
+        "type": "int",
+        "presence": "required"
+      },
+      {
+        "key": "claims_cited",
+        "type": "int",
+        "presence": "required"
+      },
+      {
+        "key": "per_member_cap",
+        "type": "int",
+        "presence": "required"
+      },
+      {
+        "key": "served",
+        "type": "bool",
+        "presence": "required"
+      },
+      {
+        "key": "declined",
+        "type": "string",
+        "presence": "required",
+        "closed_vocabulary": [
+          "",
+          "not_items_axis",
+          "no_cohort",
+          "nothing_cuttable",
+          "insufficient",
+          "unmeasurable",
+          "invalid_result"
+        ]
+      },
+      {
+        "key": "outcome_rows_evicted",
+        "type": "int",
+        "presence": "required"
+      },
+      {
+        "key": "request_id",
+        "type": "string",
+        "presence": "conditional",
+        "applicability": "written when the request context carries a request ID"
+      }
+    ]
+  },
+  {
     "id": "contextfabric.client_synthesis_decision",
     "msg": "context fabric client synthesis decision",
     "level": "info",
@@ -1526,6 +1661,159 @@
     ]
   },
   {
+    "id": "contextfabric.cohort_group_read",
+    "msg": "context fabric cohort group read",
+    "level": "info",
+    "multiplicity": "zero_or_many_per_request",
+    "attribution": [
+      "request_id"
+    ],
+    "bounded_aggregation": "one line per group read stage a pass runs: one call site, at most once per pass.",
+    "max_lines_per_scope": 2,
+    "fields": [
+      {
+        "key": "org_id",
+        "type": "string",
+        "presence": "required"
+      },
+      {
+        "key": "family",
+        "type": "string",
+        "presence": "required",
+        "closed_vocabulary": [
+          "subject_investigation",
+          "discovered_cohort_ranking",
+          "scoped_cohort_status",
+          "grouped_cohort_status",
+          "explicit_comparison",
+          "trend",
+          "investment_allocation",
+          "unclassified"
+        ]
+      },
+      {
+        "key": "group_kind",
+        "type": "string",
+        "presence": "required",
+        "closed_vocabulary": [
+          "",
+          "organization",
+          "team",
+          "project",
+          "repository",
+          "work_item",
+          "pull_request",
+          "deployment",
+          "incident",
+          "document",
+          "decision",
+          "episode",
+          "metric",
+          "pull_request_review",
+          "ci_pipeline_run",
+          "work_item_ref"
+        ]
+      },
+      {
+        "key": "groups_proposed",
+        "type": "int",
+        "presence": "required"
+      },
+      {
+        "key": "groups_admitted",
+        "type": "int",
+        "presence": "required"
+      },
+      {
+        "key": "groups_denied",
+        "type": "int",
+        "presence": "required"
+      },
+      {
+        "key": "contract_bound",
+        "type": "int",
+        "presence": "required"
+      },
+      {
+        "key": "group_read_issued",
+        "type": "bool",
+        "presence": "required"
+      },
+      {
+        "key": "group_read_refused",
+        "type": "bool",
+        "presence": "required"
+      },
+      {
+        "key": "group_read_refusal",
+        "type": "string",
+        "presence": "required",
+        "closed_vocabulary": [
+          "",
+          "over_contract_bound",
+          "no_group_admitted",
+          "authorization_unavailable",
+          "no_read_requirement",
+          "metadata_conflict",
+          "read_failed",
+          "unclassified"
+        ]
+      },
+      {
+        "key": "group_facts_returned",
+        "type": "int",
+        "presence": "required"
+      },
+      {
+        "key": "group_facts_unadmitted_dropped",
+        "type": "int",
+        "presence": "required"
+      },
+      {
+        "key": "group_facts_cap_omitted",
+        "type": "int",
+        "presence": "required"
+      },
+      {
+        "key": "group_facts_merged",
+        "type": "int",
+        "presence": "required"
+      },
+      {
+        "key": "fact_bundle_cap",
+        "type": "int",
+        "presence": "required"
+      },
+      {
+        "key": "authorization_batches",
+        "type": "int",
+        "presence": "required"
+      },
+      {
+        "key": "authorization_batch_size",
+        "type": "int",
+        "presence": "required"
+      },
+      {
+        "key": "group_read_disclosure",
+        "type": "string",
+        "presence": "required",
+        "closed_vocabulary": [
+          "none",
+          "unread",
+          "over_bound",
+          "unclassified"
+        ]
+      },
+      {
+        "key": "request_id",
+        "type": "string",
+        "presence": "conditional",
+        "applicability": "written when the request context carries a request ID"
+      }
+    ]
+  },
+  {
     "id": "contextfabric.cohort_kind_fulltext",
     "msg": "context_fabric: cohort kind fulltext",
     "level": "info",
@@ -1601,6 +1889,103 @@
         "type": "string",
         "presence": "conditional",
         "applicability": "written when decision=read_failed"
+      },
+      {
+        "key": "request_id",
+        "type": "string",
+        "presence": "conditional",
+        "applicability": "written when the request context carries a request ID"
+      }
+    ]
+  },
+  {
+    "id": "contextfabric.cohort_member_allowance",
+    "msg": "context fabric cohort member allowance",
+    "level": "info",
+    "multiplicity": "zero_or_many_per_request",
+    "attribution": [
+      "request_id"
+    ],
+    "bounded_aggregation": "one line per turn that has a cohort: one call site, at most once per pass.",
+    "max_lines_per_scope": 2,
+    "fields": [
+      {
+        "key": "org_id",
+        "type": "string",
+        "presence": "required"
+      },
+      {
+        "key": "family",
+        "type": "string",
+        "presence": "required",
+        "closed_vocabulary": [
+          "subject_investigation",
+          "discovered_cohort_ranking",
+          "scoped_cohort_status",
+          "grouped_cohort_status",
+          "explicit_comparison",
+          "trend",
+          "investment_allocation",
+          "unclassified"
+        ]
+      },
+      {
+        "key": "group_kind",
+        "type": "string",
+        "presence": "required",
+        "closed_vocabulary": [
+          "",
+          "organization",
+          "team",
+          "project",
+          "repository",
+          "work_item",
+          "pull_request",
+          "deployment",
+          "incident",
+          "document",
+          "decision",
+          "episode",
+          "metric",
+          "pull_request_review",
+          "ci_pipeline_run",
+          "work_item_ref"
+        ]
+      },
+      {
+        "key": "max_items",
+        "type": "int",
+        "presence": "required"
+      },
+      {
+        "key": "synthesis_headroom",
+        "type": "int",
+        "presence": "required"
+      },
+      {
+        "key": "member_allowance",
+        "type": "int",
+        "presence": "required"
+      },
+      {
+        "key": "allowance_clamped",
+        "type": "bool",
+        "presence": "required"
+      },
+      {
+        "key": "groups",
+        "type": "int",
+        "presence": "required"
+      },
+      {
+        "key": "members_before",
+        "type": "int",
+        "presence": "required"
+      },
+      {
+        "key": "members_after",
+        "type": "int",
+        "presence": "required"
       },
       {
         "key": "request_id",
@@ -4688,6 +5073,133 @@
     ]
   },
   {
+    "id": "contextfabric.fact_retention",
+    "msg": "context fabric fact retention",
+    "level": "info",
+    "multiplicity": "zero_or_many_per_request",
+    "attribution": [
+      "request_id"
+    ],
+    "bounded_aggregation": "one line per retention decision: three call sites, each at most once per pass.",
+    "max_lines_per_scope": 6,
+    "fields": [
+      {
+        "key": "org_id",
+        "type": "string",
+        "presence": "required"
+      },
+      {
+        "key": "family",
+        "type": "string",
+        "presence": "required",
+        "closed_vocabulary": [
+          "subject_investigation",
+          "discovered_cohort_ranking",
+          "scoped_cohort_status",
+          "grouped_cohort_status",
+          "explicit_comparison",
+          "trend",
+          "investment_allocation",
+          "unclassified"
+        ]
+      },
+      {
+        "key": "group_kind",
+        "type": "string",
+        "presence": "required",
+        "closed_vocabulary": [
+          "",
+          "organization",
+          "team",
+          "project",
+          "repository",
+          "work_item",
+          "pull_request",
+          "deployment",
+          "incident",
+          "document",
+          "decision",
+          "episode",
+          "metric",
+          "pull_request_review",
+          "ci_pipeline_run",
+          "work_item_ref"
+        ]
+      },
+      {
+        "key": "stage",
+        "type": "string",
+        "presence": "required",
+        "closed_vocabulary": [
+          "cardinality",
+          "synthesis_input",
+          "assembled_result"
+        ]
+      },
+      {
+        "key": "facts_before",
+        "type": "int",
+        "presence": "required"
+      },
+      {
+        "key": "facts_after",
+        "type": "int",
+        "presence": "required"
+      },
+      {
+        "key": "dropped_members",
+        "type": "int",
+        "presence": "required"
+      },
+      {
+        "key": "dropped_groups",
+        "type": "int",
+        "presence": "required"
+      },
+      {
+        "key": "retained_groups",
+        "type": "int",
+        "presence": "required"
+      },
+      {
+        "key": "group_rule_applied",
+        "type": "bool",
+        "presence": "required"
+      },
+      {
+        "key": "anchors",
+        "type": "int",
+        "presence": "required"
+      },
+      {
+        "key": "anchor_ids",
+        "type": "string_slice",
+        "presence": "required"
+      },
+      {
+        "key": "anchor_facts_retained",
+        "type": "int",
+        "presence": "required"
+      },
+      {
+        "key": "anchor_facts_dropped",
+        "type": "int",
+        "presence": "required"
+      },
+      {
+        "key": "dropped_anchor_ids",
+        "type": "string_slice",
+        "presence": "required"
+      },
+      {
+        "key": "request_id",
+        "type": "string",
+        "presence": "conditional",
+        "applicability": "written when the request context carries a request ID"
+      }
+    ]
+  },
+  {
     "id": "contextfabric.fact_root_refused",
     "msg": "context fabric fact root refused",
     "level": "warn",
@@ -4749,6 +5261,180 @@
           "ci_pipeline_run",
           "work_item_ref"
         ]
+      },
+      {
+        "key": "request_id",
+        "type": "string",
+        "presence": "conditional",
+        "applicability": "written when the request context carries a request ID"
+      }
+    ]
+  },
+  {
+    "id": "contextfabric.fact_row_truncation",
+    "msg": "context fabric fact row truncation",
+    "level": "info",
+    "multiplicity": "zero_or_many_per_request",
+    "attribution": [
+      "request_id"
+    ],
+    "bounded_aggregation": "one line per application of the lever: three call sites, each at most once per pass.",
+    "max_lines_per_scope": 6,
+    "fields": [
+      {
+        "key": "org_id",
+        "type": "string",
+        "presence": "required"
+      },
+      {
+        "key": "family",
+        "type": "string",
+        "presence": "required",
+        "closed_vocabulary": [
+          "subject_investigation",
+          "discovered_cohort_ranking",
+          "scoped_cohort_status",
+          "grouped_cohort_status",
+          "explicit_comparison",
+          "trend",
+          "investment_allocation",
+          "unclassified"
+        ]
+      },
+      {
+        "key": "stage",
+        "type": "string",
+        "presence": "required",
+        "closed_vocabulary": [
+          "cardinality",
+          "synthesis_input",
+          "assembled_result"
+        ]
+      },
+      {
+        "key": "pass",
+        "type": "int",
+        "presence": "required"
+      },
+      {
+        "key": "axis",
+        "type": "string",
+        "presence": "required",
+        "closed_vocabulary": [
+          "",
+          "fits",
+          "items",
+          "bytes",
+          "unclassified"
+        ]
+      },
+      {
+        "key": "max_serialized_bytes",
+        "type": "int",
+        "presence": "required"
+      },
+      {
+        "key": "bytes_before",
+        "type": "int",
+        "presence": "required"
+      },
+      {
+        "key": "bytes_after",
+        "type": "int",
+        "presence": "required"
+      },
+      {
+        "key": "row_bytes",
+        "type": "int",
+        "presence": "required"
+      },
+      {
+        "key": "rows_dominate",
+        "type": "bool",
+        "presence": "required"
+      },
+      {
+        "key": "rows_before",
+        "type": "int",
+        "presence": "required"
+      },
+      {
+        "key": "rows_after",
+        "type": "int",
+        "presence": "required"
+      },
+      {
+        "key": "rows_dropped",
+        "type": "int",
+        "presence": "required"
+      },
+      {
+        "key": "per_table_cap",
+        "type": "int",
+        "presence": "required"
+      },
+      {
+        "key": "tables_truncated",
+        "type": "int",
+        "presence": "required"
+      },
+      {
+        "key": "tables_newest_days",
+        "type": "int",
+        "presence": "required"
+      },
+      {
+        "key": "tables_highest_rank",
+        "type": "int",
+        "presence": "required"
+      },
+      {
+        "key": "tables_source_prefix",
+        "type": "int",
+        "presence": "required"
+      },
+      {
+        "key": "tables_series_undated",
+        "type": "int",
+        "presence": "required"
+      },
+      {
+        "key": "tables_ranking_unscored",
+        "type": "int",
+        "presence": "required"
+      },
+      {
+        "key": "tables_distribution_withheld",
+        "type": "int",
+        "presence": "required"
+      },
+      {
+        "key": "tables_repository_flow_withheld",
+        "type": "int",
+        "presence": "required"
+      },
+      {
+        "key": "served",
+        "type": "bool",
+        "presence": "required"
+      },
+      {
+        "key": "declined",
+        "type": "string",
+        "presence": "required",
+        "closed_vocabulary": [
+          "",
+          "not_bytes_axis",
+          "nothing_truncatable",
+          "insufficient",
+          "unmeasurable",
+          "invalid_result"
+        ]
+      },
+      {
+        "key": "outcome_rows_evicted",
+        "type": "int",
+        "presence": "required"
       },
       {
         "key": "request_id",
@@ -6806,6 +7492,101 @@
     ]
   },
   {
+    "id": "contextfabric.group_read_coverage_state",
+    "msg": "context fabric group read coverage state",
+    "level": "info",
+    "multiplicity": "zero_or_many_per_request",
+    "attribution": [
+      "request_id"
+    ],
+    "bounded_aggregation": "one line per coverage source of the member read and of the group read, on a turn that issued the group read.",
+    "unbounded_reason": "one line per coverage source each of the two reads observed, so the count follows the fact kinds the plan reads, which the request does not fix.",
+    "fields": [
+      {
+        "key": "org_id",
+        "type": "string",
+        "presence": "required"
+      },
+      {
+        "key": "family",
+        "type": "string",
+        "presence": "required",
+        "closed_vocabulary": [
+          "subject_investigation",
+          "discovered_cohort_ranking",
+          "scoped_cohort_status",
+          "grouped_cohort_status",
+          "explicit_comparison",
+          "trend",
+          "investment_allocation",
+          "unclassified"
+        ]
+      },
+      {
+        "key": "group_kind",
+        "type": "string",
+        "presence": "required",
+        "closed_vocabulary": [
+          "",
+          "organization",
+          "team",
+          "project",
+          "repository",
+          "work_item",
+          "pull_request",
+          "deployment",
+          "incident",
+          "document",
+          "decision",
+          "episode",
+          "metric",
+          "pull_request_review",
+          "ci_pipeline_run",
+          "work_item_ref"
+        ]
+      },
+      {
+        "key": "read",
+        "type": "string",
+        "presence": "required",
+        "closed_vocabulary": [
+          "member",
+          "group",
+          "unclassified"
+        ]
+      },
+      {
+        "key": "source",
+        "type": "string",
+        "presence": "required"
+      },
+      {
+        "key": "source_state",
+        "type": "string",
+        "presence": "required",
+        "closed_vocabulary": [
+          "available",
+          "stale",
+          "unavailable",
+          "unconfigured",
+          "unauthorized",
+          "no_data",
+          "truncated",
+          "conflicted",
+          "not_applicable",
+          "pruned",
+          "unclassified"
+        ]
+      },
+      {
+        "key": "request_id",
+        "type": "string",
+        "presence": "conditional",
+        "applicability": "written when the request context carries a request ID"
+      }
+    ]
+  },
+  {
     "id": "contextfabric.grouped_cohort_completeness",
     "msg": "context fabric grouped cohort completeness",
     "level": "info",
@@ -7443,6 +8224,154 @@
     ]
   },
   {
+    "id": "contextfabric.member_cut",
+    "msg": "context fabric member cut",
+    "level": "info",
+    "multiplicity": "zero_or_many_per_request",
+    "attribution": [
+      "request_id"
+    ],
+    "bounded_aggregation": "one line per member cut decision: the attempt and its publication, each at most once per pass.",
+    "max_lines_per_scope": 4,
+    "fields": [
+      {
+        "key": "org_id",
+        "type": "string",
+        "presence": "required"
+      },
+      {
+        "key": "family",
+        "type": "string",
+        "presence": "required",
+        "closed_vocabulary": [
+          "subject_investigation",
+          "discovered_cohort_ranking",
+          "scoped_cohort_status",
+          "grouped_cohort_status",
+          "explicit_comparison",
+          "trend",
+          "investment_allocation",
+          "unclassified"
+        ]
+      },
+      {
+        "key": "stage",
+        "type": "string",
+        "presence": "required",
+        "closed_vocabulary": [
+          "cardinality",
+          "synthesis_input",
+          "assembled_result"
+        ]
+      },
+      {
+        "key": "pass",
+        "type": "int",
+        "presence": "required"
+      },
+      {
+        "key": "axis",
+        "type": "string",
+        "presence": "required",
+        "closed_vocabulary": [
+          "",
+          "fits",
+          "items",
+          "bytes",
+          "unclassified"
+        ]
+      },
+      {
+        "key": "item_budget",
+        "type": "int",
+        "presence": "required"
+      },
+      {
+        "key": "items_before",
+        "type": "int",
+        "presence": "required"
+      },
+      {
+        "key": "listed",
+        "type": "int",
+        "presence": "required"
+      },
+      {
+        "key": "uncited",
+        "type": "int",
+        "presence": "required"
+      },
+      {
+        "key": "kept",
+        "type": "int",
+        "presence": "required"
+      },
+      {
+        "key": "need",
+        "type": "int",
+        "presence": "required"
+      },
+      {
+        "key": "keep_by",
+        "type": "string",
+        "presence": "required",
+        "closed_vocabulary": [
+          "",
+          "measured",
+          "half"
+        ]
+      },
+      {
+        "key": "basis",
+        "type": "string",
+        "presence": "required",
+        "closed_vocabulary": [
+          "",
+          "canonical_id_lexical",
+          "largest_group_round_robin",
+          "attention_rank",
+          "overlap_aware_set_cover",
+          "link_strength_then_id"
+        ]
+      },
+      {
+        "key": "recomposed",
+        "type": "bool",
+        "presence": "required"
+      },
+      {
+        "key": "served",
+        "type": "bool",
+        "presence": "required"
+      },
+      {
+        "key": "declined",
+        "type": "string",
+        "presence": "required",
+        "closed_vocabulary": [
+          "",
+          "not_items_axis",
+          "no_cohort",
+          "client_synthesis",
+          "cohort_kind",
+          "no_stated_order",
+          "nothing_cuttable",
+          "no_synthesis_time",
+          "still_over",
+          "names_cut_member",
+          "synthesis_failed",
+          "withheld_after_cut"
+        ]
+      },
+      {
+        "key": "request_id",
+        "type": "string",
+        "presence": "conditional",
+        "applicability": "written when the request context carries a request ID"
+      }
+    ]
+  },
+  {
     "id": "contextfabric.membership_cardinality",
     "msg": "context fabric membership cardinality",
     "level": "info",
@@ -7806,6 +8735,111 @@
         "type": "string",
         "presence": "conditional",
         "applicability": "written when the request context carries a request ID"
+      }
+    ]
+  },
+  {
+    "id": "contextfabric.offer_phrasing_guard_decision",
+    "msg": "context fabric offer phrasing guard decision",
+    "level": "info",
+    "multiplicity": "zero_or_one_per_request",
+    "attribution": [
+      "request_id"
+    ],
+    "bounded_aggregation": "at most one line per investigation: one per Phrase call, and the engine phrases offers at most once per turn.",
+    "fields": [
+      {
+        "key": "request_id",
+        "type": "string",
+        "presence": "required"
+      },
+      {
+        "key": "org_id",
+        "type": "string",
+        "presence": "required"
+      },
+      {
+        "key": "operation",
+        "type": "string",
+        "presence": "required",
+        "closed_vocabulary": [
+          "",
+          "interpret",
+          "synthesize",
+          "phrase_offers",
+          "plan_reads"
+        ]
+      },
+      {
+        "key": "model_outcome",
+        "type": "string",
+        "presence": "required",
+        "closed_vocabulary": [
+          "",
+          "pending_validation",
+          "success",
+          "fallback",
+          "invalid_output",
+          "rate_limited",
+          "unavailable",
+          "cancelled"
+        ]
+      },
+      {
+        "key": "guard_outcome",
+        "type": "string",
+        "presence": "required",
+        "closed_vocabulary": [
+          "phrasing_generated",
+          "rejected_by_guard",
+          "fell_back_structural",
+          "call_failed",
+          "withheld_platform_model"
+        ]
+      },
+      {
+        "key": "phrasings_applied",
+        "type": "int",
+        "presence": "required"
+      },
+      {
+        "key": "offers_in",
+        "type": "int",
+        "presence": "required"
+      }
+    ]
+  },
+  {
+    "id": "contextfabric.offer_phrasing_receipt_sink_failed",
+    "msg": "context fabric offer phrasing receipt sink failed",
+    "level": "warn",
+    "multiplicity": "zero_or_one_per_request",
+    "attribution": [
+      "request_id"
+    ],
+    "bounded_aggregation": "at most one line per investigation: one per Phrase call whose receipt the sink refused.",
+    "fields": [
+      {
+        "key": "org_id",
+        "type": "string",
+        "presence": "required"
+      },
+      {
+        "key": "request_id",
+        "type": "string",
+        "presence": "required"
+      },
+      {
+        "key": "operation",
+        "type": "string",
+        "presence": "required",
+        "closed_vocabulary": [
+          "",
+          "interpret",
+          "synthesize",
+          "phrase_offers",
+          "plan_reads"
+        ]
       }
     ]
   },
@@ -8203,6 +9237,145 @@
     ]
   },
   {
+    "id": "contextfabric.path_drop",
+    "msg": "context fabric path drop",
+    "level": "info",
+    "multiplicity": "zero_or_many_per_request",
+    "attribution": [
+      "request_id"
+    ],
+    "bounded_aggregation": "one line per application of the lever: four call sites, each at most once per pass.",
+    "max_lines_per_scope": 8,
+    "fields": [
+      {
+        "key": "org_id",
+        "type": "string",
+        "presence": "required"
+      },
+      {
+        "key": "family",
+        "type": "string",
+        "presence": "required",
+        "closed_vocabulary": [
+          "subject_investigation",
+          "discovered_cohort_ranking",
+          "scoped_cohort_status",
+          "grouped_cohort_status",
+          "explicit_comparison",
+          "trend",
+          "investment_allocation",
+          "unclassified"
+        ]
+      },
+      {
+        "key": "stage",
+        "type": "string",
+        "presence": "required",
+        "closed_vocabulary": [
+          "cardinality",
+          "synthesis_input",
+          "assembled_result"
+        ]
+      },
+      {
+        "key": "pass",
+        "type": "int",
+        "presence": "required"
+      },
+      {
+        "key": "axis",
+        "type": "string",
+        "presence": "required",
+        "closed_vocabulary": [
+          "",
+          "fits",
+          "items",
+          "bytes",
+          "unclassified"
+        ]
+      },
+      {
+        "key": "max_serialized_bytes",
+        "type": "int",
+        "presence": "required"
+      },
+      {
+        "key": "bytes_before",
+        "type": "int",
+        "presence": "required"
+      },
+      {
+        "key": "bytes_after",
+        "type": "int",
+        "presence": "required"
+      },
+      {
+        "key": "minimum_bytes",
+        "type": "int",
+        "presence": "required"
+      },
+      {
+        "key": "paths_before",
+        "type": "int",
+        "presence": "required"
+      },
+      {
+        "key": "paths_after",
+        "type": "int",
+        "presence": "required"
+      },
+      {
+        "key": "paths_dropped",
+        "type": "int",
+        "presence": "required"
+      },
+      {
+        "key": "cited_paths_dropped",
+        "type": "int",
+        "presence": "required"
+      },
+      {
+        "key": "per_table_cap",
+        "type": "int",
+        "presence": "required"
+      },
+      {
+        "key": "dropped_path_ids",
+        "type": "string_slice",
+        "presence": "required"
+      },
+      {
+        "key": "served",
+        "type": "bool",
+        "presence": "required"
+      },
+      {
+        "key": "declined",
+        "type": "string",
+        "presence": "required",
+        "closed_vocabulary": [
+          "",
+          "not_bytes_axis",
+          "nothing_droppable",
+          "insufficient",
+          "unmeasurable",
+          "invalid_result"
+        ]
+      },
+      {
+        "key": "outcome_rows_evicted",
+        "type": "int",
+        "presence": "required"
+      },
+      {
+        "key": "request_id",
+        "type": "string",
+        "presence": "conditional",
+        "applicability": "written when the request context carries a request ID"
+      }
+    ]
+  },
+  {
     "id": "contextfabric.period_delta_composition",
     "msg": "context fabric period delta composition",
     "level": "info",
@@ -8476,6 +9649,201 @@
         "key": "request_id",
         "type": "string",
         "presence": "required"
+      }
+    ]
+  },
+  {
+    "id": "contextfabric.plan_group_axis_collapsed",
+    "msg": "context fabric plan group axis collapsed",
+    "level": "info",
+    "multiplicity": "zero_or_many_per_request",
+    "attribution": [
+      "request_id"
+    ],
+    "bounded_aggregation": "one line per plan whose group axis collapsed: one call site, at most once per pass.",
+    "max_lines_per_scope": 2,
+    "fields": [
+      {
+        "key": "org_id",
+        "type": "string",
+        "presence": "required"
+      },
+      {
+        "key": "family",
+        "type": "string",
+        "presence": "required",
+        "closed_vocabulary": [
+          "subject_investigation",
+          "discovered_cohort_ranking",
+          "scoped_cohort_status",
+          "grouped_cohort_status",
+          "explicit_comparison",
+          "trend",
+          "investment_allocation",
+          "unclassified"
+        ]
+      },
+      {
+        "key": "seam",
+        "type": "string",
+        "presence": "required",
+        "closed_vocabulary": [
+          "plan"
+        ]
+      },
+      {
+        "key": "group_kind",
+        "type": "string",
+        "presence": "required",
+        "closed_vocabulary": [
+          "organization",
+          "team",
+          "project",
+          "repository",
+          "work_item",
+          "pull_request",
+          "deployment",
+          "incident",
+          "document",
+          "decision",
+          "episode",
+          "metric",
+          "pull_request_review",
+          "ci_pipeline_run",
+          "work_item_ref",
+          "unclassified"
+        ]
+      },
+      {
+        "key": "member_kind",
+        "type": "string",
+        "presence": "required",
+        "closed_vocabulary": [
+          "organization",
+          "team",
+          "project",
+          "repository",
+          "work_item",
+          "pull_request",
+          "deployment",
+          "incident",
+          "document",
+          "decision",
+          "episode",
+          "metric",
+          "pull_request_review",
+          "ci_pipeline_run",
+          "work_item_ref",
+          "unclassified"
+        ]
+      },
+      {
+        "key": "failed_invariant",
+        "type": "string",
+        "presence": "required",
+        "closed_vocabulary": [
+          "unclassified",
+          "i1",
+          "i17",
+          "i2",
+          "i3",
+          "i19",
+          "i4",
+          "i5",
+          "i6",
+          "i7",
+          "i8",
+          "i9",
+          "i15",
+          "i10",
+          "i14",
+          "i18",
+          "i16",
+          "i11",
+          "i12",
+          "i13"
+        ]
+      },
+      {
+        "key": "failed_phase",
+        "type": "string",
+        "presence": "required",
+        "closed_vocabulary": [
+          "",
+          "a1",
+          "a2",
+          "b",
+          "c"
+        ]
+      },
+      {
+        "key": "failure_detail",
+        "type": "string",
+        "presence": "required",
+        "closed_vocabulary": [
+          "",
+          "no_variant_set",
+          "multiple_variants_set",
+          "variant_disagrees_with_kind",
+          "kind_unset",
+          "too_few_operands",
+          "no_terms",
+          "blank_term",
+          "no_anchor_terms",
+          "member_kind_unset",
+          "member_kind_invalid",
+          "member_qualifier_invalid",
+          "member_qualifier_value_invalid",
+          "group_kind_unset",
+          "group_kind_invalid",
+          "group_kind_equals_member_kind",
+          "requested_group_axis_not_expressed",
+          "compare_requires_explicit_set",
+          "trend_requires_non_current_temporal",
+          "count_requires_set_valued_kind",
+          "org_count_requires_member_kind",
+          "goal_set_empty",
+          "goal_outside_vocabulary",
+          "obligation_set_empty",
+          "obligation_outside_vocabulary",
+          "emphasis_requires_ranking_obligation",
+          "axis_undischarged",
+          "operand_kind_unset",
+          "operand_no_variant_set",
+          "operand_multiple_variants_set",
+          "operand_disagrees_with_kind",
+          "operand_no_terms",
+          "operand_no_anchor_terms",
+          "operand_member_kind_invalid",
+          "operand_member_qualifier_invalid",
+          "operand_member_qualifier_value_invalid"
+        ]
+      },
+      {
+        "key": "frame_gate",
+        "type": "string",
+        "presence": "required"
+      },
+      {
+        "key": "refusal_basis",
+        "type": "string",
+        "presence": "required",
+        "closed_vocabulary": [
+          "",
+          "member_kind_unservable",
+          "frame_invariant_violated",
+          "unspecified",
+          "continuation_context_unverifiable",
+          "declared_kind_unmatched",
+          "organization_scope_unsupported",
+          "subject_identity_unconfirmed"
+        ]
+      },
+      {
+        "key": "request_id",
+        "type": "string",
+        "presence": "conditional",
+        "applicability": "written when the request context carries a request ID"
       }
     ]
   },

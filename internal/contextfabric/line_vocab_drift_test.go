@@ -91,6 +91,16 @@ func TestLineVocabulariesNameEveryConstantOfTheirType(t *testing.T) {
 		"BudgetAssertStage":                     BudgetAssertStageLogVocabulary(),
 		"AllocationDisagreement":                AllocationDisagreementLogVocabulary(),
 		"SubjectExpressionKind":                 SubjectExpressionKindLogVocabulary(),
+		"GroupReadRefusal":                      GroupReadRefusalLogVocabulary(),
+		"GroupReadDisclosure":                   GroupReadDisclosureLogVocabulary(),
+		"GroupReadArm":                          GroupReadArmLogVocabulary(),
+		"FactRowTruncationDeclined":             FactRowTruncationDeclinedVocabulary(),
+		"ClaimDepthDeclined":                    ClaimDepthDeclinedVocabulary(),
+		"PathDropDeclined":                      PathDropDeclinedVocabulary(),
+		"MemberCutDeclined":                     MemberCutDeclinedVocabulary(),
+		"MemberCutKeepBasis":                    MemberCutKeepBasisLogVocabulary(),
+		"OfferPhrasingOutcome":                  OfferPhrasingOutcomeVocabulary(),
+		"ModelOperation":                        ModelOperationLogVocabulary(),
 		"ComparisonAdmission":                   ComparisonAdmissionVocabulary(),
 		// The contract enums the lines declare by hand-listed members.
 		"contracts:ContextFabricWindowProvenance":        WindowProvenanceLogVocabulary(),
@@ -111,6 +121,8 @@ func TestLineVocabulariesNameEveryConstantOfTheirType(t *testing.T) {
 		"contracts:ContextFabricAnswerImpactKind":        AnswerImpactKindLogVocabulary(),
 		"contracts:ContextFabricCoverageDetailCode":      CoverageDetailCodeLogVocabulary(),
 		"contracts:ContextFabricCapacityVerdict":         CapacityVerdictLogVocabulary(),
+		"contracts:ContextFabricSourceState":             SourceStateLogVocabulary(),
+		"contracts:ContextFabricRefusalBasis":            RefusalBasisLogVocabulary(),
 	} {
 		dir, typeName := ".", key
 		if name, ok := strings.CutPrefix(key, "contracts:"); ok {

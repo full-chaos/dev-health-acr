@@ -99,6 +99,14 @@ func TestEventLineBoundsAreTheEngineCallSitesTimesThePasses(t *testing.T) {
 		{eventspec.MembershipCardinality, len(callsNamed(t, "RecordMembershipCardinality")) * passes, "RecordMembershipCardinality call sites x passes"},
 		{eventspec.BudgetAssertion, len(callsNamed(t, "finalizeServed")) * passes, "finalizeServed call sites (the only recording entry; the measure-only path emits nothing) x passes"},
 		{eventspec.ItemAccountingDisagreement, len(callsNamed(t, "RecordItemAccounting")) * passes, "RecordItemAccounting call sites x passes"},
+		{eventspec.CohortGroupRead, len(callsNamed(t, "recordCohortGroupRead")) * passes, "recordCohortGroupRead call sites x passes"},
+		{eventspec.PlanGroupAxisCollapsed, len(callsNamed(t, "recordPlanGroupAxisCollapsed")) * passes, "recordPlanGroupAxisCollapsed call sites x passes"},
+		{eventspec.CohortMemberAllowance, len(callsNamed(t, "recordCohortMemberAllowance")) * passes, "recordCohortMemberAllowance call sites x passes"},
+		{eventspec.FactRowTruncation, len(callsNamed(t, "recordFactRowTruncation")) * passes, "recordFactRowTruncation call sites x passes"},
+		{eventspec.ClaimDepthNarrowing, len(callsNamed(t, "recordClaimDepthNarrowing")) * passes, "recordClaimDepthNarrowing call sites x passes"},
+		{eventspec.PathDrop, (len(callsNamed(t, "recordPathDrop")) + len(callsNamed(t, "recordServedPathDrop"))) * passes, "recordPathDrop and recordServedPathDrop call sites x passes"},
+		{eventspec.MemberCut, (len(callsNamed(t, "recordMemberCut")) + len(callsNamed(t, "publishMemberCut"))) * passes, "recordMemberCut and publishMemberCut call sites x passes"},
+		{eventspec.FactRetention, len(callsNamed(t, "recordFactRetention")) * passes, "recordFactRetention call sites x passes"},
 	}
 	for _, tc := range cases {
 		if tc.want == 0 {
