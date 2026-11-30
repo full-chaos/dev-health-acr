@@ -56,6 +56,10 @@ FROM (
   FROM (SELECT t.team_id AS team_id, p.provider AS provider, p.join_key AS join_key FROM (SELECT provider, id, team_id FROM (
 	SELECT provider, id, team_id
 	FROM (
+		SELECT p.provider AS provider, p.id AS id, o.team_id AS team_id,
+			min(p.id) OVER (PARTITION BY o.provider, o.ownership_ref, o.ownership_key) AS ownership_first_id,
+			max(p.id) OVER (PARTITION BY o.provider, o.ownership_ref, o.ownership_key) AS ownership_last_id
+		FROM (
 	SELECT provider, id, project_key, key_resolution_count, scope, max(scope_kind) AS scope_kind
 	FROM (
 		SELECT provider, id, project_key,
@@ -76,20 +80,24 @@ FROM (
 		if(key_scope_emitted, [toUInt64(1), project_key_resolution_count], [toUInt64(1)]) AS key_resolution_count
 	GROUP BY provider, id, project_key, key_resolution_count, scope
 ) AS p
-	INNER JOIN (
-		SELECT provider, project_id AS scope_value, team_id, '' AS required_scope_kind
+		INNER JOIN (
+		SELECT provider, project_id AS scope_value, team_id, '' AS required_scope_kind,
+			project_id AS ownership_ref, ifNull(project_key, '') AS ownership_key
 		FROM team_project_ownership FINAL
 		WHERE org_id = {org_id:String} AND project_id IS NOT NULL AND valid_from <= now64(3) AND valid_to IS NULL AND team_id IN {ids:Array(String)}
-		GROUP BY provider, project_id, team_id
+		GROUP BY provider, project_id, team_id, ownership_key
 
 		UNION ALL
 
-		SELECT provider, ifNull(project_key, '') AS scope_value, team_id, 'key' AS required_scope_kind
+		SELECT provider, ifNull(project_key, '') AS scope_value, team_id, 'key' AS required_scope_kind,
+			project_id AS ownership_ref, ifNull(project_key, '') AS ownership_key
 		FROM team_project_ownership FINAL
 		WHERE org_id = {org_id:String} AND project_key IS NOT NULL AND project_key != '' AND valid_from <= now64(3) AND valid_to IS NULL AND team_id IN {ids:Array(String)}
-		GROUP BY provider, project_key, team_id
+		GROUP BY provider, project_key, team_id, project_id
 	) AS o ON o.provider = p.provider AND o.scope_value = p.scope
-	WHERE o.required_scope_kind = '' OR p.scope_kind = o.required_scope_kind
+		WHERE o.required_scope_kind = '' OR p.scope_kind = o.required_scope_kind
+	)
+	WHERE ownership_first_id = ownership_last_id
 	GROUP BY provider, id, team_id
 ) AS p) AS t
     INNER JOIN (
@@ -161,6 +169,10 @@ FROM (
   FROM (SELECT t.team_id AS team_id, p.provider AS provider, p.join_key AS join_key FROM (SELECT provider, id, team_id FROM (
 	SELECT provider, id, team_id
 	FROM (
+		SELECT p.provider AS provider, p.id AS id, o.team_id AS team_id,
+			min(p.id) OVER (PARTITION BY o.provider, o.ownership_ref, o.ownership_key) AS ownership_first_id,
+			max(p.id) OVER (PARTITION BY o.provider, o.ownership_ref, o.ownership_key) AS ownership_last_id
+		FROM (
 	SELECT provider, id, project_key, key_resolution_count, scope, max(scope_kind) AS scope_kind
 	FROM (
 		SELECT provider, id, project_key,
@@ -181,20 +193,24 @@ FROM (
 		if(key_scope_emitted, [toUInt64(1), project_key_resolution_count], [toUInt64(1)]) AS key_resolution_count
 	GROUP BY provider, id, project_key, key_resolution_count, scope
 ) AS p
-	INNER JOIN (
-		SELECT provider, project_id AS scope_value, team_id, '' AS required_scope_kind
+		INNER JOIN (
+		SELECT provider, project_id AS scope_value, team_id, '' AS required_scope_kind,
+			project_id AS ownership_ref, ifNull(project_key, '') AS ownership_key
 		FROM team_project_ownership FINAL
 		WHERE org_id = {org_id:String} AND project_id IS NOT NULL AND valid_from <= now64(3) AND valid_to IS NULL AND team_id IN {ids:Array(String)}
-		GROUP BY provider, project_id, team_id
+		GROUP BY provider, project_id, team_id, ownership_key
 
 		UNION ALL
 
-		SELECT provider, ifNull(project_key, '') AS scope_value, team_id, 'key' AS required_scope_kind
+		SELECT provider, ifNull(project_key, '') AS scope_value, team_id, 'key' AS required_scope_kind,
+			project_id AS ownership_ref, ifNull(project_key, '') AS ownership_key
 		FROM team_project_ownership FINAL
 		WHERE org_id = {org_id:String} AND project_key IS NOT NULL AND project_key != '' AND valid_from <= now64(3) AND valid_to IS NULL AND team_id IN {ids:Array(String)}
-		GROUP BY provider, project_key, team_id
+		GROUP BY provider, project_key, team_id, project_id
 	) AS o ON o.provider = p.provider AND o.scope_value = p.scope
-	WHERE o.required_scope_kind = '' OR p.scope_kind = o.required_scope_kind
+		WHERE o.required_scope_kind = '' OR p.scope_kind = o.required_scope_kind
+	)
+	WHERE ownership_first_id = ownership_last_id
 	GROUP BY provider, id, team_id
 ) AS p) AS t
     INNER JOIN (
@@ -315,6 +331,10 @@ WHERE rp.1 != '' AND rp IN (SELECT (l.1, l.2) FROM (SELECT arrayJoin((SELECT gro
   FROM (SELECT t.team_id AS team_id, p.provider AS provider, p.join_key AS join_key FROM (SELECT provider, id, team_id FROM (
 	SELECT provider, id, team_id
 	FROM (
+		SELECT p.provider AS provider, p.id AS id, o.team_id AS team_id,
+			min(p.id) OVER (PARTITION BY o.provider, o.ownership_ref, o.ownership_key) AS ownership_first_id,
+			max(p.id) OVER (PARTITION BY o.provider, o.ownership_ref, o.ownership_key) AS ownership_last_id
+		FROM (
 	SELECT provider, id, project_key, key_resolution_count, scope, max(scope_kind) AS scope_kind
 	FROM (
 		SELECT provider, id, project_key,
@@ -335,20 +355,24 @@ WHERE rp.1 != '' AND rp IN (SELECT (l.1, l.2) FROM (SELECT arrayJoin((SELECT gro
 		if(key_scope_emitted, [toUInt64(1), project_key_resolution_count], [toUInt64(1)]) AS key_resolution_count
 	GROUP BY provider, id, project_key, key_resolution_count, scope
 ) AS p
-	INNER JOIN (
-		SELECT provider, project_id AS scope_value, team_id, '' AS required_scope_kind
+		INNER JOIN (
+		SELECT provider, project_id AS scope_value, team_id, '' AS required_scope_kind,
+			project_id AS ownership_ref, ifNull(project_key, '') AS ownership_key
 		FROM team_project_ownership FINAL
 		WHERE org_id = {org_id:String} AND project_id IS NOT NULL AND valid_from <= now64(3) AND valid_to IS NULL AND team_id IN {ids:Array(String)}
-		GROUP BY provider, project_id, team_id
+		GROUP BY provider, project_id, team_id, ownership_key
 
 		UNION ALL
 
-		SELECT provider, ifNull(project_key, '') AS scope_value, team_id, 'key' AS required_scope_kind
+		SELECT provider, ifNull(project_key, '') AS scope_value, team_id, 'key' AS required_scope_kind,
+			project_id AS ownership_ref, ifNull(project_key, '') AS ownership_key
 		FROM team_project_ownership FINAL
 		WHERE org_id = {org_id:String} AND project_key IS NOT NULL AND project_key != '' AND valid_from <= now64(3) AND valid_to IS NULL AND team_id IN {ids:Array(String)}
-		GROUP BY provider, project_key, team_id
+		GROUP BY provider, project_key, team_id, project_id
 	) AS o ON o.provider = p.provider AND o.scope_value = p.scope
-	WHERE o.required_scope_kind = '' OR p.scope_kind = o.required_scope_kind
+		WHERE o.required_scope_kind = '' OR p.scope_kind = o.required_scope_kind
+	)
+	WHERE ownership_first_id = ownership_last_id
 	GROUP BY provider, id, team_id
 ) AS p) AS t
     INNER JOIN (
@@ -420,6 +444,10 @@ INNER JOIN (SELECT l.1 AS pr_repo, l.2 AS pr_num, l.3 AS team_id FROM (SELECT ar
   FROM (SELECT t.team_id AS team_id, p.provider AS provider, p.join_key AS join_key FROM (SELECT provider, id, team_id FROM (
 	SELECT provider, id, team_id
 	FROM (
+		SELECT p.provider AS provider, p.id AS id, o.team_id AS team_id,
+			min(p.id) OVER (PARTITION BY o.provider, o.ownership_ref, o.ownership_key) AS ownership_first_id,
+			max(p.id) OVER (PARTITION BY o.provider, o.ownership_ref, o.ownership_key) AS ownership_last_id
+		FROM (
 	SELECT provider, id, project_key, key_resolution_count, scope, max(scope_kind) AS scope_kind
 	FROM (
 		SELECT provider, id, project_key,
@@ -440,20 +468,24 @@ INNER JOIN (SELECT l.1 AS pr_repo, l.2 AS pr_num, l.3 AS team_id FROM (SELECT ar
 		if(key_scope_emitted, [toUInt64(1), project_key_resolution_count], [toUInt64(1)]) AS key_resolution_count
 	GROUP BY provider, id, project_key, key_resolution_count, scope
 ) AS p
-	INNER JOIN (
-		SELECT provider, project_id AS scope_value, team_id, '' AS required_scope_kind
+		INNER JOIN (
+		SELECT provider, project_id AS scope_value, team_id, '' AS required_scope_kind,
+			project_id AS ownership_ref, ifNull(project_key, '') AS ownership_key
 		FROM team_project_ownership FINAL
 		WHERE org_id = {org_id:String} AND project_id IS NOT NULL AND valid_from <= now64(3) AND valid_to IS NULL AND team_id IN {ids:Array(String)}
-		GROUP BY provider, project_id, team_id
+		GROUP BY provider, project_id, team_id, ownership_key
 
 		UNION ALL
 
-		SELECT provider, ifNull(project_key, '') AS scope_value, team_id, 'key' AS required_scope_kind
+		SELECT provider, ifNull(project_key, '') AS scope_value, team_id, 'key' AS required_scope_kind,
+			project_id AS ownership_ref, ifNull(project_key, '') AS ownership_key
 		FROM team_project_ownership FINAL
 		WHERE org_id = {org_id:String} AND project_key IS NOT NULL AND project_key != '' AND valid_from <= now64(3) AND valid_to IS NULL AND team_id IN {ids:Array(String)}
-		GROUP BY provider, project_key, team_id
+		GROUP BY provider, project_key, team_id, project_id
 	) AS o ON o.provider = p.provider AND o.scope_value = p.scope
-	WHERE o.required_scope_kind = '' OR p.scope_kind = o.required_scope_kind
+		WHERE o.required_scope_kind = '' OR p.scope_kind = o.required_scope_kind
+	)
+	WHERE ownership_first_id = ownership_last_id
 	GROUP BY provider, id, team_id
 ) AS p) AS t
     INNER JOIN (

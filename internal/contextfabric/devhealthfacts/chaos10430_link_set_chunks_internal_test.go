@@ -195,9 +195,9 @@ func TestCHAOS10430StatementSHAs(t *testing.T) {
 	for i, c := range []struct {
 		reader, main, wantMain, wantTip string
 	}{
-		{"ReadTeamProjectReachedRepositories", mainReachedStatement(bound, "", limit), "1c4dc4885ee4", "9b1d6cc79c60"},
-		{"ReadTeamProjectLinkedPullRequests", mainCountsStatement(window, bound, "", limit), "36161a79b233", "f7c9165ba8ac"},
-		{"ReadTeamProjectLinkedPullRequestStates", mainStatesStatement(bound, "", limit), "f4b7509900b9", "4b1d620043c6"},
+		{"ReadTeamProjectReachedRepositories", mainReachedStatement(bound, "", limit), "23cc5f2b32b6", "9b1d6cc79c60"},
+		{"ReadTeamProjectLinkedPullRequests", mainCountsStatement(window, bound, "", limit), "115faf0cc358", "f7c9165ba8ac"},
+		{"ReadTeamProjectLinkedPullRequestStates", mainStatesStatement(bound, "", limit), "e66adc696dbb", "4b1d620043c6"},
 	} {
 		gotMain, gotTip := statementSHA(c.main), statementSHA(client.statements[i])
 		t.Logf("statement_sha %s main=%s tip=%s", c.reader, gotMain, gotTip)
@@ -207,7 +207,7 @@ func TestCHAOS10430StatementSHAs(t *testing.T) {
 	}
 	for reader, c := range map[string]struct{ statement, want string }{
 		"ReadTeamLinkCandidates":       {teamLinkCandidatesStatement(bound), "818b10d043e8"},
-		"ReadTeamLinkedPullRequestSet": {linkedPullRequestSetStatement(bound), "e87b21ab50f7"},
+		"ReadTeamLinkedPullRequestSet": {linkedPullRequestSetStatement(bound), "13c68ac5bc34"},
 	} {
 		if got := statementSHA(c.statement); got != c.want {
 			t.Errorf("WANT %s statement_sha unchanged %s, got %s", reader, c.want, got)
