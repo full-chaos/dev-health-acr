@@ -146,7 +146,7 @@ func run(ctx context.Context, args []string, lookup lookupEnv, output io.Writer)
 		if purgeDSN == "" {
 			return nil
 		}
-		return grantPurgeACL(ctx, db, purgeDSN, runtimeDSN, output)
+		return grantPurgeACL(ctx, db, purgeDSN, runtimeDSN, dsn, output)
 	}
 	runner, err := migrations.Embedded()
 	if err != nil {

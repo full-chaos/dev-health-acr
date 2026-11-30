@@ -171,8 +171,10 @@ func dsnRoles(dsn string) ([]string, error) {
 // purgeGrantTargets returns the roles that receive the purge privileges: every
 // role the purge DSN runs as. It refuses when any of them is a role the runtime
 // DSN runs as, so the purge's DELETE grants never reach the role the API and the
-// projector connect as, however either DSN names its roles.
-func purgeGrantTargets(purgeDSN, runtimeDSN string) ([]string, error) {
+// projector connect as, and when any of them is a role the migration DSN runs
+// as, since that role owns every table and a purge running as it would hold
+// every privilege; either way however the DSNs name their roles.
+func purgeGrantTargets(purgeDSN, runtimeDSN, migrationDSN string) ([]string, error) {
 	purge, err := dsnRoles(purgeDSN)
 	if err != nil {
 		return nil, fmt.Errorf("purge DSN: %w", err)
@@ -181,10 +183,19 @@ func purgeGrantTargets(purgeDSN, runtimeDSN string) ([]string, error) {
 	if err != nil {
 		return nil, fmt.Errorf("runtime DSN: %w", err)
 	}
+	migration, err := dsnRoles(migrationDSN)
+	if err != nil {
+		return nil, fmt.Errorf("migration DSN: %w", err)
+	}
 	for _, role := range purge {
 		for _, other := range runtime {
 			if role == other {
 				return nil, fmt.Errorf("the purge role %q must not be a role the runtime runs as: the purge's privileges are not granted to the runtime role", role)
+			}
+		}
+		for _, other := range migration {
+			if role == other {
+				return nil, fmt.Errorf("the purge role %q must not be a role the migrations run as: that role owns every table, so the purge would hold more than its privileges", role)
 			}
 		}
 	}
@@ -193,8 +204,8 @@ func purgeGrantTargets(purgeDSN, runtimeDSN string) ([]string, error) {
 
 // grantPurgeACL gives the org purge's own role exactly the privileges the purge
 // statements need (internal/dbacl PurgeGrants), as bare idempotent GRANTs.
-func grantPurgeACL(ctx context.Context, db *sql.DB, purgeDSN, runtimeDSN string, output io.Writer) error {
-	roles, err := purgeGrantTargets(purgeDSN, runtimeDSN)
+func grantPurgeACL(ctx context.Context, db *sql.DB, purgeDSN, runtimeDSN, migrationDSN string, output io.Writer) error {
+	roles, err := purgeGrantTargets(purgeDSN, runtimeDSN, migrationDSN)
 	if err != nil {
 		return err
 	}

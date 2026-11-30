@@ -8,6 +8,7 @@ import (
 	"github.com/full-chaos/dev-health-acr/internal/contextfabric/orgpurge"
 	"github.com/full-chaos/dev-health-acr/internal/contextfabric/projectionrun"
 	"github.com/full-chaos/dev-health-acr/internal/dbacl"
+	"github.com/jackc/pgx/v5"
 	"github.com/stretchr/testify/require"
 )
 
@@ -68,13 +69,64 @@ func TestPurgeGrantTargetsFollowTheEffectiveRolesOfBothDSNs(t *testing.T) {
 		"login users equal, roles differ": {purge: "postgres://shared:x@h/acr?role=acr_purge", runtime: "postgres://shared:x@h/acr?role=acr_runtime", refused: true},
 	} {
 		t.Run(name, func(t *testing.T) {
-			got, err := purgeGrantTargets(tc.purge, tc.runtime)
+			got, err := purgeGrantTargets(tc.purge, tc.runtime, "postgres://acr_migrate:x@h/acr")
 			if tc.refused {
 				require.ErrorContains(t, err, "must not be a role the runtime runs as")
 				return
 			}
 			require.NoError(t, err)
 			require.Equal(t, tc.want, got)
+		})
+	}
+}
+
+// grant-runtime-acl also refuses to give the purge privileges to a role the
+// migrations run as: that role owns every table, so a purge running as it would
+// hold every privilege, whatever the purge declaration says.
+func TestPurgeGrantTargetsRefuseTheRolesTheMigrationsRunAs(t *testing.T) {
+	const runtimeDSN = "postgres://acr_runtime:x@h/acr"
+	const migrationDSN = "postgres://acr_migrate:x@h/acr"
+	for name, tc := range map[string]struct {
+		purge, migration string
+		want             []string
+		refused          bool
+	}{
+		"distinct users":                    {purge: "postgres://acr_purge:x@h/acr", migration: migrationDSN, want: []string{"acr_purge"}},
+		"same user":                         {purge: "postgres://acr_migrate:x@h/acr", migration: migrationDSN, refused: true},
+		"purge role parameter is migration": {purge: "postgres://acr_login:x@h/acr?role=acr_migrate", migration: migrationDSN, refused: true},
+		"migration role parameter is purge": {purge: "postgres://acr_purge:x@h/acr", migration: "postgres://acr_login:x@h/acr?role=acr_purge", refused: true},
+		"login users equal, roles differ":   {purge: "postgres://shared:x@h/acr?role=acr_purge", migration: "postgres://shared:x@h/acr?role=acr_migrate", refused: true},
+	} {
+		t.Run(name, func(t *testing.T) {
+			got, err := purgeGrantTargets(tc.purge, runtimeDSN, tc.migration)
+			if tc.refused {
+				require.ErrorContains(t, err, "must not be a role the migrations run as")
+				return
+			}
+			require.NoError(t, err)
+			require.Equal(t, tc.want, got)
+		})
+	}
+}
+
+// On a migrated database, grant-runtime-acl refuses a purge DSN that runs as the
+// migration role, by login user or by role parameter.
+func TestGrantRuntimeACL_refusesAPurgeDSNThatRunsAsTheMigrationRole(t *testing.T) {
+	ctx := context.Background()
+	database := newRuntimeRoleDatabase(t, ctx, runtimeRoleOptions{Role: "acr_runtime_migration_collision_test", SkipGrant: true})
+	migration, err := pgx.ParseConfig(database.DSN)
+	require.NoError(t, err)
+	for name, purgeDSN := range map[string]string{
+		"login user":     "postgres://" + migration.User + ":unused@purge-dsn-is-never-dialed.invalid:5432/acr",
+		"role parameter": "postgres://acr_purge_login:unused@purge-dsn-is-never-dialed.invalid:5432/acr?role=" + migration.User,
+	} {
+		t.Run(name, func(t *testing.T) {
+			err := run(ctx, []string{"grant-runtime-acl"}, environment(map[string]string{
+				migrationDSNEnvironment: database.DSN,
+				runtimeDSNEnvironment:   "postgres://" + database.Role + ":unused@runtime-dsn-is-never-dialed.invalid:5432/acr",
+				purgeDSNEnvironment:     purgeDSN,
+			}), discardWriter{})
+			require.ErrorContains(t, err, "must not be a role the migrations run as")
 		})
 	}
 }
