@@ -813,6 +813,16 @@ func investmentMixUnavailableReason(unavailable, noOwned int, noEffort []teamZer
 // discriminating.
 const evidenceVoteAttributedPredicate = "nullIf(t.team_id, '') IS NOT NULL"
 
+// ambiguousEvidenceItemSQL marks a primary attribution row of an evidence
+// vote's wita whose work_item_id is held under more than one repository by
+// more than one team. An evidence ref carries no repository, so such an id
+// cannot say which item it means and gives no vote (fail closed). The same
+// team under two repositories still votes once; several primary teams on one
+// repository's item keep the vote's tie-break. It is a window over the rows
+// wita already reads (WINDOW item AS (PARTITION BY work_item_id)), so it
+// adds no table read.
+const ambiguousEvidenceItemSQL = "min(repo_id) OVER item != max(repo_id) OVER item AND ifNull(min(nullIf(team_id, '')) OVER item != max(nullIf(team_id, '')) OVER item, 0)"
+
 // workUnitEndStampPredicate is the one window rule of every work-unit read of
 // Investment: a unit belongs to the window [start, end) that holds its end
 // stamp (toColumn, the unit's last-evidence instant), whole, in exactly one

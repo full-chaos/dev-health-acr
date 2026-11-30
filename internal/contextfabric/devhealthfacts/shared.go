@@ -1511,7 +1511,13 @@ import (
 // projects, so a team's project reach and every project rollup through that
 // join lose the ownership such a row made up. An answer saved under v294 may
 // hold it and must not be reused.
-const QueryVersion = "devhealthfacts.clickhouse.v295"
+//
+// v295 -> v296: the owning-team evidence vote gives no vote for a work item
+// id whose primary attributions span more than one repository and more than
+// one team (an evidence ref carries no repository), where the larger team id
+// took the tie before. A project's work units without a repo link move for
+// such ids only. An answer saved under v295 may hold the old vote.
+const QueryVersion = "devhealthfacts.clickhouse.v296"
 
 // repositoryFromOpsVersionSuffix marks the version of a deployment that reads
 // the repository investment mix from ops (CHAOS-12690): the numbers differ for
