@@ -36,10 +36,11 @@ func TestTheAnchorBindingTransitionLineCertifiesAgainstItsSpecification(t *testi
 			"served_anchor_kind": "repository", "served_anchor_id": "repository:probe-alpha",
 			"served_count_decision": "anchor_committed", "served_count_kind": "repository", "served_count_id": "repository:probe-alpha",
 		}},
-		{"window gated pending", map[string]any{
+		{"window gated discarded", map[string]any{
 			"result_id": "result_5788_0001", "site": "window_confirmation_required", "evaluation": "window_gated", "parent_binding": "no_reference",
-			"to_state": "pending_window_confirmation", "to_id": "repository:probe-alpha", "reason": "pending_window_confirmation",
-			"persisted": "persisted", "shadow_agreement": "disagree", "disagreement_field": "pending_proof",
+			"proven_anchor_ids": []any{"repository:repository:probe-alpha"},
+			"to_state":          "unbound", "to_id": "", "reason": "no_proof",
+			"persisted": "persisted", "shadow_agreement": "agree", "disagreement_field": "none",
 			"served_anchor_id": "", "served_count_decision": "not_evaluated",
 		}},
 		{"same question carried silent", map[string]any{
@@ -107,7 +108,13 @@ func TestTheAnchorBindingTransitionLineCertifiesAgainstItsSpecification(t *testi
 
 // retiredAnchorBindingTokens are members of a closed vocabulary that stay on
 // the wire declaration and that no production driver may emit.
-var retiredAnchorBindingTokens = map[string]map[string]string{}
+var retiredAnchorBindingTokens = map[string]map[string]string{
+	"from_state":         {"pending_window_confirmation": "pending-carry path removed"},
+	"to_state":           {"pending_window_confirmation": "pending-carry path removed"},
+	"from_reason":        {"pending_window_confirmation": "pending-carry path removed", "window_confirmed": "pending-carry path removed"},
+	"reason":             {"pending_window_confirmation": "pending-carry path removed", "window_confirmed": "pending-carry path removed"},
+	"disagreement_field": {"pending_proof": "pending-carry path removed"},
+}
 
 // TestEveryClosedAnchorBindingTokenIsEmittedByTheRealProducer drives every
 // transition-line driver through the production slog sink, certifies every

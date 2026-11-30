@@ -87,10 +87,6 @@ func TestApplyBoundAnchorKindDecisionTable(t *testing.T) {
 		b := heldBinding(AnchorBindingBound, anchorRef{Kind: kind, ID: string(kind) + ":carried"})
 		return anchorBindingParent{Status: AnchorBindingParentPresent, Binding: b}
 	}
-	pending := func(kind SubjectKind) anchorBindingParent {
-		b := heldBinding(AnchorBindingPendingWindowConfirmation, anchorRef{Kind: kind, ID: string(kind) + ":pending"})
-		return anchorBindingParent{Status: AnchorBindingParentPresent, Binding: b}
-	}
 	for _, tc := range []struct {
 		name      string
 		on        bool
@@ -114,9 +110,6 @@ func TestApplyBoundAnchorKindDecisionTable(t *testing.T) {
 		{"the receipt outranks the carry", true, false, receipt, admitted(SubjectRepository), AnchorBindingAdmissionAdmitted, SubjectRepository, frame, BoundAnchorKindAppliedReceipt, SubjectProject, ScopeAnchorKindAnchorBinding},
 		{"the frame refuses the member kind", true, false, nil, admitted(SubjectTeam), AnchorBindingAdmissionAdmitted, SubjectProject, frame, BoundAnchorKindRejectedByFrame, SubjectProject, ""},
 		{"no scoped frame refuses every kind", true, false, nil, admitted(SubjectRepository), AnchorBindingAdmissionAdmitted, SubjectProject, nil, BoundAnchorKindRejectedByFrame, SubjectProject, ""},
-		{"a pending binding names no kind without the carry", true, false, nil, pending(SubjectRepository), AnchorBindingAdmissionAdmitted, SubjectProject, frame, BoundAnchorKindNone, SubjectProject, ""},
-		{"a pending binding names its kind with the carry", true, true, nil, pending(SubjectRepository), AnchorBindingAdmissionAdmitted, SubjectProject, frame, BoundAnchorKindAppliedCarried, SubjectRepository, ScopeAnchorKindAnchorBinding},
-		{"a receipt still names its kind beside a held pending binding", true, false, receipt, pending(SubjectRepository), AnchorBindingAdmissionAdmitted, SubjectRepository, frame, BoundAnchorKindAppliedReceipt, SubjectProject, ScopeAnchorKindAnchorBinding},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			engine := &Engine{anchorBindingCountEnabled: tc.on, anchorBindingCarryEnabled: tc.carryOn}

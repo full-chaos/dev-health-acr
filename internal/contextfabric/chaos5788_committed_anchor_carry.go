@@ -123,12 +123,6 @@ const (
 	// saying so rather than leaving capture_decision silently
 	// empty.
 	CaptureSkipReasonWindowConfirmationGatedDiscard CaptureSkipReason = "window_confirmation_gated_discard"
-	// CaptureSkipReasonWindowConfirmationGatedPending: the same window gate,
-	// with the carry switched on and the anchor binding holding the offers-only pass's identity proof
-	// as pending window confirmation. The
-	// ledger still captures nothing; the binding holds the proof for the
-	// confirming turn to carry.
-	CaptureSkipReasonWindowConfirmationGatedPending CaptureSkipReason = "window_confirmation_gated_pending"
 	// CaptureSkipReasonFrameGateRefused: the frame gate refused this turn
 	// (familyOutcome.Gate.Refuses()) before subject resolution ever ran --
 	// there is no resolution outcome of any kind for the capture check to
@@ -217,7 +211,6 @@ func captureSkipReasons() []CaptureSkipReason {
 	return []CaptureSkipReason{
 		CaptureSkipReasonNotApplicable,
 		CaptureSkipReasonWindowConfirmationGatedDiscard,
-		CaptureSkipReasonWindowConfirmationGatedPending,
 		CaptureSkipReasonFrameGateRefused,
 		CaptureSkipReasonGraphNotProjected,
 		CaptureSkipReasonResolutionError,
@@ -246,8 +239,12 @@ func ValidCaptureSkipReason(value CaptureSkipReason) bool {
 // CaptureSkipReasonVocabulary is the closed vocabulary, in declaration
 // order, for the telemetry specification to read.
 func CaptureSkipReasonVocabulary() []CaptureSkipReason {
-	return captureSkipReasons()
+	reasons := captureSkipReasons()
+	return append(append(reasons[:2:2], reservedCaptureSkipReasonGatedPending), reasons[2:]...)
 }
+
+// reservedCaptureSkipReasonGatedPending is reserved; never emitted since the pending-carry path was removed.
+const reservedCaptureSkipReasonGatedPending CaptureSkipReason = "window_confirmation_gated_pending"
 
 // engineCommittedAnchorForCapture decides whether THIS turn's own resolution
 // bound a committed subject to the frame's own scope anchor strongly enough

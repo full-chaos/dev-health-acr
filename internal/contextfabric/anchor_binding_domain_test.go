@@ -257,7 +257,7 @@ func TestTwoTurnsWithEqualLineInputsDecideTheSameBinding(t *testing.T) {
 		other anchorBindingInput
 	}{
 		{"the binding this turn starts from", "From", with(func(in *anchorBindingInput) { in.From = heldBinding(AnchorBindingBound, bindGamma) })},
-		{"a pending carry instead of none", "From", with(func(in *anchorBindingInput) { in.From = heldBinding(AnchorBindingPendingWindowConfirmation, bindAlpha) })},
+		{"a contested carry instead of none", "From", with(func(in *anchorBindingInput) { in.From = contestedBinding(bindAlpha, bindBeta) })},
 		{"the evaluation", "Evaluation", with(func(in *anchorBindingInput) { in.Evaluation = AnchorBindingEvaluationNotResolved })},
 		{"a window gate instead of a resolved turn", "Evaluation", with(func(in *anchorBindingInput) { in.Evaluation = AnchorBindingEvaluationWindowGated })},
 		{"no frame at all", "Frame", with(func(in *anchorBindingInput) { in.Frame = nil })},

@@ -116,7 +116,6 @@ func bindTransitionTable() []bindCase {
 		return AnchorBinding{State: AnchorBindingUnbound, Proof: AnchorBindingProofNone, Reason: reason, GraphEpoch: 7}
 	}
 	bound := heldBinding(AnchorBindingBound, bindAlpha)
-	pending := heldBinding(AnchorBindingPendingWindowConfirmation, bindAlpha)
 	contested := contestedBinding(bindAlpha, bindBeta)
 	contestedAfter := func(contender anchorRef, reason AnchorBindingReason) AnchorBinding {
 		b := kept(bound, AnchorBindingContested, reason)
@@ -148,7 +147,7 @@ func bindTransitionTable() []bindCase {
 		{name: "nothing carried, the model kind admits the proven identity", from: unboundFrom, evaluation: AnchorBindingEvaluationResolved, modelKind: SubjectProject, basis: id, proven: []anchorRef{bindProject},
 			want: fresh(AnchorBindingBound, bindProject, AnchorBindingProofIdentityProven, AnchorBindingReasonIdentityProven), wantEffective: SubjectProject, wantProven: []anchorRef{bindProject}},
 		{name: "nothing carried, window gate proved one identity", from: unboundFrom, evaluation: AnchorBindingEvaluationWindowGated, basis: id, proven: []anchorRef{bindAlpha},
-			want: fresh(AnchorBindingPendingWindowConfirmation, bindAlpha, AnchorBindingProofIdentityProven, AnchorBindingReasonPendingWindowConfirmation), wantProven: []anchorRef{bindAlpha}},
+			want: unbound(AnchorBindingReasonNoProof), wantProven: []anchorRef{bindAlpha}},
 		{name: "nothing carried, window gate proved two identities", from: unboundFrom, evaluation: AnchorBindingEvaluationWindowGated, basis: id, proven: []anchorRef{bindAlpha, bindBeta},
 			want: unbound(AnchorBindingReasonAmbiguousProof), wantProven: []anchorRef{bindAlpha, bindBeta}},
 		{name: "nothing carried, window gate proved nothing", from: unboundFrom, evaluation: AnchorBindingEvaluationWindowGated, want: unbound(AnchorBindingReasonNoProof)},
@@ -162,14 +161,10 @@ func bindTransitionTable() []bindCase {
 			want: kept(bound, AnchorBindingBound, AnchorBindingReasonCarriedNotEvaluated), wantEffective: SubjectProject},
 		{name: "carried, turn never resolved", from: bound, evaluation: AnchorBindingEvaluationNotResolved,
 			want: kept(bound, AnchorBindingBound, AnchorBindingReasonCarriedNotEvaluated), wantEffective: SubjectRepository},
-		{name: "carried pending, the gate proved a distinct identity", from: pending, evaluation: AnchorBindingEvaluationWindowGated, basis: id, proven: []anchorRef{bindBeta},
-			want: func() AnchorBinding {
-				b := kept(pending, AnchorBindingContested, AnchorBindingReasonContestedByResolution)
-				b.ContenderKind, b.ContenderID = bindBeta.Kind, bindBeta.ID
-				return b
-			}(), wantEffective: SubjectRepository, wantProven: []anchorRef{bindBeta}},
-		{name: "carried pending, the gate proved nothing", from: pending, evaluation: AnchorBindingEvaluationWindowGated, basis: id,
-			want: kept(pending, AnchorBindingPendingWindowConfirmation, AnchorBindingReasonCarriedNotEvaluated), wantEffective: SubjectRepository},
+		{name: "carried, the gate proved a distinct identity", from: bound, evaluation: AnchorBindingEvaluationWindowGated, basis: id, proven: []anchorRef{bindBeta},
+			want: contestedAfter(bindBeta, AnchorBindingReasonContestedByResolution), wantEffective: SubjectRepository, wantProven: []anchorRef{bindBeta}},
+		{name: "carried, the gate proved nothing", from: bound, evaluation: AnchorBindingEvaluationWindowGated, basis: id,
+			want: kept(bound, AnchorBindingBound, AnchorBindingReasonCarriedNotEvaluated), wantEffective: SubjectRepository},
 		{name: "carried, re-proven", from: bound, evaluation: AnchorBindingEvaluationResolved, basis: CommitBasisCallerCanonicalID, proven: []anchorRef{bindAlpha},
 			want: kept(bound, AnchorBindingBound, AnchorBindingReasonCarriedReconfirmed), wantEffective: SubjectRepository, wantProven: []anchorRef{bindAlpha}},
 		{name: "carried, resolution silent", from: bound, evaluation: AnchorBindingEvaluationResolved, basis: id,
@@ -188,14 +183,6 @@ func bindTransitionTable() []bindCase {
 			want: contestedAfter(bindBeta, AnchorBindingReasonAmbiguousProof), wantEffective: SubjectRepository, wantProven: []anchorRef{bindBeta, bindGamma}},
 		{name: "carried, a hint of another kind is no caller choice", from: bound, evaluation: AnchorBindingEvaluationResolved, basis: id, proven: []anchorRef{bindBeta}, hints: []anchorRef{{Kind: SubjectProject, ID: bindBeta.ID}},
 			want: contestedAfter(bindBeta, AnchorBindingReasonContestedByResolution), wantEffective: SubjectRepository, wantProven: []anchorRef{bindBeta}},
-		{name: "carried pending, the gate passed", from: pending, evaluation: AnchorBindingEvaluationResolved, basis: id,
-			want: kept(pending, AnchorBindingBound, AnchorBindingReasonWindowConfirmed), wantEffective: SubjectRepository},
-		{name: "carried pending, the gate passed and a distinct identity proven", from: pending, evaluation: AnchorBindingEvaluationResolved, basis: id, proven: []anchorRef{bindBeta},
-			want: func() AnchorBinding {
-				b := kept(pending, AnchorBindingContested, AnchorBindingReasonContestedByResolution)
-				b.ContenderKind, b.ContenderID = bindBeta.Kind, bindBeta.ID
-				return b
-			}(), wantEffective: SubjectRepository, wantProven: []anchorRef{bindBeta}},
 		{name: "carried contested, the held identity re-proven", from: contested, evaluation: AnchorBindingEvaluationResolved, basis: id, proven: []anchorRef{bindAlpha},
 			want: kept(contested, AnchorBindingBound, AnchorBindingReasonCarriedReconfirmed), wantEffective: SubjectRepository, wantProven: []anchorRef{bindAlpha}},
 		{name: "carried contested, resolution silent", from: contested, evaluation: AnchorBindingEvaluationResolved, basis: id,
@@ -222,8 +209,6 @@ func bindTransitionTable() []bindCase {
 			want: contestedAfter(bindBeta, AnchorBindingReasonContestedByResolution), wantEffective: SubjectRepository, wantProven: []anchorRef{bindBeta}},
 		{name: "reused, a hint naming the held identity is not a contender", from: bound, evaluation: AnchorBindingEvaluationReused, basis: id, hints: []anchorRef{bindAlpha},
 			want: kept(bound, AnchorBindingBound, AnchorBindingReasonCarriedSilent), wantEffective: SubjectRepository},
-		{name: "reused, a pending carry, the replayed row re-proves it", from: pending, evaluation: AnchorBindingEvaluationReused, basis: id, proven: []anchorRef{bindAlpha},
-			want: kept(pending, AnchorBindingBound, AnchorBindingReasonWindowConfirmed), wantEffective: SubjectRepository, wantProven: []anchorRef{bindAlpha}},
 		{name: "carried kind outranks a conflicting model kind", from: bound, evaluation: AnchorBindingEvaluationResolved, modelKind: SubjectProject, basis: CommitBasisCallerCanonicalID, proven: []anchorRef{bindAlpha},
 			want: kept(bound, AnchorBindingBound, AnchorBindingReasonCarriedReconfirmed), wantEffective: SubjectRepository, wantProven: []anchorRef{bindAlpha}},
 	}
@@ -320,7 +305,8 @@ func TestValidateAnchorBindingInputDomain(t *testing.T) {
 		{"state out of vocabulary on an unbound shape", with(unbound, func(b *AnchorBinding) { b.State = "unknown_state" }), false},
 		{"state empty on an unbound shape", with(unbound, func(b *AnchorBinding) { b.State = "" }), false},
 		{"canonical bound", held, true},
-		{"canonical pending", with(held, func(b *AnchorBinding) { b.State = AnchorBindingPendingWindowConfirmation }), true},
+		{"the reserved pending state on a held shape", with(held, func(b *AnchorBinding) { b.State = reservedAnchorBindingPendingState }), false},
+		{"the reserved window_confirmed reason", with(held, func(b *AnchorBinding) { b.Reason = reservedAnchorBindingWindowConfirmedReason }), false},
 		{"canonical contested", contested, true},
 		{"zero value", AnchorBinding{}, false},
 		{"state empty", with(held, func(b *AnchorBinding) { b.State = "" }), false},
@@ -593,10 +579,11 @@ func TestAnAnchorBindingThatCannotEncodeLeavesTheCaptureUnchanged(t *testing.T) 
 // unknown value renders the out-of-vocabulary token.
 func TestAnchorBindingLineVocabularyIsClosedOverItsProducers(t *testing.T) {
 	for key, members := range map[string][]string{
-		"from_state":            stringsOf(anchorBindingStates()),
-		"to_state":              stringsOf(anchorBindingStates()),
-		"proof":                 stringsOf(anchorBindingProofs()),
-		"reason":                stringsOf(anchorBindingReasons()),
+		"from_state": {"unbound", "bound", "pending_window_confirmation", "contested"},
+		"to_state":   {"unbound", "bound", "pending_window_confirmation", "contested"},
+		"proof":      stringsOf(anchorBindingProofs()),
+		"reason": {"no_proof", "identity_proven", "caller_receipt", "caller_hint", "carried_reconfirmed", "carried_silent", "carried_not_evaluated",
+			"replaced_by_caller", "contested_by_resolution", "ambiguous_proof", "pending_window_confirmation", "window_confirmed", "unrecorded"},
 		"parent_binding":        stringsOf(anchorBindingParentStatuses()),
 		"evaluation":            stringsOf(anchorBindingEvaluations()),
 		"shadow_agreement":      {"agree", "disagree", "not_evaluated"},
@@ -653,5 +640,21 @@ func TestASupersededCaptureKeepsItsTracker(t *testing.T) {
 	}
 	if out := (semanticStateCapture{Write: SemanticStateOf(&unencodable)}).withoutSupersededNeeds([]contractsv1.ContextFabricStructureNeedKind{contractsv1.ContextFabricStructureNeedSubjectAnchor}); out.Write.State != nil {
 		t.Fatalf("premise: the refused re-encode must yield an absence, got %+v", out.Write)
+	}
+}
+
+// TestStoredPendingAnchorBindingReadsUnbound: a row written while the
+// pending-carry path existed decodes as an unbound parent that carries
+// nothing, never as an invalid or unreadable one.
+func TestStoredPendingAnchorBindingReadsUnbound(t *testing.T) {
+	state := &PersistedSemanticState{Extensions: SemanticStateExtensions{anchorBindingExtension: json.RawMessage(
+		`{"state":"pending_window_confirmation","kind":"repository","canonical_id":"repository:bind-alpha","proof":"identity_proven","reason":"pending_window_confirmation","origin_result_id":"result_bind_parent","graph_epoch":7}`)}}
+	parent := anchorBindingParentOf("result_bind_parent", state, 7)
+	want := AnchorBinding{State: AnchorBindingUnbound, Proof: AnchorBindingProofNone, Reason: AnchorBindingReasonNoProof, GraphEpoch: 7}
+	if parent.Status != AnchorBindingParentPresent || !reflect.DeepEqual(parent.Binding, want) {
+		t.Fatalf("parent = %+v, want present and unbound %+v", parent, want)
+	}
+	if from := parent.from(); from.active() || !from.effective().none() {
+		t.Fatalf("from = %+v, want a binding that holds and carries nothing", from)
 	}
 }

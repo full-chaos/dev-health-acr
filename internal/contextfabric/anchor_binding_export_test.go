@@ -22,7 +22,7 @@ func anchorBindingCertifyScenarios() map[string][]anchorProbeStep {
 		"decisive identity proven": {
 			{request: firstTurnRequest("request_cert_decisive", true), response: identityProvenResponse(probeAlpha)},
 		},
-		"window gated pending": {
+		"window gated discarded": {
 			{request: firstTurnRequest("request_cert_gated", false), windowed: true, response: gatedBeyondWindow(identityProvenResponse(probeAlpha))},
 		},
 		"same question carried silent": {
@@ -266,9 +266,6 @@ func anchorVocabularyScenarios() []anchorSiteScenario {
 		})))},
 		anchorSiteScenario{name: "carry caller superseded", run: anchorProbeScenario(first, carryStep("request_vocab_carry_caller", emptyProbeResponse(), betaHint, nil))},
 		anchorSiteScenario{name: "carry remembered offered", run: anchorProbeScenario(first, carryStep("request_vocab_carry_offered", alphaOffered, nil, nil))},
-		anchorSiteScenario{name: "carry pending held", run: anchorProbeScenario(first, carryStep("request_vocab_carry_pending", emptyProbeResponse(), nil, mutateStoredBindings(func(s *PersistedSemanticState) {
-			editBindingMember(s, func(b *AnchorBinding) { b.State = AnchorBindingPendingWindowConfirmation })
-		})))},
 		anchorSiteScenario{name: "follow-up offered", run: followUpVocabularyScenario(emptyProbeResponse(), nil, nil)},
 		anchorSiteScenario{name: "follow-up offered reconciled", run: followUpVocabularyScenario(func() needTurnResponse {
 			response := emptyProbeResponse()

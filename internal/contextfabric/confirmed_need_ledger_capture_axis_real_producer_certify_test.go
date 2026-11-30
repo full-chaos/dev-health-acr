@@ -3,11 +3,10 @@ package contextfabric
 // The capture axis (capture_decision, capture_skip_reason, and their two
 // siblings anchor_agreement/applied_anchor_basis on the SAME confirmed-need
 // ledger line) already has a real producer for every one of
-// captureSkipReasons()'s 15 members, distributed across
+// captureSkipReasons()'s 14 members, distributed across
 // chaos5844_capture_skip_reason_test.go (10), chaos5788_committed_anchor_carry_test.go
 // (3: FrameGateRefused/GraphNotProjected/ResolutionError) and
-// chaos4234_regime_a_offers_test.go (1: WindowConfirmationGatedDiscard), and the
-// anchor probe rig (1: WindowConfirmationGatedPending, driven here) --
+// chaos4234_regime_a_offers_test.go (1: WindowConfirmationGatedDiscard) --
 // none of them certify the emitted line against eventspec.ConfirmedNeedLedger.
 // This file reuses each one's OWN rig verbatim (never a struct literal) and
 // returns the raw production JSON, so
@@ -39,12 +38,12 @@ func jsonSlogLoggerForTest(buf *bytes.Buffer) *slog.Logger {
 }
 
 // CaptureSkipReasonRealProducerScenarios names every CaptureSkipReason this
-// file can run, in CaptureSkipReasonVocabulary's own declared order, so a
-// member added there reaches this list without a second, independently
-// maintained one.
+// file can run, in captureSkipReasons' own declared order, so a member
+// added there reaches this list without a second, independently maintained
+// one.
 func CaptureSkipReasonRealProducerScenarios() []string {
-	names := make([]string, 0, len(CaptureSkipReasonVocabulary()))
-	for _, reason := range CaptureSkipReasonVocabulary() {
+	names := make([]string, 0, len(captureSkipReasons()))
+	for _, reason := range captureSkipReasons() {
 		names = append(names, string(reason))
 	}
 	return names
@@ -258,17 +257,6 @@ func RunCaptureSkipReasonRealProducerScenarioForTest(t *testing.T, scenario stri
 		if _, err := engine.Investigate(context.Background(), acceptancePrincipal(), validInvestigationRequest()); err != nil {
 			t.Fatalf("Investigate() error = %v, want a confirmation-required result", err)
 		}
-		return buf.Bytes(), orgID
-
-	case CaptureSkipReasonWindowConfirmationGatedPending:
-		// The window gate: the anchor binding
-		// holds the offers-only pass's identity proof as pending.
-		rig := newAnchorProbeRig(t, false)
-		var buf bytes.Buffer
-		rig.engine.telemetry = NewSlogEngineTelemetry(jsonSlogLoggerForTest(&buf))
-		rig.engine.anchorBindingCarryEnabled = true
-		rig.interpreter.read(SubjectRepository, true)
-		rig.turn(t, needTurnRequest("request_capture_gated_pending", false), gatedBeyondWindow(identityProvenResponse(probeAlpha)))
 		return buf.Bytes(), orgID
 
 	case CaptureSkipReasonFrameGateRefused:

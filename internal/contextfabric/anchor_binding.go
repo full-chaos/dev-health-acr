@@ -20,9 +20,9 @@ package contextfabric
 //   - Silence preserves. A carried binding survives a turn whose resolution
 //     neither re-proves it nor proves a distinct identity. A distinct identity
 //     proven without a caller choice contests it; it never replaces it.
-//   - A window gate keeps proof as pending. An identity-proven anchor an
-//     offers-only resolution found is recorded pending_window_confirmation,
-//     and becomes bound on the first later turn that passes the gate.
+//   - A window gate binds nothing new. The offers-only resolution's proof
+//     only contests a carried binding; with nothing carried the turn stays
+//     unbound.
 //   - Additive persistence. The binding rides in the semantic snapshot as its
 //     "anchor_binding" extension member, decoded only here; a row without it
 //     reads back with no binding, a member that does not decode or validate
@@ -57,16 +57,16 @@ const (
 	AnchorBindingUnbound AnchorBindingState = "unbound"
 	// AnchorBindingBound: the anchor is held and effective.
 	AnchorBindingBound AnchorBindingState = "bound"
-	// AnchorBindingPendingWindowConfirmation: identity was proven on a turn
-	// the window gate ended; the anchor is held but not yet effective.
-	AnchorBindingPendingWindowConfirmation AnchorBindingState = "pending_window_confirmation"
 	// AnchorBindingContested: the held anchor is retained, and a distinct
 	// identity proven without a caller choice contests it. Not effective.
 	AnchorBindingContested AnchorBindingState = "contested"
 )
 
+// reservedAnchorBindingPendingState is reserved; never emitted since the pending-carry path was removed.
+const reservedAnchorBindingPendingState AnchorBindingState = "pending_window_confirmation"
+
 func anchorBindingStates() []AnchorBindingState {
-	return []AnchorBindingState{AnchorBindingUnbound, AnchorBindingBound, AnchorBindingPendingWindowConfirmation, AnchorBindingContested}
+	return []AnchorBindingState{AnchorBindingUnbound, AnchorBindingBound, AnchorBindingContested}
 }
 
 // AnchorBindingProof is the closed basis the held anchor stands on.
@@ -115,12 +115,6 @@ const (
 	// AnchorBindingReasonAmbiguousProof: more than one distinct anchor
 	// identity was proven.
 	AnchorBindingReasonAmbiguousProof AnchorBindingReason = "ambiguous_proof"
-	// AnchorBindingReasonPendingWindowConfirmation: the window gate ended the
-	// turn after its offers-only resolution proved one anchor identity.
-	AnchorBindingReasonPendingWindowConfirmation AnchorBindingReason = "pending_window_confirmation"
-	// AnchorBindingReasonWindowConfirmed: a pending anchor reached a turn
-	// that passed the window gate.
-	AnchorBindingReasonWindowConfirmed AnchorBindingReason = "window_confirmed"
 	// AnchorBindingReasonUnrecorded: a Save reached persistence with no
 	// binding decision attached. Never expected; the parity test fails on it.
 	AnchorBindingReasonUnrecorded AnchorBindingReason = "unrecorded"
@@ -131,10 +125,16 @@ func anchorBindingReasons() []AnchorBindingReason {
 		AnchorBindingReasonNoProof, AnchorBindingReasonIdentityProven, AnchorBindingReasonCallerReceipt,
 		AnchorBindingReasonCallerHint, AnchorBindingReasonCarriedReconfirmed, AnchorBindingReasonCarriedSilent,
 		AnchorBindingReasonCarriedNotEvaluated, AnchorBindingReasonReplacedByCaller, AnchorBindingReasonContestedByResolution,
-		AnchorBindingReasonAmbiguousProof, AnchorBindingReasonPendingWindowConfirmation, AnchorBindingReasonWindowConfirmed,
-		AnchorBindingReasonUnrecorded,
+		AnchorBindingReasonAmbiguousProof, AnchorBindingReasonUnrecorded,
 	}
 }
+
+const (
+	// reservedAnchorBindingPendingReason is reserved; never emitted since the pending-carry path was removed.
+	reservedAnchorBindingPendingReason AnchorBindingReason = "pending_window_confirmation"
+	// reservedAnchorBindingWindowConfirmedReason is reserved; never emitted since the pending-carry path was removed.
+	reservedAnchorBindingWindowConfirmedReason AnchorBindingReason = "window_confirmed"
+)
 
 // AnchorBinding is the persisted binding. Kind and CanonicalID are set
 // exactly when State is not unbound; ContenderKind and ContenderID exactly
@@ -167,7 +167,7 @@ type AnchorBinding struct {
 
 // active reports whether the binding holds an identity.
 func (b AnchorBinding) active() bool {
-	return b.State == AnchorBindingBound || b.State == AnchorBindingPendingWindowConfirmation || b.State == AnchorBindingContested
+	return b.State == AnchorBindingBound || b.State == AnchorBindingContested
 }
 
 // effective is the anchor a consumer of the binding would bind to: the held
@@ -321,9 +321,8 @@ type AnchorBindingDisagreementField string
 
 const (
 	AnchorBindingFieldNone AnchorBindingDisagreementField = "none"
-	// AnchorBindingFieldPendingProof: the binding holds a pending proof the
-	// served state discarded.
-	AnchorBindingFieldPendingProof AnchorBindingDisagreementField = "pending_proof"
+	// reservedAnchorBindingFieldPendingProof is reserved; never emitted since the pending-carry path was removed.
+	reservedAnchorBindingFieldPendingProof AnchorBindingDisagreementField = "pending_proof"
 	// AnchorBindingFieldCarriedAnchor: the served outgoing ledger's anchor
 	// differs from the binding's effective anchor.
 	AnchorBindingFieldCarriedAnchor AnchorBindingDisagreementField = "carried_anchor"
@@ -380,13 +379,14 @@ func AnchorBindingTransitionLineVocabulary(key string) []string {
 	}
 	switch key {
 	case "from_state", "to_state":
-		states := anchorBindingStates()
-		return strs(len(states), func(i int) string { return string(states[i]) })
+		return []string{string(AnchorBindingUnbound), string(AnchorBindingBound), string(reservedAnchorBindingPendingState), string(AnchorBindingContested)}
 	case "proof", "from_proof":
 		proofs := anchorBindingProofs()
 		return strs(len(proofs), func(i int) string { return string(proofs[i]) })
 	case "reason", "from_reason":
 		reasons := anchorBindingReasons()
+		last := len(reasons) - 1
+		reasons = append(append(reasons[:last:last], reservedAnchorBindingPendingReason, reservedAnchorBindingWindowConfirmedReason), reasons[last])
 		return strs(len(reasons), func(i int) string { return string(reasons[i]) })
 	case "parent_binding":
 		statuses := anchorBindingParentStatuses()
@@ -397,7 +397,7 @@ func AnchorBindingTransitionLineVocabulary(key string) []string {
 	case "shadow_agreement":
 		return []string{string(AnchorBindingAgree), string(AnchorBindingDisagree), string(AnchorBindingNotEvaluated)}
 	case "disagreement_field":
-		return []string{string(AnchorBindingFieldNone), string(AnchorBindingFieldPendingProof), string(AnchorBindingFieldCarriedAnchor), string(AnchorBindingFieldCountAnchor)}
+		return []string{string(AnchorBindingFieldNone), string(reservedAnchorBindingFieldPendingProof), string(AnchorBindingFieldCarriedAnchor), string(AnchorBindingFieldCountAnchor)}
 	case "persisted":
 		out := []string{}
 		for _, decision := range semanticStatePersistenceDecisions() {
@@ -586,16 +586,10 @@ func bindAnchorOnProof(in anchorBindingInput) (AnchorBinding, anchorBindingPropo
 			}
 			return keep(from.State, AnchorBindingReasonCarriedNotEvaluated), proposal
 		}
-		switch len(proposal.Proven) {
-		case 0:
-			return unbound(AnchorBindingReasonNoProof), proposal
-		case 1:
-			pending := fresh(proposal.Proven[0], AnchorBindingProofIdentityProven, AnchorBindingReasonPendingWindowConfirmation)
-			pending.State = AnchorBindingPendingWindowConfirmation
-			return pending, proposal
-		default:
+		if len(proposal.Proven) > 1 {
 			return unbound(AnchorBindingReasonAmbiguousProof), proposal
 		}
+		return unbound(AnchorBindingReasonNoProof), proposal
 	case AnchorBindingEvaluationResolved, AnchorBindingEvaluationReused:
 	default:
 		if carried {
@@ -660,8 +654,6 @@ func bindAnchorOnProof(in anchorBindingInput) (AnchorBinding, anchorBindingPropo
 		return fresh(callerOthers[0], AnchorBindingProofCallerHint, AnchorBindingReasonReplacedByCaller), proposal
 	case len(others) > 0:
 		return contest(others[0], AnchorBindingReasonContestedByResolution), proposal
-	case from.State == AnchorBindingPendingWindowConfirmation:
-		return keep(AnchorBindingBound, AnchorBindingReasonWindowConfirmed), proposal
 	case reproven:
 		return keep(AnchorBindingBound, AnchorBindingReasonCarriedReconfirmed), proposal
 	default:
@@ -1084,8 +1076,6 @@ func (t *anchorBindingTracker) decide(site BudgetAssertStage, result Investigati
 	}
 	effective := to.effective()
 	switch {
-	case to.State == AnchorBindingPendingWindowConfirmation:
-		event.Agreement, event.DisagreementField = AnchorBindingDisagree, AnchorBindingFieldPendingProof
 	case effective != event.ServedAnchor:
 		event.Agreement, event.DisagreementField = AnchorBindingDisagree, AnchorBindingFieldCarriedAnchor
 	case countEvaluated && effective != event.ServedCountAnchor:
@@ -1319,6 +1309,11 @@ func storedAnchorBinding(state *PersistedSemanticState) (binding AnchorBinding, 
 	decoder.DisallowUnknownFields()
 	if err := decoder.Decode(&binding); err != nil {
 		return AnchorBinding{}, true, err
+	}
+	// A row written while the pending-carry path existed reads as unbound:
+	// its proof was never confirmed, so it carries nothing.
+	if binding.State == reservedAnchorBindingPendingState {
+		return AnchorBinding{State: AnchorBindingUnbound, Proof: AnchorBindingProofNone, Reason: AnchorBindingReasonNoProof, GraphEpoch: binding.GraphEpoch}, true, nil
 	}
 	// The member is one JSON value by construction: the snapshot decoder
 	// already parsed it as one.

@@ -13,12 +13,12 @@ import (
 	"github.com/full-chaos/dev-health-acr/internal/storage"
 )
 
-// TestAWindowGatedTurnStampsItsPendingProofWithTheOwnershipItStoodOn: the
-// offers-only resolution a window gate discards still proves the anchor the
-// binding holds pending, and the binding records the ownership state that
-// proof was read at. The rig wires no answer-reuse snapshotter at all, so
-// the read does not depend on reuse.
-func TestAWindowGatedTurnStampsItsPendingProofWithTheOwnershipItStoodOn(t *testing.T) {
+// TestAWindowGatedTurnReadsOwnershipAndHoldsNoProof: a window-gated turn
+// reads the ownership state once, and the proof its offers-only resolution
+// found is discarded, so the binding holds no identity and no freshness.
+// The rig wires no answer-reuse snapshotter at all, so the read does not
+// depend on reuse.
+func TestAWindowGatedTurnReadsOwnershipAndHoldsNoProof(t *testing.T) {
 	on, off := newAnchorProbeRig(t, false), newAnchorProbeRig(t, true)
 	if on.engine.reuseSnapshotter != nil || on.engine.reuseEpochSnapshotter != nil {
 		t.Fatal("premise: the rig wires answer reuse")
@@ -39,8 +39,8 @@ func TestAWindowGatedTurnStampsItsPendingProofWithTheOwnershipItStoodOn(t *testi
 	}
 	binding := *bindingMember(gated.saved)
 	want := AnchorFreshness{Recorded: true, ServingEpoch: 0, OwnershipWatermark: "ownership-w1"}
-	if binding.State != AnchorBindingPendingWindowConfirmation || binding.ProvenFreshness != want {
-		t.Fatalf("gated binding = %+v, want alpha pending with proven freshness %+v", binding, want)
+	if binding.active() || binding.ProvenFreshness.Recorded {
+		t.Fatalf("gated binding = %+v, want one that holds no identity and no freshness", binding)
 	}
 	line := gated.transitions[0]
 	if line.FreshnessAcquisition != AnchorFreshnessAcquired || line.Freshness != want || line.OwnershipMovement != AnchorOwnershipNotApplicable {
@@ -252,7 +252,6 @@ func TestAnchorOwnershipMovementTable(t *testing.T) {
 		{"equal", held, w1, AnchorOwnershipUnmoved},
 		{"watermark moved", held, AnchorFreshness{Recorded: true, ServingEpoch: 1, OwnershipWatermark: "w2"}, AnchorOwnershipMoved},
 		{"epoch moved", held, AnchorFreshness{Recorded: true, ServingEpoch: 2, OwnershipWatermark: "w1"}, AnchorOwnershipMoved},
-		{"pending held", func() AnchorBinding { b := held; b.State = AnchorBindingPendingWindowConfirmation; return b }(), w1, AnchorOwnershipUnmoved},
 	} {
 		if got := anchorOwnershipMovement(tc.from, tc.now); got != tc.want {
 			t.Errorf("%s: movement = %s, want %s", tc.name, got, tc.want)
