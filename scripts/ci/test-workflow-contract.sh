@@ -3875,7 +3875,7 @@ print(sys.argv[2], end="")
 PY
 )"
 assert_check_fails 'unit-dedicated matrix lost a dedicated leg' check_observed_race_dedup \
-  "$(mutate_dedup matrix 'shard: [6, 7, 8, 9, 10]' 'shard: [6, 7, 8]')"
+  "$(mutate_dedup matrix 'shard: [5, 6, 7, 8, 9, 10]' 'shard: [5, 6, 7, 8]')"
 # shellcheck disable=SC2016
 assert_check_fails 'unit-dedicated stopped excluding the dropped legs' check_observed_race_dedup \
   "$(mutate_dedup exclude "fromJSON(needs.unit-dedup-plan.outputs.exclude || '[]')" "fromJSON(needs.plan.outputs.unit_skip)")"
