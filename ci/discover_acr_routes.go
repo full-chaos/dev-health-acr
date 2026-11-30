@@ -32,6 +32,9 @@ import (
 	"encoding/json"
 	"flag"
 	"fmt"
+	"go/ast"
+	"go/parser"
+	"go/token"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -202,6 +205,10 @@ func discoverRoutes(file string, consts map[string]string) ([]Route, []string, e
 		return nil, nil, err
 	}
 	lines := strings.Split(string(raw), "\n")
+	astCalls, err := astMuxCallsPerLine(file, raw)
+	if err != nil {
+		return nil, nil, err
+	}
 	var routes []Route
 	var unresolved []string
 	for i, line := range lines {
@@ -226,6 +233,12 @@ func discoverRoutes(file string, consts map[string]string) ([]Route, []string, e
 		// file it does scan, and the whole point of `unresolved` is that
 		// "cannot parse" must never mean "cannot see".
 		calls := len(muxCallStartRE.FindAllString(line, -1))
+		// The AST sees selector-split forms (`mux. /* c */ HandleFunc(`)
+		// that the text regexes cannot; take the larger count so such a
+		// call is reconciled against the parse and reported.
+		if n := astCalls[i+1]; n > calls {
+			calls = n
+		}
 		if calls == 0 {
 			continue
 		}
@@ -254,6 +267,33 @@ func discoverRoutes(file string, consts map[string]string) ([]Route, []string, e
 		}
 	}
 	return routes, unresolved, nil
+}
+
+// astMuxCallsPerLine counts, per source line, the mux.Handle/mux.HandleFunc
+// call expressions in file, whatever whitespace or comments split the selector.
+func astMuxCallsPerLine(file string, src []byte) (map[int]int, error) {
+	fset := token.NewFileSet()
+	parsed, err := parser.ParseFile(fset, file, src, parser.SkipObjectResolution)
+	if err != nil {
+		return nil, err
+	}
+	counts := map[int]int{}
+	ast.Inspect(parsed, func(n ast.Node) bool {
+		call, ok := n.(*ast.CallExpr)
+		if !ok {
+			return true
+		}
+		sel, ok := call.Fun.(*ast.SelectorExpr)
+		if !ok || (sel.Sel.Name != "Handle" && sel.Sel.Name != "HandleFunc") {
+			return true
+		}
+		if recv, ok := sel.X.(*ast.Ident); !ok || recv.Name != "mux" {
+			return true
+		}
+		counts[fset.Position(call.Pos()).Line]++
+		return true
+	})
+	return counts, nil
 }
 
 func relPath(file string) string {
