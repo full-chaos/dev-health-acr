@@ -526,6 +526,9 @@ type Coordinator struct {
 	// the authoritative count; this map answers only when that store fails.
 	refusedMu     sync.Mutex
 	refusedBuilds map[string]*refusedBuildState
+	// refusedCapWarned holds, per org, the version set and active epoch the
+	// cap-reached Warn was last written for, so a capped org logs it once.
+	refusedCapWarned map[string]string
 
 	// buildStarted (CHAOS-3826 telemetry) records when THIS process opened
 	// an org's currently-building epoch (beginLifecycleBuild's success
@@ -577,8 +580,7 @@ func refusedVersionsDigest(key string) string {
 // lifecycle store that keeps the count durably holds it across restarts and
 // replicas; refusals its write did not take stay in the process count, and
 // the larger of the two counts.
-func (c *Coordinator) noteRefusedBuild(scope *orgScope, orgID string) (count int, capped, versionsChanged bool) {
-	key := c.sourceVersionsKey()
+func (c *Coordinator) noteRefusedBuild(scope *orgScope, orgID, key string) (count int, capped, versionsChanged bool) {
 	if counter, ok := c.lifecycle.(contextfabric.RefusedBuildCounter); ok {
 		var durable int
 		var changed bool
@@ -691,7 +693,29 @@ func (c *Coordinator) durableRefusedBuildsCapped(scope *orgScope, counter contex
 func (c *Coordinator) clearRefusedBuilds(orgID string) {
 	c.refusedMu.Lock()
 	delete(c.refusedBuilds, orgID)
+	delete(c.refusedCapWarned, orgID)
 	c.refusedMu.Unlock()
+}
+
+// claimRefusedCapWarn reports whether this refused build is the first to find
+// the cap reached under this version set and active epoch. A count below the
+// cap drops the claim, so the next time the cap is reached warns again.
+func (c *Coordinator) claimRefusedCapWarn(orgID, key string, activeEpoch int64, capped bool) bool {
+	c.refusedMu.Lock()
+	defer c.refusedMu.Unlock()
+	if !capped {
+		delete(c.refusedCapWarned, orgID)
+		return false
+	}
+	marker := key + "\x00" + strconv.FormatInt(activeEpoch, 10)
+	if prior, ok := c.refusedCapWarned[orgID]; ok && prior == marker {
+		return false
+	}
+	if c.refusedCapWarned == nil {
+		c.refusedCapWarned = make(map[string]string)
+	}
+	c.refusedCapWarned[orgID] = marker
+	return true
 }
 
 // pairStateKey keys a pair's in-process state by the epoch whose checkpoint
@@ -3140,14 +3164,15 @@ func (c *Coordinator) abortRefusedBuild(scope *orgScope, orgID string, targetEpo
 			"recorded_source_version", contextfabric.SanitizeLogAttr(refusal.RecordedSourceVersion),
 			"current_source_version", contextfabric.SanitizeLogAttr(refusal.CurrentSourceVersion))
 	}
-	count, capped, versionsChanged := c.noteRefusedBuild(scope, orgID)
+	key := c.sourceVersionsKey()
+	count, capped, versionsChanged := c.noteRefusedBuild(scope, orgID, key)
 	if versionsChanged {
 		c.logger.WarnContext(scope.logCtx(), "context_fabric: refused build count restarted because the source version set changed",
 			"org_id", contextfabric.SanitizeLogAttr(orgID))
 	}
 	c.logger.WarnContext(scope.logCtx(), "context_fabric: refused build count for organization",
 		"org_id", contextfabric.SanitizeLogAttr(orgID), "refused_builds", count, "max_refused_builds", c.maxRefusedBuilds)
-	if capped {
+	if c.claimRefusedCapWarn(orgID, key, aborted.ActiveEpoch, capped) {
 		c.logger.WarnContext(scope.logCtx(), "context_fabric: refused build cap reached; divergence recovery opens no more builds for this organization until a source version changes or another epoch becomes active",
 			"org_id", contextfabric.SanitizeLogAttr(orgID), "refused_builds", count, "max_refused_builds", c.maxRefusedBuilds)
 	}
