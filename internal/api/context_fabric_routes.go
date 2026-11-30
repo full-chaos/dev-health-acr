@@ -658,6 +658,7 @@ const (
 	contextFabricClassFactReadAborted   = "fact_read_aborted"
 	contextFabricClassModelInputSize    = "model_input_too_large"
 	contextFabricClassModelReceipt      = "model_receipt_unrecorded"
+	contextFabricClassModelReceiptSink  = "model_receipt_sink_unavailable"
 	contextFabricClassSynthesisAborted  = "synthesis_aborted"
 	contextFabricClassPanic             = "panic"
 	contextFabricClassServedShape       = "served_shape_invariant"
@@ -966,6 +967,12 @@ func (a *App) writeContextFabricError(w http.ResponseWriter, r *http.Request, er
 	}
 	// A model call whose receipt was not recorded. Below every model class:
 	// when the call itself also failed, that failure names the request.
+	// A sink write failure can be transient, so it is 503 retryable; a receipt
+	// that failed its own validation stays a deterministic 500.
+	if errors.Is(err, contextfabric.ErrModelReceiptSinkUnavailable) {
+		a.writeContextFabricFailure(w, r, err, contextFabricClassModelReceiptSink, http.StatusServiceUnavailable, "upstream_unavailable", "Context Fabric is temporarily unavailable", true, nil)
+		return
+	}
 	if errors.Is(err, contextfabric.ErrModelReceiptUnrecorded) {
 		a.writeContextFabricFailure(w, r, err, contextFabricClassModelReceipt, http.StatusInternalServerError, "internal_error", "Context Fabric investigation failed", false, nil)
 		return
