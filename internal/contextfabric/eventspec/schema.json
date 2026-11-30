@@ -16978,6 +16978,252 @@
     ]
   },
   {
+    "id": "graphrank.census_filtered_refused",
+    "msg": "context fabric census: filtered census refused by the caller repository narrowing cross-check",
+    "level": "error",
+    "multiplicity": "zero_or_many_per_request",
+    "attribution": [
+      "request_id"
+    ],
+    "bounded_aggregation": "at most one line per census kind the evidence round reads, and it reads each registered kind at most once.",
+    "max_lines_per_scope": 4,
+    "fields": [
+      {
+        "key": "request_id",
+        "type": "string",
+        "presence": "required"
+      },
+      {
+        "key": "kind",
+        "type": "string",
+        "presence": "required",
+        "closed_vocabulary": [
+          "",
+          "organization",
+          "team",
+          "project",
+          "repository",
+          "work_item",
+          "pull_request",
+          "deployment",
+          "incident",
+          "document",
+          "decision",
+          "episode",
+          "metric",
+          "pull_request_review",
+          "ci_pipeline_run",
+          "work_item_ref"
+        ]
+      },
+      {
+        "key": "refusal",
+        "type": "string",
+        "presence": "required",
+        "closed_vocabulary": [
+          "no_identity",
+          "keyed_read_failed",
+          "outside_narrowing"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "graphrank.census_link_scope_unread",
+    "msg": "context fabric census: the work item census was not scoped by the keyed link read of the requested repository scope",
+    "level": "warn",
+    "multiplicity": "zero_or_one_per_request",
+    "attribution": [
+      "request_id"
+    ],
+    "bounded_aggregation": "at most one line per resolveSubjects call: the evidence round runs at most once and reads the work item kind at most once.",
+    "fields": [
+      {
+        "key": "request_id",
+        "type": "string",
+        "presence": "required"
+      },
+      {
+        "key": "reason",
+        "type": "string",
+        "presence": "required",
+        "closed_vocabulary": [
+          "link_read_unavailable",
+          "link_read_cut",
+          "satisfiers_unlisted",
+          "link_read_failed"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "graphrank.comparison_decision",
+    "msg": "context fabric comparison decision",
+    "level": "info",
+    "multiplicity": "zero_or_one_per_request",
+    "attribution": [
+      "request_id"
+    ],
+    "bounded_aggregation": "at most one line per resolveSubjects call: once per dispatched pair, at publication.",
+    "fields": [
+      {
+        "key": "request_id",
+        "type": "string",
+        "presence": "required"
+      },
+      {
+        "key": "org_id",
+        "type": "string",
+        "presence": "required"
+      },
+      {
+        "key": "decision",
+        "type": "string",
+        "presence": "required",
+        "closed_vocabulary": [
+          "published",
+          "held"
+        ]
+      },
+      {
+        "key": "published_committed",
+        "type": "int",
+        "presence": "required"
+      },
+      {
+        "key": "unbound_receipts",
+        "type": "int",
+        "presence": "required"
+      },
+      {
+        "key": "retrieval_degraded",
+        "type": "bool",
+        "presence": "required"
+      }
+    ]
+  },
+  {
+    "id": "graphrank.comparison_policy",
+    "msg": "context fabric comparison resolution policy",
+    "level": "info",
+    "multiplicity": "zero_or_one_per_request",
+    "attribution": [
+      "request_id"
+    ],
+    "bounded_aggregation": "at most one line per resolveSubjects call: at dispatch of an admitted or held pair, or on the exact-label refusal that keeps a pair out of the cut.",
+    "fields": [
+      {
+        "key": "request_id",
+        "type": "string",
+        "presence": "required"
+      },
+      {
+        "key": "org_id",
+        "type": "string",
+        "presence": "required"
+      },
+      {
+        "key": "admission",
+        "type": "string",
+        "presence": "required",
+        "closed_vocabulary": [
+          "not_a_comparison",
+          "admitted_named_pair",
+          "held_scoped_operand",
+          "out_of_cut_operand_count",
+          "out_of_cut_unstated_kind"
+        ]
+      },
+      {
+        "key": "slot_count",
+        "type": "int",
+        "presence": "required"
+      },
+      {
+        "key": "question_search_suppressed",
+        "type": "bool",
+        "presence": "required"
+      },
+      {
+        "key": "evidence_census_suppressed",
+        "type": "bool",
+        "presence": "required"
+      },
+      {
+        "key": "candidate_budget",
+        "type": "int",
+        "presence": "required"
+      },
+      {
+        "key": "kind_basis",
+        "type": "string",
+        "presence": "required",
+        "closed_vocabulary": [
+          "none",
+          "stated",
+          "exact_label"
+        ]
+      },
+      {
+        "key": "kind_refusal",
+        "type": "string",
+        "presence": "required",
+        "closed_vocabulary": [
+          "",
+          "no_exact_name_census",
+          "census_failed",
+          "census_truncated",
+          "side_no_exact_label",
+          "side_several_exact_labels",
+          "mixed_kinds"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "graphrank.comparison_receipt_binding",
+    "msg": "context fabric comparison receipt binding",
+    "level": "info",
+    "multiplicity": "zero_or_one_per_request",
+    "attribution": [
+      "request_id"
+    ],
+    "bounded_aggregation": "at most one line per resolveSubjects call: once per dispatched pair.",
+    "fields": [
+      {
+        "key": "request_id",
+        "type": "string",
+        "presence": "required"
+      },
+      {
+        "key": "org_id",
+        "type": "string",
+        "presence": "required"
+      },
+      {
+        "key": "receipts_considered",
+        "type": "int",
+        "presence": "required"
+      },
+      {
+        "key": "bound_count",
+        "type": "int",
+        "presence": "required"
+      },
+      {
+        "key": "unbound_count",
+        "type": "int",
+        "presence": "required"
+      },
+      {
+        "key": "bound_slot_positions",
+        "type": "int_slice",
+        "presence": "required",
+        "max_items": 2
+      }
+    ]
+  },
+  {
     "id": "graphrank.confirmed_kind_rescue",
     "msg": "context fabric resolution trace: confirmed kind rescue",
     "level": "info",
@@ -17486,6 +17732,37 @@
         "key": "filter_kinds",
         "type": "string_slice",
         "presence": "required"
+      }
+    ]
+  },
+  {
+    "id": "graphrank.decision_summary_refused",
+    "msg": "context fabric resolution trace: decision summary construction refused",
+    "level": "error",
+    "multiplicity": "zero_or_one_per_request",
+    "attribution": [
+      "request_id"
+    ],
+    "bounded_aggregation": "at most one line per resolveSubjects call: it stands in for the one decision summary.",
+    "fields": [
+      {
+        "key": "request_id",
+        "type": "string",
+        "presence": "required"
+      },
+      {
+        "key": "stage",
+        "type": "string",
+        "presence": "required",
+        "closed_vocabulary": [
+          "decision_summary"
+        ]
+      },
+      {
+        "key": "typed_request_id",
+        "type": "string",
+        "presence": "conditional",
+        "applicability": "written when the typed summary was constructed but carries another request id than the trace event"
       }
     ]
   },
@@ -18776,6 +19053,100 @@
     ]
   },
   {
+    "id": "graphrank.operand_slot",
+    "msg": "context fabric operand slot resolution",
+    "level": "info",
+    "multiplicity": "zero_or_many_per_request",
+    "attribution": [
+      "request_id"
+    ],
+    "bounded_aggregation": "one line per operand of an admitted or held pair, so at most two per resolveSubjects call.",
+    "max_lines_per_scope": 2,
+    "fields": [
+      {
+        "key": "request_id",
+        "type": "string",
+        "presence": "required"
+      },
+      {
+        "key": "org_id",
+        "type": "string",
+        "presence": "required"
+      },
+      {
+        "key": "slot_position",
+        "type": "int",
+        "presence": "required"
+      },
+      {
+        "key": "slot_kind",
+        "type": "string",
+        "presence": "required",
+        "closed_vocabulary": [
+          "",
+          "organization",
+          "team",
+          "project",
+          "repository",
+          "work_item",
+          "pull_request",
+          "deployment",
+          "incident",
+          "document",
+          "decision",
+          "episode",
+          "metric",
+          "pull_request_review",
+          "ci_pipeline_run",
+          "work_item_ref"
+        ]
+      },
+      {
+        "key": "term_count",
+        "type": "int",
+        "presence": "required"
+      },
+      {
+        "key": "candidate_count",
+        "type": "int",
+        "presence": "required"
+      },
+      {
+        "key": "committed_count",
+        "type": "int",
+        "presence": "required"
+      },
+      {
+        "key": "outcome",
+        "type": "string",
+        "presence": "required",
+        "closed_vocabulary": [
+          "resolved",
+          "no_candidate",
+          "ambiguous",
+          "wrong_kind",
+          "over_committed",
+          "scoped"
+        ]
+      },
+      {
+        "key": "receipt_bound",
+        "type": "bool",
+        "presence": "required"
+      },
+      {
+        "key": "retrieval_degraded",
+        "type": "bool",
+        "presence": "required"
+      },
+      {
+        "key": "search_limit",
+        "type": "int",
+        "presence": "required"
+      }
+    ]
+  },
+  {
     "id": "graphrank.page_hint_lookup",
     "msg": "context fabric resolution trace: page hint lookup",
     "level": "info",
@@ -18919,6 +19290,75 @@
     ]
   },
   {
+    "id": "graphrank.ranked_cut",
+    "msg": "context fabric resolution trace: ranked cut",
+    "level": "debug",
+    "multiplicity": "zero_or_many_per_request",
+    "attribution": [
+      "request_id"
+    ],
+    "bounded_aggregation": "one line per ordered candidate per pass, at Debug; the pass's Info summary carries the candidate count.",
+    "unbounded_reason": "one line per candidate the ranked cut orders in each pass, so the count follows the retrieved pool and the passes a resolution runs, which the request does not fix.",
+    "fields": [
+      {
+        "key": "request_id",
+        "type": "string",
+        "presence": "required"
+      },
+      {
+        "key": "stage",
+        "type": "string",
+        "presence": "required",
+        "closed_vocabulary": [
+          "ranked_cut"
+        ]
+      },
+      {
+        "key": "subject_kind",
+        "type": "string",
+        "presence": "required",
+        "closed_vocabulary": [
+          "",
+          "organization",
+          "team",
+          "project",
+          "repository",
+          "work_item",
+          "pull_request",
+          "deployment",
+          "incident",
+          "document",
+          "decision",
+          "episode",
+          "metric",
+          "pull_request_review",
+          "ci_pipeline_run",
+          "work_item_ref"
+        ]
+      },
+      {
+        "key": "subject_canonical_id",
+        "type": "string",
+        "presence": "required"
+      },
+      {
+        "key": "rank",
+        "type": "int",
+        "presence": "required"
+      },
+      {
+        "key": "survived",
+        "type": "bool",
+        "presence": "required"
+      },
+      {
+        "key": "coverage_bypass",
+        "type": "bool",
+        "presence": "required"
+      }
+    ]
+  },
+  {
     "id": "graphrank.ranked_cut_summary",
     "msg": "context fabric resolution trace: ranked cut summary",
     "level": "info",
@@ -19034,6 +19474,61 @@
             "presence": "required"
           }
         ]
+      }
+    ]
+  },
+  {
+    "id": "graphrank.raw_retrieval_signal",
+    "msg": "context fabric raw retrieval signal",
+    "level": "debug",
+    "multiplicity": "zero_or_many_per_request",
+    "attribution": [
+      "request_id"
+    ],
+    "bounded_aggregation": "one line per observed candidate, at Debug.",
+    "unbounded_reason": "one line per retrieved candidate observed, so the count follows the retrieval, which the request does not fix.",
+    "fields": [
+      {
+        "key": "request_id",
+        "type": "string",
+        "presence": "required"
+      },
+      {
+        "key": "subject_key",
+        "type": "string",
+        "presence": "required"
+      },
+      {
+        "key": "mechanism",
+        "type": "string",
+        "presence": "required",
+        "closed_vocabulary": [
+          "",
+          "exact",
+          "alias",
+          "provider_key",
+          "lexical",
+          "vector",
+          "traversal_parent"
+        ]
+      },
+      {
+        "key": "vector_similarity",
+        "type": "float",
+        "presence": "conditional",
+        "applicability": "written when the candidate carries a vector similarity"
+      },
+      {
+        "key": "lexical_matched_terms",
+        "type": "int",
+        "presence": "conditional",
+        "applicability": "written when the candidate carries a lexical matched term count"
+      },
+      {
+        "key": "lexical_term_count",
+        "type": "int",
+        "presence": "conditional",
+        "applicability": "written when the candidate carries a lexical term count"
       }
     ]
   },
@@ -19327,6 +19822,180 @@
       {
         "key": "eliminated_ids",
         "type": "string_slice",
+        "presence": "required"
+      }
+    ]
+  },
+  {
+    "id": "graphrank.team_handle_repositories_cut",
+    "msg": "context fabric census: the team named beside a handle owns more repositories than one read takes, so the handle was not read",
+    "level": "info",
+    "multiplicity": "zero_or_one_per_request",
+    "attribution": [
+      "request_id"
+    ],
+    "bounded_aggregation": "at most one line per resolveSubjects call: one handle beside one committed team is read once.",
+    "fields": [
+      {
+        "key": "request_id",
+        "type": "string",
+        "presence": "required"
+      },
+      {
+        "key": "kind",
+        "type": "string",
+        "presence": "required",
+        "closed_vocabulary": [
+          "",
+          "organization",
+          "team",
+          "project",
+          "repository",
+          "work_item",
+          "pull_request",
+          "deployment",
+          "incident",
+          "document",
+          "decision",
+          "episode",
+          "metric",
+          "pull_request_review",
+          "ci_pipeline_run",
+          "work_item_ref"
+        ]
+      },
+      {
+        "key": "repositories_read",
+        "type": "int",
+        "presence": "required"
+      },
+      {
+        "key": "limit",
+        "type": "int",
+        "presence": "required"
+      }
+    ]
+  },
+  {
+    "id": "graphrank.team_handle_repositories_unread",
+    "msg": "context fabric census: the repositories of the team named beside a handle could not be read",
+    "level": "warn",
+    "multiplicity": "zero_or_one_per_request",
+    "attribution": [
+      "request_id"
+    ],
+    "bounded_aggregation": "at most one line per resolveSubjects call: one handle beside one committed team is read once.",
+    "fields": [
+      {
+        "key": "request_id",
+        "type": "string",
+        "presence": "required"
+      },
+      {
+        "key": "kind",
+        "type": "string",
+        "presence": "required",
+        "closed_vocabulary": [
+          "",
+          "organization",
+          "team",
+          "project",
+          "repository",
+          "work_item",
+          "pull_request",
+          "deployment",
+          "incident",
+          "document",
+          "decision",
+          "episode",
+          "metric",
+          "pull_request_review",
+          "ci_pipeline_run",
+          "work_item_ref"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "graphrank.team_narrowing_candidates_undecided",
+    "msg": "context fabric resolution: the team narrowing could not decide the candidates; offers are not narrowed",
+    "level": "warn",
+    "multiplicity": "zero_or_one_per_request",
+    "attribution": [
+      "request_id"
+    ],
+    "bounded_aggregation": "at most one line per resolveSubjects call: the pool is narrowed once.",
+    "fields": [
+      {
+        "key": "request_id",
+        "type": "string",
+        "presence": "required"
+      }
+    ]
+  },
+  {
+    "id": "graphrank.team_narrowing_offers_undecided",
+    "msg": "context fabric resolution: the team narrowing could not decide the offer-only finds; they are not narrowed",
+    "level": "warn",
+    "multiplicity": "zero_or_one_per_request",
+    "attribution": [
+      "request_id"
+    ],
+    "bounded_aggregation": "at most one line per resolveSubjects call: the offer inputs are narrowed once.",
+    "fields": [
+      {
+        "key": "request_id",
+        "type": "string",
+        "presence": "required"
+      }
+    ]
+  },
+  {
+    "id": "graphrank.team_narrowing_pool_narrowed",
+    "msg": "context fabric resolution: candidates outside the requested teams left the pool as scope",
+    "level": "debug",
+    "multiplicity": "zero_or_one_per_request",
+    "attribution": [
+      "request_id"
+    ],
+    "bounded_aggregation": "at most one line per resolveSubjects call: the pool is narrowed once.",
+    "fields": [
+      {
+        "key": "request_id",
+        "type": "string",
+        "presence": "required"
+      },
+      {
+        "key": "dropped",
+        "type": "int",
+        "presence": "required"
+      },
+      {
+        "key": "kept",
+        "type": "int",
+        "presence": "required"
+      }
+    ]
+  },
+  {
+    "id": "graphrank.unknown_trace_stage",
+    "msg": "context fabric resolution trace: unknown stage",
+    "level": "debug",
+    "multiplicity": "zero_or_many_per_request",
+    "attribution": [
+      "request_id"
+    ],
+    "bounded_aggregation": "none expected: every stage production traces has a case.",
+    "unbounded_reason": "one line per trace event of a stage the tracer has no case for; the count follows the producer that traces it, not the request.",
+    "fields": [
+      {
+        "key": "request_id",
+        "type": "string",
+        "presence": "required"
+      },
+      {
+        "key": "stage",
+        "type": "string",
         "presence": "required"
       }
     ]

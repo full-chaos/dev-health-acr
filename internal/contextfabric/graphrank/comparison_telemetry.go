@@ -39,6 +39,7 @@ import (
 	"log/slog"
 
 	"github.com/full-chaos/dev-health-acr/internal/contextfabric"
+	"github.com/full-chaos/dev-health-acr/internal/contextfabric/eventspec"
 )
 
 // ComparisonPolicyEvent is emitted ONCE per admitted comparison, at dispatch.
@@ -146,8 +147,8 @@ type ComparisonDecisionEvent struct {
 
 // Closed decision vocabulary. Two members, and no third naming a combination.
 const (
-	comparisonDecisionPublished = "published"
-	comparisonDecisionHeld      = "held"
+	comparisonDecisionPublished = eventspec.ComparisonDecisionPublished
+	comparisonDecisionHeld      = eventspec.ComparisonDecisionHeld
 )
 
 // OperandResolutionSink records comparison resolution's operator-visible

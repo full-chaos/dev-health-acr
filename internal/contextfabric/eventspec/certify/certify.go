@@ -1107,6 +1107,19 @@ func validateFields(fields []eventspec.Field, obj map[string]any, eventID string
 					return fmt.Errorf("certify: %s: %q[%d] = %v is not in the declared closed vocabulary %v", eventID, field.Key, i, elemStr, field.ClosedVocabulary)
 				}
 			}
+		case eventspec.FieldIntSlice:
+			arr, ok := got.([]any)
+			if !ok {
+				return fmt.Errorf("certify: %s: %q = %v (%T), declared type=int_slice", eventID, field.Key, got, got)
+			}
+			if field.MaxItems > 0 && len(arr) > field.MaxItems {
+				return fmt.Errorf("certify: %s: %q carries %d elements, declared at most %d", eventID, field.Key, len(arr), field.MaxItems)
+			}
+			for i, elem := range arr {
+				if number, ok := elem.(float64); !ok || !isWholeNumber(number) {
+					return fmt.Errorf("certify: %s: %q[%d] = %v (%T), declared element type=int", eventID, field.Key, i, elem, elem)
+				}
+			}
 		case eventspec.FieldCountMap:
 			if got == nil {
 				if !field.Nullable {

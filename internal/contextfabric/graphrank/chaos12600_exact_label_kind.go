@@ -16,34 +16,6 @@ import (
 // match, mixed kinds across the sides, or a census that cannot show it saw
 // every subject.
 
-// ComparisonKindBasis names why an admitted comparison has the operand kinds
-// it resolves under. Closed vocabulary; it is the comparison policy line's
-// kind_basis field.
-type ComparisonKindBasis string
-
-const (
-	// ComparisonKindBasisNone: the comparison is not resolved per operand.
-	ComparisonKindBasisNone ComparisonKindBasis = "none"
-	// ComparisonKindBasisStated: every operand stated its kind.
-	ComparisonKindBasisStated ComparisonKindBasis = "stated"
-	// ComparisonKindBasisExactLabel: the kind was resolved from unique exact
-	// full-label matches (this file).
-	ComparisonKindBasisExactLabel ComparisonKindBasis = "exact_label"
-)
-
-// ExactLabelKindRefusal names why the exact-label kind was NOT resolved for a
-// bare-name pair. Closed vocabulary; empty when it was resolved or not tried.
-type ExactLabelKindRefusal string
-
-const (
-	ExactLabelKindRefusalNoCensus     ExactLabelKindRefusal = "no_exact_name_census"
-	ExactLabelKindRefusalCensusFailed ExactLabelKindRefusal = "census_failed"
-	ExactLabelKindRefusalTruncated    ExactLabelKindRefusal = "census_truncated"
-	ExactLabelKindRefusalSideNoMatch  ExactLabelKindRefusal = "side_no_exact_label"
-	ExactLabelKindRefusalSideSeveral  ExactLabelKindRefusal = "side_several_exact_labels"
-	ExactLabelKindRefusalMixedKinds   ExactLabelKindRefusal = "mixed_kinds"
-)
-
 // exactLabelPairKind decides the CHAOS-12600 rule for one comparison. It acts
 // only on a bare-name pair (out_of_cut_unstated_kind, exactly two NAMED
 // operands, each with exactly one term). On success it returns the classification with

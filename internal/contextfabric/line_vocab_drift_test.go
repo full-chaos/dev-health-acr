@@ -91,6 +91,7 @@ func TestLineVocabulariesNameEveryConstantOfTheirType(t *testing.T) {
 		"BudgetAssertStage":                     BudgetAssertStageLogVocabulary(),
 		"AllocationDisagreement":                AllocationDisagreementLogVocabulary(),
 		"SubjectExpressionKind":                 SubjectExpressionKindLogVocabulary(),
+		"ComparisonAdmission":                   ComparisonAdmissionVocabulary(),
 		// The contract enums the lines declare by hand-listed members.
 		"contracts:ContextFabricWindowProvenance":        WindowProvenanceLogVocabulary(),
 		"contracts:ContextFabricInvestigationStatus":     InvestigationStatusLogVocabulary(),

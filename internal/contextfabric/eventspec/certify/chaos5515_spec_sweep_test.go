@@ -134,6 +134,8 @@ func canonicalValueFor(f eventspec.Field) any {
 			return []string{f.ClosedVocabulary[0]}
 		}
 		return []string{"sweep_elem"}
+	case eventspec.FieldIntSlice:
+		return []int{7}
 	case eventspec.FieldObject:
 		// ONE nested object, built from its declared members exactly as an
 		// object_slice row is -- so the sweep reaches every member key and a
@@ -204,7 +206,7 @@ func wrongScalarTypeValueFor(f eventspec.Field) (val any, applicable bool) {
 // applicable only to the two container types.
 func wrongContainerTypeValue(f eventspec.Field) (val any, applicable bool) {
 	switch f.Type {
-	case eventspec.FieldStringSlice, eventspec.FieldObjectSlice, eventspec.FieldObject, eventspec.FieldCountMap:
+	case eventspec.FieldStringSlice, eventspec.FieldObjectSlice, eventspec.FieldObject, eventspec.FieldCountMap, eventspec.FieldIntSlice:
 		return 12345, true
 	default:
 		return nil, false
@@ -463,7 +465,7 @@ func runCell(t *testing.T, ev eventspec.Event, base map[string]any, attribution 
 			row.gotAccept = err == nil
 			return row
 		}
-		if f.Type != eventspec.FieldStringSlice && f.Type != eventspec.FieldObjectSlice {
+		if f.Type != eventspec.FieldStringSlice && f.Type != eventspec.FieldObjectSlice && f.Type != eventspec.FieldIntSlice {
 			return row
 		}
 		row.applicable, row.wantAccept = true, true
@@ -502,6 +504,12 @@ func runCell(t *testing.T, ev eventspec.Event, base map[string]any, attribution 
 			}
 			return row
 		}
+		if f.Type == eventspec.FieldIntSlice {
+			row.applicable, row.wantAccept = true, false
+			_, err := certifyRecovered(t, mutate([]any{0.5}), Assertion{Event: ev, Want: wantFor([]any{0.5})})
+			row.gotAccept = err == nil
+			return row
+		}
 		if f.Type != eventspec.FieldInt {
 			return row
 		}
@@ -538,13 +546,19 @@ func runCell(t *testing.T, ev eventspec.Event, base map[string]any, attribution 
 		}
 		// A slice field that declares MaxItems accepts exactly that many
 		// elements and refuses one more.
-		if f.MaxItems <= 0 || (f.Type != eventspec.FieldStringSlice && f.Type != eventspec.FieldObjectSlice) {
+		if f.MaxItems <= 0 || (f.Type != eventspec.FieldStringSlice && f.Type != eventspec.FieldObjectSlice && f.Type != eventspec.FieldIntSlice) {
 			return row
 		}
 		canonical, _ := canonicalValueFor(f).([]any)
 		if f.Type == eventspec.FieldStringSlice {
 			strs, _ := canonicalValueFor(f).([]string)
 			for _, v := range strs {
+				canonical = append(canonical, v)
+			}
+		}
+		if f.Type == eventspec.FieldIntSlice {
+			ints, _ := canonicalValueFor(f).([]int)
+			for _, v := range ints {
 				canonical = append(canonical, v)
 			}
 		}
@@ -721,9 +735,18 @@ func TestCertifyInputDomainTable(t *testing.T) {
 			}
 			return eventspec.Field{}, false
 		}
+		// attributionOnly: an event whose every field is an Attribution key
+		// (a Warn line that names only its request) has no content to vary;
+		// its second line differs from the first only in the envelope, and
+		// its malformed line carries a key the declaration does not list.
+		attributionOnly := len(ev.Fields) == len(ev.Attribution)
 		distinctContentLine := func(perturbValue int) map[string]any {
 			m := deepCopyLine(t, base)
 			f, ok := perturbableField()
+			if !ok && attributionOnly {
+				m["time"] = fmt.Sprintf("2001-01-01T00:00:%02dZ", perturbValue%60)
+				return m
+			}
 			if !ok {
 				t.Fatalf("distinctContentLine: %s declares no non-attribution, non-pass field to perturb -- fixture needs a new strategy", ev.ID)
 			}
@@ -761,6 +784,10 @@ func TestCertifyInputDomainTable(t *testing.T) {
 				m["pass"] = pass
 			}
 			f, ok := perturbableField()
+			if !ok && attributionOnly {
+				m["sweep_undeclared_key"] = "malformed"
+				return m
+			}
 			if !ok {
 				t.Fatalf("malformedLine: %s declares no non-attribution, non-pass field to corrupt -- fixture needs a new strategy", ev.ID)
 			}

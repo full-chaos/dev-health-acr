@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/full-chaos/dev-health-acr/internal/contextfabric"
+	"github.com/full-chaos/dev-health-acr/internal/contextfabric/eventspec"
 )
 
 // ShadowOutcome is the closed vocabulary CHAOS-3899's shadow evidence round
@@ -1313,7 +1314,7 @@ func crossCheckFilteredCensus(ctx context.Context, narrow SatisfierNarrower, kin
 		return ""
 	case outcome.Count == 1:
 		if outcome.SatisfierCanonicalID == "" {
-			return "no_identity"
+			return eventspec.CensusFilteredRefusalNoIdentity
 		}
 		ids = []string{outcome.SatisfierCanonicalID}
 	default:
@@ -1325,9 +1326,9 @@ func crossCheckFilteredCensus(ctx context.Context, narrow SatisfierNarrower, kin
 	kept, ok := narrow(ctx, kind, ids)
 	switch {
 	case !ok:
-		return "keyed_read_failed"
+		return eventspec.CensusFilteredRefusalKeyedReadFailed
 	case len(kept) != len(ids):
-		return "outside_narrowing"
+		return eventspec.CensusFilteredRefusalOutsideNarrowing
 	}
 	return ""
 }
