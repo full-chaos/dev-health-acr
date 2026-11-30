@@ -15,6 +15,7 @@ import (
 // of a number.
 // Adding an event here is a reviewed exemption.
 var unboundedEvents = []string{
+	"contextfabric.group_read_coverage_state",
 	"contextfabric.work_item_link_reach",
 	"devhealthfacts.fact_bytes_bound_exceeded",
 	"devhealthfacts.health_daily_health_cap_cut",

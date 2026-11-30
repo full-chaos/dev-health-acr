@@ -522,6 +522,28 @@ func goVarName(e Event) string {
 		return "ModelRuntimeNotSampled"
 	case InterpretDrawRejected.ID:
 		return "InterpretDrawRejected"
+	case CohortGroupRead.ID:
+		return "CohortGroupRead"
+	case PlanGroupAxisCollapsed.ID:
+		return "PlanGroupAxisCollapsed"
+	case GroupReadCoverageState.ID:
+		return "GroupReadCoverageState"
+	case CohortMemberAllowance.ID:
+		return "CohortMemberAllowance"
+	case FactRowTruncation.ID:
+		return "FactRowTruncation"
+	case ClaimDepthNarrowing.ID:
+		return "ClaimDepthNarrowing"
+	case PathDrop.ID:
+		return "PathDrop"
+	case MemberCut.ID:
+		return "MemberCut"
+	case FactRetention.ID:
+		return "FactRetention"
+	case OfferPhrasingGuardDecision.ID:
+		return "OfferPhrasingGuardDecision"
+	case OfferPhrasingReceiptSinkFailed.ID:
+		return "OfferPhrasingReceiptSinkFailed"
 	default:
 		panic("eventspec: goVarName has no mapping for " + e.ID + " -- add one before regenerating")
 	}
