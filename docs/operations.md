@@ -2103,6 +2103,13 @@ served` is logged). `422 synthesis_rejected` remains for a rejected
 client-supplied synthesis. Earlier measurements in this section predate both changes and
 describe what was then a single opaque `502 upstream_invalid_output`.
 
+When the rejected draft was refused by a named rule, the `synthesis_model_failed`
+detail of a `synthesis_rejected` failure also carries `rejection_class` (`grounding`,
+`format` or `citation`) and `retryable`, and the `422 synthesis_rejected` details
+carry the same two fields beside `rejection_reason`. The class is the coarse
+bucket of the rule; the fine rule tokens stay in the log. A rejection no rule
+named carries neither field.
+
 **The fallback is required, not optional.** Invalid output is deliberately
 **not** retried (`genkitruntime` fails closed on a schema-shaped failure
 rather than re-rolling the same input); the fallback model is the only

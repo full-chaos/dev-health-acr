@@ -1,5 +1,5 @@
 # Generated from acr-v1.json by `go run ./cmd/contractcheck -write`. DO NOT EDIT.
-# canonical-content-sha256: 483acb03a9cef92b2ebc254f4c804b5fc7dad30b229439de669baf65b4dc4cc8
+# canonical-content-sha256: 536a026080fc41cb1088de790c45229f0d1dac80a89bbbfe4e9d607787c677eb
 openapi: "3.1.0"
 info:
   description: "Private hosted API for evidence-backed agent context packets, authorized provenance expansion, replay snapshots, and opt-in episode writeback. External Push is a separate API plane."
@@ -1691,12 +1691,22 @@ components:
                     properties:
                       details:
                         properties:
+                          rejection_class:
+                            description: "Open vocabulary; documented values: grounding, format, citation. The coarse class of the rule that rejected the draft."
+                            type: "string"
+                            x-documented-values:
+                              - "grounding"
+                              - "format"
+                              - "citation"
                           rejection_reason:
                             type: "string"
+                          retryable:
+                            description: "Whether a fresh model draw may pass the rule that rejected the draft. Sent together with rejection_class."
+                            type: "boolean"
                         type: "object"
                     type: "object"
                 type: "object"
-      description: "Structured safe error. A supplied synthesis the service rejected carries code synthesis_rejected and details.rejection_reason, a closed token."
+      description: "Structured safe error. A supplied synthesis the service rejected carries code synthesis_rejected and details.rejection_reason, a closed token, with the coarse details.rejection_class (grounding, format or citation) and details.retryable, whether a fresh model draw may pass. rejection_class and retryable are sent together or not at all; a client must tolerate a class it does not know."
     Error:
       content:
         application/json:

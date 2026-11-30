@@ -1282,7 +1282,15 @@ func contextFabricInnermostErrorType(err error) string {
 // the closed rejection reason is the one thing the caller can act on, and it
 // is the engine's own token, never caller text.
 func (a *App) writeSuppliedSynthesisRejection(w http.ResponseWriter, r *http.Request, err error) {
-	details := map[string]any{contractsv1.ContextFabricSynthesisRejectionReasonKey: string(contextfabric.SynthesisRejectionReasonOf(err))}
+	rejection := contractsv1.ContextFabricSuppliedSynthesisRejection{RejectionReason: string(contextfabric.SynthesisRejectionReasonOf(err))}
+	if wire, ok := contextfabric.SynthesisRejectionWireOf(err); ok {
+		retryable := wire.Retryable
+		rejection.RejectionClass, rejection.Retryable = wire.Class, &retryable
+	}
+	var details map[string]any
+	if raw, marshalErr := json.Marshal(rejection); marshalErr == nil {
+		_ = json.Unmarshal(raw, &details)
+	}
 	a.writeContextFabricFailure(w, r, err, contextFabricClassSuppliedSynthesisReject, http.StatusUnprocessableEntity, "synthesis_rejected", "The supplied synthesis was rejected", false, details)
 }
 

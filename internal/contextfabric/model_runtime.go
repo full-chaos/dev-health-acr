@@ -2977,6 +2977,12 @@ func (r RuntimeAnswerSynthesizer) composeSynthesisResult(ctx context.Context, pr
 		if err != nil {
 			return InvestigationResult{}, err
 		}
+		if failure.Class == SynthesisFailureRejected {
+			if wire, ok := SynthesisRejectionWireOf(failure.cause); ok {
+				retryable := wire.Retryable
+				detail.RejectionClass, detail.Retryable = wire.Class, &retryable
+			}
+		}
 		serverDetails = append(serverDetails, detail)
 		for _, kind := range failure.withheldScoreKinds {
 			serverDetails = append(serverDetails, newFactScoreWithheldDetail(kind))

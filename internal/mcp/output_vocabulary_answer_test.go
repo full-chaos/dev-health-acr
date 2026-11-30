@@ -120,6 +120,15 @@ func init() {
 			exhaustive: true,
 		},
 		outputVocabulary{
+			name:           "CoverageDetail.rejection_class",
+			kind:           vocabAdditive,
+			clientValidate: "none: CoverageDetail is checked on the write path only; a stored or served read never checks it",
+			sites:          []string{"CoverageDetail.rejection_class"},
+			// schema: "grounding", "format", "citation"
+			goSet:      []string{string(contractsv1.ContextFabricRejectionGrounding), string(contractsv1.ContextFabricRejectionFormat), string(contractsv1.ContextFabricRejectionCitation)},
+			exhaustive: true,
+		},
+		outputVocabulary{
 			name:           "EffectiveEvidenceWindow.confidence",
 			kind:           vocabAdditive,
 			clientValidate: "contractsv1.ValidateStoredResult",
