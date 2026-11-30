@@ -6350,6 +6350,11 @@ var All = []Event{
 	RankedCutCandidate,
 	UnknownTraceStage,
 	RawRetrievalSignal,
+	OfferPhrasingWithheldNoRuntime,
+	ReadPlannerWithheldNoRuntime,
+	DeploymentModelWithheld,
+	ModelRuntimeNotSampled,
+	InterpretDrawRejected,
 }
 
 // CountPopulationScope (CHAOS-5775) is the Info line for whether a served

@@ -16068,6 +16068,85 @@
     ]
   },
   {
+    "id": "genkitruntime.interpret_draw_rejected",
+    "msg": "context fabric interpret draw rejected",
+    "level": "info",
+    "multiplicity": "zero_or_many_per_request",
+    "attribution": [
+      "request_id"
+    ],
+    "bounded_aggregation": "one line per rejected interpretation draw.",
+    "unbounded_reason": "one line per rejected draw, so the count follows the configured redraw attempts and ensemble size of the deployment, which the request does not fix.",
+    "fields": [
+      {
+        "key": "request_id",
+        "type": "string",
+        "presence": "required"
+      },
+      {
+        "key": "org_id_hash",
+        "type": "string",
+        "presence": "required"
+      },
+      {
+        "key": "sample",
+        "type": "int",
+        "presence": "required"
+      },
+      {
+        "key": "attempt",
+        "type": "int",
+        "presence": "required"
+      },
+      {
+        "key": "rejection_reason",
+        "type": "string",
+        "presence": "required"
+      },
+      {
+        "key": "rejected_fact_kind",
+        "type": "string",
+        "presence": "conditional",
+        "closed_vocabulary": [
+          "identity",
+          "membership",
+          "status",
+          "actual_completion",
+          "work",
+          "blockers",
+          "required_children",
+          "pull_requests",
+          "reviews",
+          "continuous_integration",
+          "deployments",
+          "incidents",
+          "metrics",
+          "health",
+          "workload",
+          "investment",
+          "readiness",
+          "operational_deficiencies",
+          "source_health",
+          "evidence",
+          "flow",
+          "landscape",
+          "security_alerts",
+          "commitment",
+          "file_hotspots",
+          "cardinality",
+          "unrecognised"
+        ],
+        "applicability": "written when the rejecting rule was fact_requirement_kind_invalid: a contract fact kind, or the class for any other kind"
+      },
+      {
+        "key": "rejected_fact_kind_length",
+        "type": "int",
+        "presence": "conditional",
+        "applicability": "written with rejected_fact_kind: the length in bytes of the kind the model proposed"
+      }
+    ]
+  },
+  {
     "id": "genkitruntime.model_interpret_decision",
     "msg": "context fabric model decision",
     "level": "info",
@@ -20553,6 +20632,135 @@
         "key": "budget_fields",
         "type": "int",
         "presence": "required"
+      }
+    ]
+  },
+  {
+    "id": "modelruntimeresolver.deployment_model_withheld",
+    "msg": "context fabric deployment model withheld at resolution",
+    "level": "warn",
+    "multiplicity": "zero_or_many_per_request",
+    "attribution": [
+      "org_id"
+    ],
+    "bounded_aggregation": "one line per model call that would have used the deployment model in a withheld turn.",
+    "unbounded_reason": "one line per model call of a withheld turn that reaches the deployment default, and the line names the organization, not the request, so its scope spans every request of the organization.",
+    "fields": [
+      {
+        "key": "org_id",
+        "type": "string",
+        "presence": "required"
+      },
+      {
+        "key": "org_config_support",
+        "type": "bool",
+        "presence": "required"
+      },
+      {
+        "key": "basis",
+        "type": "string",
+        "presence": "required",
+        "closed_vocabulary": [
+          "",
+          "platform_model_fallback",
+          "own_model",
+          "own_model_gate_closed",
+          "ai_features_turned_off",
+          "byo_no_investigate_config",
+          "own_model_turned_off",
+          "client_model",
+          "refused"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "modelruntimeresolver.offer_phrasing_withheld",
+    "msg": "context fabric offer phrasing withheld: no model runtime",
+    "level": "warn",
+    "multiplicity": "zero_or_one_per_request",
+    "attribution": [
+      "request_id"
+    ],
+    "bounded_aggregation": "at most one line per investigation: one per PhraseStructureOffers call, and the engine phrases offers at most once per turn.",
+    "fields": [
+      {
+        "key": "org_id",
+        "type": "string",
+        "presence": "required"
+      },
+      {
+        "key": "basis",
+        "type": "string",
+        "presence": "required",
+        "closed_vocabulary": [
+          "no_model_configured"
+        ]
+      },
+      {
+        "key": "request_id",
+        "type": "string",
+        "presence": "required"
+      }
+    ]
+  },
+  {
+    "id": "modelruntimeresolver.read_planner_withheld",
+    "msg": "context fabric read planner withheld: no model runtime",
+    "level": "warn",
+    "multiplicity": "zero_or_one_per_request",
+    "attribution": [
+      "request_id"
+    ],
+    "bounded_aggregation": "at most one line per investigation: one per PlanReads call, and the engine calls the planner at most once per turn.",
+    "fields": [
+      {
+        "key": "org_id",
+        "type": "string",
+        "presence": "required"
+      },
+      {
+        "key": "basis",
+        "type": "string",
+        "presence": "required",
+        "closed_vocabulary": [
+          "no_model_configured"
+        ]
+      },
+      {
+        "key": "request_id",
+        "type": "string",
+        "presence": "required"
+      }
+    ]
+  },
+  {
+    "id": "modelruntimeresolver.runtime_not_sampled",
+    "msg": "context fabric model runtime does not support per-sample interpretation",
+    "level": "warn",
+    "multiplicity": "zero_or_many_per_request",
+    "attribution": [
+      "org_id",
+      "request_id"
+    ],
+    "bounded_aggregation": "one line per per-sample interpretation call that reaches a runtime without sampling.",
+    "unbounded_reason": "one line per per-sample interpretation call the resolved runtime cannot serve, so the count follows the configured ensemble size and how often a turn interprets, which the request does not fix.",
+    "fields": [
+      {
+        "key": "org_id",
+        "type": "string",
+        "presence": "required"
+      },
+      {
+        "key": "runtime_type",
+        "type": "string",
+        "presence": "required"
+      },
+      {
+        "key": "request_id",
+        "type": "string",
+        "presence": "conditional",
+        "applicability": "written when the request context carries a request ID"
       }
     ]
   },

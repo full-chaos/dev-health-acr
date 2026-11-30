@@ -165,6 +165,7 @@ var ByID = map[string]Event{
 	"devhealthsource.table_read_drained":                               DevhealthsourceTableReadDrained,
 	"devhealthsource.table_read_not_new":                               DevhealthsourceTableReadNotNew,
 	"devhealthsource.table_read_page":                                  DevhealthsourceTableReadPage,
+	"genkitruntime.interpret_draw_rejected":                            InterpretDrawRejected,
 	"genkitruntime.model_interpret_decision":                           ModelInterpretDecision,
 	"genkitruntime.model_phrase_decision":                              ModelPhraseDecision,
 	"genkitruntime.model_plan_reads_decision":                          ModelPlanReadsDecision,
@@ -231,6 +232,10 @@ var ByID = map[string]Event{
 	"mcp.http_serving":                                                 MCPHTTPServing,
 	"mcp.skill_request":                                                MCPSkillRequest,
 	"mcp.task_outcome":                                                 MCPTaskOutcome,
+	"modelruntimeresolver.deployment_model_withheld":                   DeploymentModelWithheld,
+	"modelruntimeresolver.offer_phrasing_withheld":                     OfferPhrasingWithheldNoRuntime,
+	"modelruntimeresolver.read_planner_withheld":                       ReadPlannerWithheldNoRuntime,
+	"modelruntimeresolver.runtime_not_sampled":                         ModelRuntimeNotSampled,
 	"process.otel_export":                                              OTelExport,
 	"projectionrun.graph_count_check_finished":                         GraphCountCheckFinished,
 }
@@ -10345,6 +10350,59 @@ func (f DevhealthsourceTableReadPageFields) SlogArgs() []any {
 	}
 }
 
+// InterpretDrawRejectedFields is genkitruntime.interpret_draw_rejected's generated typed construction interface
+// (CHAOS-5516): one Go field per Field InterpretDrawRejected.Fields declares in spec.go.
+type InterpretDrawRejectedFields struct {
+	RequestID       string
+	OrgIDHash       string
+	Sample          int
+	Attempt         int
+	RejectionReason string
+	// constructed (CHAOS-5516 r1 fix): an UNEXPORTED marker, generated on
+	// every InterpretDrawRejectedFields uniformly, set ONLY by NewInterpretDrawRejectedFields below. A caller
+	// outside this package cannot set an unexported field via a composite
+	// literal -- not partially (one exported field set, the rest at their
+	// Go zero value) and not even by hand-setting every EXPORTED field --
+	// so this is the class fix for "a caller still assembles that event's
+	// field list": no composite literal built outside eventspec, complete or
+	// partial, can ever read as constructed.
+	constructed bool
+}
+
+// NewInterpretDrawRejectedFields is the generated constructor for InterpretDrawRejectedFields -- every
+// field InterpretDrawRejected.Fields declares is a required parameter.
+func NewInterpretDrawRejectedFields(requestID string, orgIDHash string, sample int, attempt int, rejectionReason string) InterpretDrawRejectedFields {
+	return InterpretDrawRejectedFields{
+		RequestID:       requestID,
+		OrgIDHash:       orgIDHash,
+		Sample:          sample,
+		Attempt:         attempt,
+		RejectionReason: rejectionReason,
+		constructed:     true,
+	}
+}
+
+// IsConstructed reports whether f was built by NewInterpretDrawRejectedFields -- the ONE
+// exported way to read the unexported "constructed" marker from outside
+// this package. false for the Go zero value and for ANY composite literal
+// assembled elsewhere, complete or partial.
+func (f InterpretDrawRejectedFields) IsConstructed() bool { return f.constructed }
+
+// SlogArgs returns InterpretDrawRejected's own declared fields as alternating slog
+// key/value pairs, in the SAME order spec.go declares them. Every
+// free-text string/[]string value is sanitized HERE, at its own
+// construction site inside this function's body -- the shape CHAOS-5544's
+// own instrument (TestNoUnsanitizedLogAttributeInContextFabric) requires.
+func (f InterpretDrawRejectedFields) SlogArgs() []any {
+	return []any{
+		"request_id", contextfabric.SanitizeLogAttr(f.RequestID),
+		"org_id_hash", contextfabric.SanitizeLogAttr(f.OrgIDHash),
+		"sample", f.Sample,
+		"attempt", f.Attempt,
+		"rejection_reason", contextfabric.SanitizeLogAttr(f.RejectionReason),
+	}
+}
+
 // ModelInterpretDecisionFields is genkitruntime.model_interpret_decision's generated typed construction interface
 // (CHAOS-5516): one Go field per Field ModelInterpretDecision.Fields declares in spec.go.
 type ModelInterpretDecisionFields struct {
@@ -14489,6 +14547,191 @@ func (f MCPTaskOutcomeFields) SlogArgs() []any {
 		"tool", contextfabric.SanitizeLogAttr(f.Tool),
 		"outcome", contextfabric.SanitizeLogAttr(f.Outcome),
 		"budget_fields", f.BudgetFields,
+	}
+}
+
+// DeploymentModelWithheldFields is modelruntimeresolver.deployment_model_withheld's generated typed construction interface
+// (CHAOS-5516): one Go field per Field DeploymentModelWithheld.Fields declares in spec.go.
+type DeploymentModelWithheldFields struct {
+	OrgID            string
+	OrgConfigSupport bool
+	Basis            string
+	// constructed (CHAOS-5516 r1 fix): an UNEXPORTED marker, generated on
+	// every DeploymentModelWithheldFields uniformly, set ONLY by NewDeploymentModelWithheldFields below. A caller
+	// outside this package cannot set an unexported field via a composite
+	// literal -- not partially (one exported field set, the rest at their
+	// Go zero value) and not even by hand-setting every EXPORTED field --
+	// so this is the class fix for "a caller still assembles that event's
+	// field list": no composite literal built outside eventspec, complete or
+	// partial, can ever read as constructed.
+	constructed bool
+}
+
+// NewDeploymentModelWithheldFields is the generated constructor for DeploymentModelWithheldFields -- every
+// field DeploymentModelWithheld.Fields declares is a required parameter.
+func NewDeploymentModelWithheldFields(orgID string, orgConfigSupport bool, basis string) DeploymentModelWithheldFields {
+	return DeploymentModelWithheldFields{
+		OrgID:            orgID,
+		OrgConfigSupport: orgConfigSupport,
+		Basis:            basis,
+		constructed:      true,
+	}
+}
+
+// IsConstructed reports whether f was built by NewDeploymentModelWithheldFields -- the ONE
+// exported way to read the unexported "constructed" marker from outside
+// this package. false for the Go zero value and for ANY composite literal
+// assembled elsewhere, complete or partial.
+func (f DeploymentModelWithheldFields) IsConstructed() bool { return f.constructed }
+
+// SlogArgs returns DeploymentModelWithheld's own declared fields as alternating slog
+// key/value pairs, in the SAME order spec.go declares them. Every
+// free-text string/[]string value is sanitized HERE, at its own
+// construction site inside this function's body -- the shape CHAOS-5544's
+// own instrument (TestNoUnsanitizedLogAttributeInContextFabric) requires.
+func (f DeploymentModelWithheldFields) SlogArgs() []any {
+	return []any{
+		"org_id", contextfabric.SanitizeLogAttr(f.OrgID),
+		"org_config_support", f.OrgConfigSupport,
+		"basis", contextfabric.SanitizeLogAttr(f.Basis),
+	}
+}
+
+// OfferPhrasingWithheldNoRuntimeFields is modelruntimeresolver.offer_phrasing_withheld's generated typed construction interface
+// (CHAOS-5516): one Go field per Field OfferPhrasingWithheldNoRuntime.Fields declares in spec.go.
+type OfferPhrasingWithheldNoRuntimeFields struct {
+	OrgID     string
+	Basis     string
+	RequestID string
+	// constructed (CHAOS-5516 r1 fix): an UNEXPORTED marker, generated on
+	// every OfferPhrasingWithheldNoRuntimeFields uniformly, set ONLY by NewOfferPhrasingWithheldNoRuntimeFields below. A caller
+	// outside this package cannot set an unexported field via a composite
+	// literal -- not partially (one exported field set, the rest at their
+	// Go zero value) and not even by hand-setting every EXPORTED field --
+	// so this is the class fix for "a caller still assembles that event's
+	// field list": no composite literal built outside eventspec, complete or
+	// partial, can ever read as constructed.
+	constructed bool
+}
+
+// NewOfferPhrasingWithheldNoRuntimeFields is the generated constructor for OfferPhrasingWithheldNoRuntimeFields -- every
+// field OfferPhrasingWithheldNoRuntime.Fields declares is a required parameter.
+func NewOfferPhrasingWithheldNoRuntimeFields(orgID string, basis string, requestID string) OfferPhrasingWithheldNoRuntimeFields {
+	return OfferPhrasingWithheldNoRuntimeFields{
+		OrgID:       orgID,
+		Basis:       basis,
+		RequestID:   requestID,
+		constructed: true,
+	}
+}
+
+// IsConstructed reports whether f was built by NewOfferPhrasingWithheldNoRuntimeFields -- the ONE
+// exported way to read the unexported "constructed" marker from outside
+// this package. false for the Go zero value and for ANY composite literal
+// assembled elsewhere, complete or partial.
+func (f OfferPhrasingWithheldNoRuntimeFields) IsConstructed() bool { return f.constructed }
+
+// SlogArgs returns OfferPhrasingWithheldNoRuntime's own declared fields as alternating slog
+// key/value pairs, in the SAME order spec.go declares them. Every
+// free-text string/[]string value is sanitized HERE, at its own
+// construction site inside this function's body -- the shape CHAOS-5544's
+// own instrument (TestNoUnsanitizedLogAttributeInContextFabric) requires.
+func (f OfferPhrasingWithheldNoRuntimeFields) SlogArgs() []any {
+	return []any{
+		"org_id", contextfabric.SanitizeLogAttr(f.OrgID),
+		"basis", contextfabric.SanitizeLogAttr(f.Basis),
+		"request_id", contextfabric.SanitizeLogAttr(f.RequestID),
+	}
+}
+
+// ReadPlannerWithheldNoRuntimeFields is modelruntimeresolver.read_planner_withheld's generated typed construction interface
+// (CHAOS-5516): one Go field per Field ReadPlannerWithheldNoRuntime.Fields declares in spec.go.
+type ReadPlannerWithheldNoRuntimeFields struct {
+	OrgID     string
+	Basis     string
+	RequestID string
+	// constructed (CHAOS-5516 r1 fix): an UNEXPORTED marker, generated on
+	// every ReadPlannerWithheldNoRuntimeFields uniformly, set ONLY by NewReadPlannerWithheldNoRuntimeFields below. A caller
+	// outside this package cannot set an unexported field via a composite
+	// literal -- not partially (one exported field set, the rest at their
+	// Go zero value) and not even by hand-setting every EXPORTED field --
+	// so this is the class fix for "a caller still assembles that event's
+	// field list": no composite literal built outside eventspec, complete or
+	// partial, can ever read as constructed.
+	constructed bool
+}
+
+// NewReadPlannerWithheldNoRuntimeFields is the generated constructor for ReadPlannerWithheldNoRuntimeFields -- every
+// field ReadPlannerWithheldNoRuntime.Fields declares is a required parameter.
+func NewReadPlannerWithheldNoRuntimeFields(orgID string, basis string, requestID string) ReadPlannerWithheldNoRuntimeFields {
+	return ReadPlannerWithheldNoRuntimeFields{
+		OrgID:       orgID,
+		Basis:       basis,
+		RequestID:   requestID,
+		constructed: true,
+	}
+}
+
+// IsConstructed reports whether f was built by NewReadPlannerWithheldNoRuntimeFields -- the ONE
+// exported way to read the unexported "constructed" marker from outside
+// this package. false for the Go zero value and for ANY composite literal
+// assembled elsewhere, complete or partial.
+func (f ReadPlannerWithheldNoRuntimeFields) IsConstructed() bool { return f.constructed }
+
+// SlogArgs returns ReadPlannerWithheldNoRuntime's own declared fields as alternating slog
+// key/value pairs, in the SAME order spec.go declares them. Every
+// free-text string/[]string value is sanitized HERE, at its own
+// construction site inside this function's body -- the shape CHAOS-5544's
+// own instrument (TestNoUnsanitizedLogAttributeInContextFabric) requires.
+func (f ReadPlannerWithheldNoRuntimeFields) SlogArgs() []any {
+	return []any{
+		"org_id", contextfabric.SanitizeLogAttr(f.OrgID),
+		"basis", contextfabric.SanitizeLogAttr(f.Basis),
+		"request_id", contextfabric.SanitizeLogAttr(f.RequestID),
+	}
+}
+
+// ModelRuntimeNotSampledFields is modelruntimeresolver.runtime_not_sampled's generated typed construction interface
+// (CHAOS-5516): one Go field per Field ModelRuntimeNotSampled.Fields declares in spec.go.
+type ModelRuntimeNotSampledFields struct {
+	OrgID       string
+	RuntimeType string
+	// constructed (CHAOS-5516 r1 fix): an UNEXPORTED marker, generated on
+	// every ModelRuntimeNotSampledFields uniformly, set ONLY by NewModelRuntimeNotSampledFields below. A caller
+	// outside this package cannot set an unexported field via a composite
+	// literal -- not partially (one exported field set, the rest at their
+	// Go zero value) and not even by hand-setting every EXPORTED field --
+	// so this is the class fix for "a caller still assembles that event's
+	// field list": no composite literal built outside eventspec, complete or
+	// partial, can ever read as constructed.
+	constructed bool
+}
+
+// NewModelRuntimeNotSampledFields is the generated constructor for ModelRuntimeNotSampledFields -- every
+// field ModelRuntimeNotSampled.Fields declares is a required parameter.
+func NewModelRuntimeNotSampledFields(orgID string, runtimeType string) ModelRuntimeNotSampledFields {
+	return ModelRuntimeNotSampledFields{
+		OrgID:       orgID,
+		RuntimeType: runtimeType,
+		constructed: true,
+	}
+}
+
+// IsConstructed reports whether f was built by NewModelRuntimeNotSampledFields -- the ONE
+// exported way to read the unexported "constructed" marker from outside
+// this package. false for the Go zero value and for ANY composite literal
+// assembled elsewhere, complete or partial.
+func (f ModelRuntimeNotSampledFields) IsConstructed() bool { return f.constructed }
+
+// SlogArgs returns ModelRuntimeNotSampled's own declared fields as alternating slog
+// key/value pairs, in the SAME order spec.go declares them. Every
+// free-text string/[]string value is sanitized HERE, at its own
+// construction site inside this function's body -- the shape CHAOS-5544's
+// own instrument (TestNoUnsanitizedLogAttributeInContextFabric) requires.
+func (f ModelRuntimeNotSampledFields) SlogArgs() []any {
+	return []any{
+		"org_id", contextfabric.SanitizeLogAttr(f.OrgID),
+		"runtime_type", contextfabric.SanitizeLogAttr(f.RuntimeType),
 	}
 }
 

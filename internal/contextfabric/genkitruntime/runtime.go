@@ -3202,7 +3202,7 @@ func (r *Runtime) logRejectedInterpretDraw(ctx context.Context, orgID, requestID
 		"rejection_reason", contextfabric.SanitizeLogAttr(string(contextfabric.InterpretationRejectionReasonOf(rejection))),
 	}
 	if kind, ok := contextfabric.InterpretationRejectedFactKindOf(rejection); ok {
-		fields = append(fields, "rejected_fact_kind", contextfabric.SanitizeLogAttr(kind))
+		fields = append(fields, "rejected_fact_kind", contextfabric.SanitizeLogAttr(contextfabric.FactKindLogValue(kind)), "rejected_fact_kind_length", len(kind))
 	}
 	r.config.Logger.InfoContext(ctx, rejectedInterpretDrawMessage, fields...)
 }

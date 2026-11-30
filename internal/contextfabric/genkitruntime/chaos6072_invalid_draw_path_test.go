@@ -222,11 +222,17 @@ func TestRecoveredInterpretSequenceKeepsEveryRejectedDrawOnTheTrace(t *testing.T
 		t.Fatalf("rejected-draw lines = %d, want 2 (one per rejected draw): %#v", len(lines), lines)
 	}
 	first, second := lines[0].Attrs, lines[1].Attrs
-	if first["rejection_reason"] != "fact_requirement_kind_invalid" || first["rejected_fact_kind"] != "kind_outside_the_enum" || attrInt(t, first, "sample") != 0 || attrInt(t, first, "attempt") != 1 {
+	// The model's own kind is never logged: a kind outside the contract is the
+	// class "unrecognised", and the line carries its length instead.
+	if first["rejection_reason"] != "fact_requirement_kind_invalid" || first["rejected_fact_kind"] != "unrecognised" ||
+		attrInt(t, first, "rejected_fact_kind_length") != len("kind_outside_the_enum") || attrInt(t, first, "sample") != 0 || attrInt(t, first, "attempt") != 1 {
 		t.Fatalf("first rejected-draw line = %#v", first)
 	}
 	if second["rejection_reason"] != "output_schema_violation" || attrInt(t, second, "sample") != 1 || attrInt(t, second, "attempt") != 2 {
 		t.Fatalf("second rejected-draw line = %#v", second)
+	}
+	if _, present := second["rejected_fact_kind_length"]; present {
+		t.Fatalf("second line carries a kind length: %#v", second)
 	}
 	if _, present := second["rejected_fact_kind"]; present {
 		t.Fatalf("second line carries a kind: %#v", second)

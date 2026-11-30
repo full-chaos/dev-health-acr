@@ -55,6 +55,7 @@ import (
 	"sync"
 
 	"github.com/full-chaos/dev-health-acr/internal/contextfabric"
+	"github.com/full-chaos/dev-health-acr/internal/contextfabric/eventspec"
 	"github.com/full-chaos/dev-health-acr/internal/storage"
 	"golang.org/x/sync/singleflight"
 )
@@ -158,7 +159,7 @@ func (r *Resolver) PhraseStructureOffers(ctx context.Context, principal storage.
 		if logger == nil {
 			logger = slog.Default()
 		}
-		logger.WarnContext(ctx, "context fabric offer phrasing withheld: no model runtime", "org_id", contextfabric.SanitizeLogAttr(principal.OrgID), "basis", "no_model_configured", "request_id", contextfabric.SanitizeLogAttr(input.RequestID))
+		logger.WarnContext(ctx, "context fabric offer phrasing withheld: no model runtime", "org_id", contextfabric.SanitizeLogAttr(principal.OrgID), "basis", eventspec.ModelRuntimeNoModelConfiguredBasis, "request_id", contextfabric.SanitizeLogAttr(input.RequestID))
 		return contextfabric.StructureOfferPhrasingDraft{}, contextfabric.ModelExecutionReceipt{}, fmt.Errorf("%w: %w: no model runtime configured", contextfabric.ErrModelUnavailable, contextfabric.ErrPlatformModelWithheld)
 	}
 	return phraser.PhraseStructureOffers(ctx, principal, input)
@@ -179,7 +180,7 @@ func (r *Resolver) PlanReads(ctx context.Context, principal storage.Principal, i
 		if logger == nil {
 			logger = slog.Default()
 		}
-		logger.WarnContext(ctx, "context fabric read planner withheld: no model runtime", "org_id", contextfabric.SanitizeLogAttr(principal.OrgID), "basis", "no_model_configured", "request_id", contextfabric.SanitizeLogAttr(input.RequestID))
+		logger.WarnContext(ctx, "context fabric read planner withheld: no model runtime", "org_id", contextfabric.SanitizeLogAttr(principal.OrgID), "basis", eventspec.ModelRuntimeNoModelConfiguredBasis, "request_id", contextfabric.SanitizeLogAttr(input.RequestID))
 		return contextfabric.ReadPlan{}, contextfabric.ModelExecutionReceipt{}, fmt.Errorf("%w: %w: no model runtime configured", contextfabric.ErrModelUnavailable, contextfabric.ErrPlatformModelWithheld)
 	}
 	return planner.PlanReads(ctx, principal, input)

@@ -512,6 +512,16 @@ func goVarName(e Event) string {
 		return "UnknownTraceStage"
 	case RawRetrievalSignal.ID:
 		return "RawRetrievalSignal"
+	case OfferPhrasingWithheldNoRuntime.ID:
+		return "OfferPhrasingWithheldNoRuntime"
+	case ReadPlannerWithheldNoRuntime.ID:
+		return "ReadPlannerWithheldNoRuntime"
+	case DeploymentModelWithheld.ID:
+		return "DeploymentModelWithheld"
+	case ModelRuntimeNotSampled.ID:
+		return "ModelRuntimeNotSampled"
+	case InterpretDrawRejected.ID:
+		return "InterpretDrawRejected"
 	default:
 		panic("eventspec: goVarName has no mapping for " + e.ID + " -- add one before regenerating")
 	}
