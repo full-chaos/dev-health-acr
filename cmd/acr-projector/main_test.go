@@ -140,3 +140,30 @@ func TestRollbackFullStoresConfigurationPassesConfigurationAndReachesRuntimeOpen
 		t.Fatalf("run(rollback) error = %v, is still a configuration refusal -- a canonical full-stack environment should have passed validation", err)
 	}
 }
+
+func TestResetRefusedBuildsCommand(t *testing.T) {
+	err := run([]string{"reset-refused-builds"})
+	if err == nil || !strings.Contains(err.Error(), "requires --org") {
+		t.Fatalf("reset-refused-builds without --org: err = %v, want a refusal that asks for --org", err)
+	}
+	output := captureStdout(t, func() { _ = run([]string{"--help"}) })
+	if !strings.Contains(output, "reset-refused-builds --org ID") {
+		t.Fatalf("help output does not name reset-refused-builds: %q", output)
+	}
+}
+
+func TestResetRefusedBuildsFullStoresConfigurationReachesRuntimeOpen(t *testing.T) {
+	t.Setenv("ACR_ENVIRONMENT", "development")
+	t.Setenv("ACR_POSTGRES_DSN", "postgres://nouser:nopass@127.0.0.1:1/nodb?sslmode=disable")
+	t.Setenv("ACR_POSTGRES_CONNECTION_KIND", "direct")
+	t.Setenv("ACR_CLICKHOUSE_DSN", "clickhouse://nouser:nopass@127.0.0.1:1")
+	t.Setenv("ACR_CONTEXT_FABRIC_PROJECTOR_ORG_IDS", "org-1")
+	t.Setenv("ACR_POSTGRES_STARTUP_ATTEMPTS", "1")
+	err := run([]string{"reset-refused-builds", "--org", "org-1", "--actor", "operator-1"})
+	if err == nil {
+		t.Fatal("run(reset-refused-builds) unexpectedly succeeded against unreachable DSNs")
+	}
+	if strings.HasPrefix(err.Error(), "configuration:") {
+		t.Fatalf("run(reset-refused-builds) error = %v, is still a configuration refusal", err)
+	}
+}

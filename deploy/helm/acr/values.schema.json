@@ -183,6 +183,7 @@
             "orgDiscoveryDenyIds": { "type": "array", "items": { "type": "string" } },
             "pollInterval": { "type": "string" },
             "concurrency": { "type": "integer", "minimum": 1 },
+            "maxRefusedBuilds": { "type": "integer", "minimum": 1, "maximum": 100 },
             "teamsProjectsEnabled": { "type": "boolean" },
             "workItemProjectMembershipEnabled": { "type": "boolean" },
             "podAnnotations": { "type": "object", "additionalProperties": true },

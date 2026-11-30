@@ -565,6 +565,10 @@ contextFabric:
     # memory; ACR_CONTEXT_FABRIC_PROJECTOR_WINDOW_CARRY=false reads every table
     # on every page (default true).
     concurrency: 4
+    # Consecutive refused builds per organization (one source version set and
+    # active epoch) before divergence recovery stops opening builds; 1..100.
+    # `acr-projector reset-refused-builds --org <id>` clears a reached cap.
+    maxRefusedBuilds: 3
     teamsProjectsEnabled: false
     # CHAOS-12226: states each work item's current project membership on its
     # graph node (authorization_project_identities) and adds the membership

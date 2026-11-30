@@ -483,6 +483,53 @@ WHERE org_id = $1 AND refused_builds_versions = $2`, orgID, versions); err != ni
 	return nil
 }
 
+var _ contextfabric.RefusedBuildResetter = (*Store)(nil)
+
+// ResetRefusedBuilds clears the count under the row lock NoteRefusedBuild
+// takes, so a refusal a running projector notes at the same time is either
+// cleared here or counted after the reset.
+func (s *Store) ResetRefusedBuilds(ctx context.Context, orgID string) (int, error) {
+	orgID = strings.TrimSpace(orgID)
+	if orgID == "" {
+		return 0, errors.New("pglifecycle: organization is required")
+	}
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		return 0, fmt.Errorf("pglifecycle: begin refused build reset transaction: %w", sanitize(err))
+	}
+	defer func() { _ = tx.Rollback() }()
+	var (
+		activeEpoch  int64
+		count        int
+		countedEpoch sql.NullInt64
+	)
+	err = tx.QueryRowContext(ctx, `
+SELECT active_epoch, refused_builds, refused_builds_epoch
+FROM acr.context_fabric_graph_lifecycle
+WHERE org_id = $1
+FOR UPDATE`, orgID).Scan(&activeEpoch, &count, &countedEpoch)
+	if errors.Is(err, sql.ErrNoRows) {
+		return 0, fmt.Errorf("%w: reset refused builds: no lifecycle row", contextfabric.ErrLifecycleConflict)
+	}
+	if err != nil {
+		return 0, fmt.Errorf("pglifecycle: reset refused builds: %w", sanitize(err))
+	}
+	previous := 0
+	if countedEpoch.Valid && countedEpoch.Int64 == activeEpoch && count > 0 {
+		previous = count
+	}
+	if _, err := tx.ExecContext(ctx, `
+UPDATE acr.context_fabric_graph_lifecycle
+SET refused_builds = 0, refused_builds_epoch = NULL, refused_builds_versions = NULL
+WHERE org_id = $1`, orgID); err != nil {
+		return 0, fmt.Errorf("pglifecycle: reset refused builds: %w", sanitize(err))
+	}
+	if err := tx.Commit(); err != nil {
+		return 0, fmt.Errorf("pglifecycle: reset refused builds: commit: %w", sanitize(err))
+	}
+	return previous, nil
+}
+
 // BeginRetire is the grace -> serving CAS transition that forecloses
 // rollback (design brief §3.1 step 5, §3.5): the point of no return. Legal
 // only while Status == grace AND (now >= GraceDeadline OR force). In the

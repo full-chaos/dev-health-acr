@@ -100,6 +100,77 @@ func TestRefusedBuilds(t *testing.T) {
 		requireRefused(t, ctx, store, org, "", 0)
 	})
 
+	t.Run("operator_reset_clears_the_count_and_returns_it", func(t *testing.T) {
+		const org = "org-refused-reset"
+		abortOnce(t, ctx, store, org)
+		for i := 0; i < 3; i++ {
+			_, _, err := store.NoteRefusedBuild(ctx, org, "v1")
+			require.NoError(t, err)
+		}
+		previous, err := store.ResetRefusedBuilds(ctx, org)
+		require.NoError(t, err)
+		require.Equal(t, 3, previous)
+		requireRefused(t, ctx, store, org, "", 0)
+		count, changed, err := store.NoteRefusedBuild(ctx, org, "v1")
+		require.NoError(t, err)
+		require.Equal(t, 1, count, "the count starts over after a reset")
+		require.False(t, changed)
+		previous, err = store.ResetRefusedBuilds(ctx, org)
+		require.NoError(t, err)
+		require.Equal(t, 1, previous)
+		previous, err = store.ResetRefusedBuilds(ctx, org)
+		require.NoError(t, err)
+		require.Equal(t, 0, previous, "a second reset finds nothing to clear")
+	})
+
+	t.Run("operator_reset_reports_a_count_from_another_epoch_as_zero", func(t *testing.T) {
+		const org = "org-refused-reset-stale"
+		abortOnce(t, ctx, store, org)
+		_, _, err := store.NoteRefusedBuild(ctx, org, "v1")
+		require.NoError(t, err)
+		flipReady(t, ctx, store, org, []string{"a"}, time.Hour)
+		previous, err := store.ResetRefusedBuilds(ctx, org)
+		require.NoError(t, err)
+		require.Equal(t, 0, previous)
+	})
+
+	t.Run("operator_reset_without_a_lifecycle_row_is_a_conflict", func(t *testing.T) {
+		_, err := store.ResetRefusedBuilds(ctx, "org-refused-reset-absent")
+		require.ErrorIs(t, err, contextfabric.ErrLifecycleConflict)
+	})
+
+	t.Run("operator_reset_racing_notes_loses_no_count", func(t *testing.T) {
+		const org = "org-refused-reset-race"
+		abortOnce(t, ctx, store, org)
+		const writers = 8
+		var wg sync.WaitGroup
+		var cleared int
+		var resetErr error
+		errs := make(chan error, writers)
+		for i := 0; i < writers; i++ {
+			wg.Add(1)
+			go func() {
+				defer wg.Done()
+				_, _, err := store.NoteRefusedBuild(ctx, org, "v1")
+				errs <- err
+			}()
+		}
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			cleared, resetErr = store.ResetRefusedBuilds(ctx, org)
+		}()
+		wg.Wait()
+		close(errs)
+		for err := range errs {
+			require.NoError(t, err)
+		}
+		require.NoError(t, resetErr)
+		_, left, err := store.RefusedBuilds(ctx, org)
+		require.NoError(t, err)
+		require.Equal(t, writers, cleared+left, "every note is either cleared by the reset or counted after it")
+	})
+
 	t.Run("no_lifecycle_row_is_a_conflict", func(t *testing.T) {
 		_, _, err := store.NoteRefusedBuild(ctx, "org-refused-absent", "v1")
 		require.ErrorIs(t, err, contextfabric.ErrLifecycleConflict)

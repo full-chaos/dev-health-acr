@@ -430,6 +430,14 @@ type RefusedBuildCounter interface {
 	ReleaseRefusedBuilds(ctx context.Context, orgID, versions string) error
 }
 
+// RefusedBuildResetter is the operator's reset of an organization's refused
+// build count, whatever versions it was taken under. It returns the count
+// that was valid at the active epoch (0 when none was); no lifecycle row is
+// ErrLifecycleConflict.
+type RefusedBuildResetter interface {
+	ResetRefusedBuilds(ctx context.Context, orgID string) (previous int, err error)
+}
+
 // EpochActivationRefusal is one cf_epoch_activation_refused signal: every
 // input the guard decided from, so a reader can rebuild the decision from
 // the signal alone. Content-safe: ids, epochs, enums and version strings.

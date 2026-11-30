@@ -20,16 +20,19 @@ const (
 	defaultProjectionPollInterval = 15 * time.Second
 	defaultProjectionConcurrency  = 4
 	defaultProjectionDrainBudget  = 500
-	defaultProjectionCountCheck   = 10 * time.Minute
-	defaultProjectionUnknownProbe = time.Hour
-	defaultProjectorPingTimeout   = 5 * time.Second
-	envContextFabricProjection    = "ACR_CONTEXT_FABRIC_PROJECTION_ENABLED"
-	envContextFabricProjectorOrgs = "ACR_CONTEXT_FABRIC_PROJECTOR_ORG_IDS"
-	envContextFabricOrgDiscovery  = "ACR_CONTEXT_FABRIC_PROJECTOR_ORG_DISCOVERY"
-	envContextFabricOrgActivity   = "ACR_CONTEXT_FABRIC_PROJECTOR_ORG_ACTIVITY_WINDOW"
-	envContextFabricOverlap       = "ACR_CONTEXT_FABRIC_PROJECTOR_OVERLAP"
-	envContextFabricWindowPass    = "ACR_CONTEXT_FABRIC_PROJECTOR_WINDOW_PASS_INTERVAL"
-	envContextFabricWindowCarry   = "ACR_CONTEXT_FABRIC_PROJECTOR_WINDOW_CARRY"
+	// defaultProjectionMaxRefusedBuilds matches projectionrun's own default.
+	defaultProjectionMaxRefusedBuilds = 3
+	maxProjectionMaxRefusedBuilds     = 100
+	defaultProjectionCountCheck       = 10 * time.Minute
+	defaultProjectionUnknownProbe     = time.Hour
+	defaultProjectorPingTimeout       = 5 * time.Second
+	envContextFabricProjection        = "ACR_CONTEXT_FABRIC_PROJECTION_ENABLED"
+	envContextFabricProjectorOrgs     = "ACR_CONTEXT_FABRIC_PROJECTOR_ORG_IDS"
+	envContextFabricOrgDiscovery      = "ACR_CONTEXT_FABRIC_PROJECTOR_ORG_DISCOVERY"
+	envContextFabricOrgActivity       = "ACR_CONTEXT_FABRIC_PROJECTOR_ORG_ACTIVITY_WINDOW"
+	envContextFabricOverlap           = "ACR_CONTEXT_FABRIC_PROJECTOR_OVERLAP"
+	envContextFabricWindowPass        = "ACR_CONTEXT_FABRIC_PROJECTOR_WINDOW_PASS_INTERVAL"
+	envContextFabricWindowCarry       = "ACR_CONTEXT_FABRIC_PROJECTOR_WINDOW_CARRY"
 	// defaultProjectorWindowPassInterval mirrors
 	// devhealthsource.DefaultWindowPassInterval; a test pins the two equal.
 	defaultProjectorWindowPassInterval = 5 * time.Minute
@@ -46,6 +49,7 @@ const (
 	envContextFabricPollInterval       = "ACR_CONTEXT_FABRIC_PROJECTION_POLL_INTERVAL"
 	envContextFabricConcurrency        = "ACR_CONTEXT_FABRIC_PROJECTION_CONCURRENCY"
 	envContextFabricDrainBudget        = "ACR_CONTEXT_FABRIC_PROJECTION_DRAIN_BATCH_BUDGET"
+	envContextFabricMaxRefusedBuilds   = "ACR_CONTEXT_FABRIC_PROJECTION_MAX_REFUSED_BUILDS"
 	envContextFabricCountCheck         = "ACR_CONTEXT_FABRIC_PROJECTION_COUNT_CHECK_INTERVAL"
 	envContextFabricUnknownProbe       = "ACR_CONTEXT_FABRIC_PROJECTION_UNKNOWN_PROBE_INTERVAL"
 	envContextFabricTeamsProjects      = "ACR_CONTEXT_FABRIC_PROJECT_TEAMS_PROJECTS_ENABLED"
@@ -150,6 +154,10 @@ type ProjectorConfig struct {
 	// (per source, not shared: an organization's tick is bounded by
 	// sources x budget) -- see projectionrun.Config.DrainBatchBudget's doc comment.
 	DrainBatchBudget int
+	// MaxRefusedBuilds caps consecutive builds the epoch activation guard
+	// refused per organization and source version set before divergence
+	// recovery stops opening new ones (1..100, default 3).
+	MaxRefusedBuilds int
 	// CountCheckInterval is the minimum gap between per-organization
 	// source-vs-graph count checks; negative disables them.
 	CountCheckInterval time.Duration
@@ -314,6 +322,12 @@ func loadProjector(lookup lookupEnv, required requiredStores) (ProjectorConfig, 
 	if cfg.DrainBatchBudget, err = intValue(lookup, envContextFabricDrainBudget, defaultProjectionDrainBudget); err != nil {
 		return ProjectorConfig{}, err
 	}
+	if cfg.MaxRefusedBuilds, err = intValue(lookup, envContextFabricMaxRefusedBuilds, defaultProjectionMaxRefusedBuilds); err != nil {
+		return ProjectorConfig{}, err
+	}
+	if cfg.MaxRefusedBuilds < 1 || cfg.MaxRefusedBuilds > maxProjectionMaxRefusedBuilds {
+		return ProjectorConfig{}, fmt.Errorf("%s must be between 1 and %d", envContextFabricMaxRefusedBuilds, maxProjectionMaxRefusedBuilds)
+	}
 	if cfg.CountCheckInterval, err = durationValue(lookup, envContextFabricCountCheck, defaultProjectionCountCheck); err != nil {
 		return ProjectorConfig{}, err
 	}
@@ -439,7 +453,7 @@ func (c ProjectorConfig) SafeAttributes() []any {
 		"organization_count", len(c.OrgIDs), "org_discovery_enabled", c.OrgDiscoveryEnabled,
 		"org_activity_window", c.OrgActivityWindow.String(), "org_discovery_deny_count", len(c.OrgDiscoveryDenyIDs),
 		"poll_interval", c.PollInterval.String(), "overlap", c.Overlap.String(), "window_pass_interval", c.WindowPassInterval.String(), "window_carry", c.WindowCarry,
-		"concurrency", c.Concurrency, "drain_batch_budget", c.DrainBatchBudget, "teams_projects_enabled", c.TeamsProjectsEnabled, "work_item_project_membership_enabled", c.WorkItemProjectMembership, "episode_writeback_enabled", c.EpisodeWriteback,
+		"concurrency", c.Concurrency, "drain_batch_budget", c.DrainBatchBudget, "max_refused_builds", c.MaxRefusedBuilds, "teams_projects_enabled", c.TeamsProjectsEnabled, "work_item_project_membership_enabled", c.WorkItemProjectMembership, "episode_writeback_enabled", c.EpisodeWriteback,
 		"require_backing_stores", c.RequireBackingStores, "local_composition_ready", c.LocalCompositionReady,
 	}
 }
