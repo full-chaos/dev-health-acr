@@ -20,9 +20,9 @@ import (
 	"github.com/full-chaos/dev-health-acr/internal/testsupport/statementthreads"
 )
 
-// rollupStatementMaxMemoryUsage is the memory cap of every roll-up statement
+// rollupStatementMemoryCap is the memory cap of every roll-up statement
 // runRollupStatement sends.
-const rollupStatementMaxMemoryUsage uint64 = 512 << 20
+const rollupStatementMemoryCap uint64 = 512 << 20
 
 // rollupOracleFragment is text only the oracle statement carries.
 const rollupOracleFragment = "project_evidence_attributed AS ("
@@ -69,11 +69,11 @@ ORDER BY event_time_microseconds`, mark, rollupOracleFragment)
 		measured++
 		unbound += threadless
 		t.Logf("oracle: code %d, memory_usage %d bytes (%.1f MiB), max_threads %q, max_memory_usage %q", code, peak, float64(peak)/(1<<20), threads, capSetting)
-		if capSetting != strconv.FormatUint(rollupStatementMaxMemoryUsage, 10) {
-			t.Errorf("the oracle ran with max_memory_usage %q, want %d: no bounded memory setting", capSetting, rollupStatementMaxMemoryUsage)
+		if capSetting != strconv.FormatUint(rollupStatementMemoryCap, 10) {
+			t.Errorf("the oracle ran with max_memory_usage %q, want %d: no bounded memory setting", capSetting, rollupStatementMemoryCap)
 		}
-		if peak >= rollupStatementMaxMemoryUsage {
-			t.Errorf("the oracle peaked at %d bytes, want under %d", peak, rollupStatementMaxMemoryUsage)
+		if peak >= rollupStatementMemoryCap {
+			t.Errorf("the oracle peaked at %d bytes, want under %d", peak, rollupStatementMemoryCap)
 		}
 	}
 	if err := rows.Err(); err != nil {
