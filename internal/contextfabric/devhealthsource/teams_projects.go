@@ -1347,6 +1347,7 @@ func (s *TeamsProjectsSource) NextProjectionBatch(ctx context.Context, checkpoin
 	if !s.enabled {
 		return contextfabric.ProjectionBatch{}, false, nil
 	}
+	defer func() { s.ingest.forgetOn(err) }()
 	fromScratch := checkpoint.Cursor == ""
 	if fromScratch {
 		// A reset (first run, or what Coordinator.Rebuild leaves behind)

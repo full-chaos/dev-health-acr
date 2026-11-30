@@ -10,12 +10,15 @@ import (
 	"context"
 	"encoding/base64"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"log/slog"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
+	clickhousedriver "github.com/ClickHouse/clickhouse-go/v2"
 	"github.com/full-chaos/dev-health-acr/internal/contextfabric"
 	"github.com/full-chaos/dev-health-acr/internal/contextfabric/devhealthsource"
 	"github.com/full-chaos/dev-health-acr/internal/contextpacket"
@@ -421,5 +424,100 @@ func TestIngestColumnsLateEarlierTouchRereadsTheTouchAfterIt(t *testing.T) {
 	f.h.drain(first.cursor)
 	if !strings.Contains(logs.String(), "collapsed a duplicate project membership ADD touch") {
 		t.Fatalf("the touch after a late earlier ADD was not re-read as a duplicate ADD: %q", logs.String())
+	}
+}
+
+// rollbackProbeClient stands in for an in-place rollback of the ingest-column
+// migrations: once dropped, the probe counts one column short and every
+// statement that reads the membership ingest column fails as ClickHouse
+// fails a statement naming a column the table no longer has.
+type rollbackProbeClient struct {
+	inner   contextpacket.ClickHouseQueryClient
+	mu      sync.Mutex
+	dropped bool
+	probes  int
+}
+
+func (c *rollbackProbeClient) drop() {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.dropped = true
+}
+
+func (c *rollbackProbeClient) probeCount() int {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return c.probes
+}
+
+func (c *rollbackProbeClient) Query(ctx context.Context, statement string, bindings []contextpacket.ClickHouseBinding) (contextpacket.ClickHouseRowScanner, error) {
+	c.mu.Lock()
+	dropped := c.dropped
+	if strings.Contains(statement, "system.columns") {
+		c.probes++
+	}
+	c.mu.Unlock()
+	if strings.Contains(statement, "system.columns") {
+		count := 4
+		if dropped {
+			count = 3
+		}
+		return c.inner.Query(ctx, fmt.Sprintf("SELECT toUInt64(%d)", count), nil)
+	}
+	if dropped && strings.Contains(statement, "pg.ingest_at AS ingest_at") {
+		return nil, &clickhousedriver.Exception{Code: 47, Name: "UNKNOWN_IDENTIFIER", Message: "Missing columns: 'ingested_at'"}
+	}
+	return c.inner.Query(ctx, statement, bindings)
+}
+
+// A column dropped between ticks (an in-place rollback of the migrations):
+// the tick that reads it fails, and the next tick asks the probe again and
+// pages on the legacy cursor instead of failing until a restart.
+func TestIngestColumnsRollbackBetweenTicksReprobes(t *testing.T) {
+	query, _ := orgIsolationClickHouseFixture(t)
+	client := &rollbackProbeClient{inner: query}
+	f := newIngestColumnsFixture(t, "72670000-0000-4000-8000-00000000000c", client, nil)
+	first := f.anchor()
+	if got := cursorSpace(t, first.cursor); got != "ingest.v2" {
+		t.Fatalf("cursor space = %q, want ingest.v2 before the rollback", got)
+	}
+	f.transition("WI-rolled", "P-late", "LATE", "evt-rolled", f.old, f.now)
+	client.drop()
+	probes := client.probeCount()
+
+	checkpoint := contextfabric.ProjectionCheckpoint{OrgID: f.h.orgID, Source: devhealthsource.TeamsProjectsSourceName, Cursor: first.cursor}
+	var failed error
+	for i := 0; i < 10 && failed == nil; i++ {
+		b, ok, err := f.h.src.NextProjectionBatch(f.ctx, checkpoint)
+		if err != nil {
+			failed = err
+			break
+		}
+		if !ok {
+			t.Fatal("caught up after the rollback without reading the dropped column")
+		}
+		checkpoint.Cursor = b.NextCursor
+	}
+	var exception *clickhousedriver.Exception
+	if !errors.As(failed, &exception) || exception.Code != 47 {
+		t.Fatalf("the tick after the rollback did not fail on the unknown column: %v", failed)
+	}
+
+	b, ok, err := f.h.src.NextProjectionBatch(f.ctx, checkpoint)
+	if err != nil {
+		t.Fatalf("the tick after the unknown-column failure still reads the dropped column (%d probes before, %d after): %v", probes, client.probeCount(), err)
+	}
+	if client.probeCount() == probes {
+		t.Fatal("the probe was not asked again after the unknown-column failure")
+	}
+	if !ok {
+		t.Fatal("the cursor space switch did not re-read")
+	}
+	if got := cursorSpace(t, b.NextCursor); got != "ingest.v1" {
+		t.Fatalf("cursor space after the rollback = %q, want ingest.v1", got)
+	}
+	after := f.h.drain(checkpoint.Cursor)
+	if n := relationshipsOfType(after, contractsv1.ContextFabricRelationshipBelongsToProject); n < 1 {
+		t.Fatalf("the legacy re-read after the rollback projected %d BELONGS_TO_PROJECT edges, want the rolled transition", n)
 	}
 }
