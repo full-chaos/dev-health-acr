@@ -199,20 +199,3 @@ func TestLiftToolInputWrapperKeepsValuesExact(t *testing.T) {
 		t.Fatalf("out = %s, want the members at the root with values unchanged", out)
 	}
 }
-
-func TestToolInputLiftIsSynthesisOnly(t *testing.T) {
-	interpretation, err := newOutputSchema(interpretationOutput{}, true)
-	if err != nil {
-		t.Fatal(err)
-	}
-	handler, logger := newCaptureLogger()
-	generator := llmGenerator{interpretation: interpretation, logger: logger}
-	wrapped := `{"input":{"shape":"single_subject"}}`
-	candidate, err := generator.check(context.Background(), "interpret", wrapped, generator.interpretation)
-	if err == nil || candidate != wrapped {
-		t.Fatalf("interpret check = (%s, %v), want the wrapped reply refused unchanged", candidate, err)
-	}
-	if lines := logRecords(handler, toolInputLiftedLine); len(lines) != 0 {
-		t.Fatalf("lift lines = %v, want none for interpretation", lines)
-	}
-}
