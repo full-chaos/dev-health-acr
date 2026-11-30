@@ -41,6 +41,14 @@ If you are a model, you can plan the reads yourself and do the comparison, ranki
 
 Read `acr://guide/data` before you plan reads.
 
+## Long runs, questions and the answer view
+
+These three features depend on what your client declares. If it declares none, every call works as described above.
+
+- **MCP tasks.** When the server enables the tasks extension (`io.modelcontextprotocol/tasks`) and your client declares it, `investigate_question` can answer with a task (`resultType: "task"`) instead of holding the request. Poll it with `tasks/get` at the interval it gives, and stop it with `tasks/cancel`. A finished task holds the same answer the synchronous call gives. Calls that use `synthesis: "client"` and `investigate_with_interpretation` stay synchronous. A task id belongs to the caller that made it; another caller's id, an expired id and an unknown id are all refused.
+- **Elicitation.** `investigate_question` and `find_subjects` can ask the user one question when the answer is ambiguous: "last month" (the previous calendar month or the last 30 days), or which of 2 to 25 named subjects is meant. This needs a client that declares form elicitation, and today only the local STDIO server asks. If the user declines, cancels or is not asked, you get the normal clarification reply; handle it as in the tool order. Do not pick a window or a subject for the user.
+- **Answer view (MCP App).** A client that declares the MCP Apps extension (`io.modelcontextprotocol/ui`, MIME type `text/html;profile=mcp-app`) sees `_meta.ui.resourceUri` on `investigate_question` and the resource `ui://dev-health/investigate-answer`. The host shows the answer in that view, from the tool result only. The view makes no tool call and no network request. Keep writing the answer in text; do not depend on the view.
+
 ## Before guessing
 
 Read the server's `acr://guide/*` resources for question shapes, vocabulary, the clarification flow and the data tools (`acr://guide/data`). The server also lists prompts (`interpret_question`, `synthesize_answer`, `expand_evidence`) for the same flow.
