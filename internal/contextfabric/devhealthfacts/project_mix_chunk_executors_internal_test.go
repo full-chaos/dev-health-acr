@@ -27,6 +27,7 @@ var projectMixChunkedStatementSites = map[string]string{
 	"team_attribution_scope_sites_internal_test.go|TestInvestmentVoteStatementsReadOnlyPrimaryRows":          "reads the text only",
 	"investment_issue_size_internal_test.go|TestInvestmentStatementsWeighByTheSizedSource":                   "reads the text only",
 	"investment_issue_size_internal_test.go|TestProjectFoldsCarryTheOrgColumnNotAnAliasOfIt":                 "reads the text only",
+	"ambiguous_item_vote_internal_test.go|TestEvidenceVoteAmbiguityGuardAddsNoAttributionRead":               "reads the text only",
 	"scope_literal_readers_export_test.go|ScopeLiteralCasesForTest":                                          "executes it with one chunk's bindings over every pin, and refuses a case whose key range and bindings disagree",
 }
 
