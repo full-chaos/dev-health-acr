@@ -53,6 +53,8 @@ import (
 // movable in one place.
 const contextFabricSynthesisDeadlineReserveDivisor = 3
 
+const dataStoreCheckTTL = time.Second
+
 var errSourceHealthOperationsUnbound = errors.New("source_health fact has no operation runner: data query is configured but the runner was not composed")
 
 // bindSourceHealthOperations binds the source_health fact to the data
@@ -150,8 +152,10 @@ func open(ctx context.Context, request buildRequest) (*Runtime, error) {
 			return nil, closeAfterError(runtime, fmt.Errorf("initial %s readiness check: %w", check.Name(), err))
 		}
 	}
+	// CHAOS-7118: concurrent guarded requests share one ClickHouse probe, and a
+	// result is reused for dataStoreCheckTTL, so a stop or recovery shows within it.
 	dataStoreChecks := []api.ReadinessCheck{
-		api.CheckFunc{CheckName: "clickhouse", Fn: clickhouse.check},
+		api.NewCachedCheck(api.CheckFunc{CheckName: "clickhouse", Fn: clickhouse.check}, dataStoreCheckTTL, request.options.Now),
 	}
 	// A ClickHouse outage at boot must not stop this pod from starting: the
 	// same incident class CHAOS-6745 fixes for a RUNNING pod also applies
