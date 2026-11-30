@@ -8,7 +8,11 @@
 # Usage:
 #   deploy/local/trial-data.sh render
 #   deploy/local/trial-data.sh apply
-#   deploy/local/trial-data.sh wait
+#   deploy/local/trial-data.sh wait     # also drops archived system log tables
+#   deploy/local/trial-data.sh status   # prints the clickhouse system-log bytes
+#   deploy/local/trial-data.sh drop-archived-system-logs
+#                              # drops the system.<name>_log_<n> tables a
+#                              # ClickHouse version change leaves behind
 #   deploy/local/trial-data.sh dsn
 #   deploy/local/trial-data.sh restore-postgres <dump.sql.gz>
 #   deploy/local/trial-data.sh restore-clickhouse <zip1> [zip2 ...]
@@ -236,7 +240,46 @@ cmd_wait() {
   kubectl -n "$NAMESPACE" rollout status deployment/trial-postgres --timeout=180s
   kubectl -n "$NAMESPACE" rollout status deployment/trial-clickhouse --timeout=180s
   kubectl -n "$NAMESPACE" rollout status deployment/trial-falkordb --timeout=180s
+  cmd_drop_archived_system_logs
   log "trial data plane ready: postgres, clickhouse, falkordb rolled out in $NAMESPACE"
+}
+
+ch_pod() {
+  local pod
+  pod="$(kubectl -n "$NAMESPACE" get pod -l app.kubernetes.io/component=clickhouse -o jsonpath='{.items[0].metadata.name}')"
+  [[ -n "$pod" ]] || die "no clickhouse pod found in $NAMESPACE"
+  printf '%s' "$pod"
+}
+
+ch_query() {
+  kubectl -n "$NAMESPACE" exec "$(ch_pod)" -- clickhouse-client -u ch --password "$PG_PASSWORD" --query "$1"
+}
+
+# A ClickHouse version change renames the old system log tables to <name>_<n>
+# (for example query_log_0); nothing reads them and they keep their bytes.
+cmd_drop_archived_system_logs() {
+  require_kubeconfig
+  validate_password
+  local tables name
+  tables="$(ch_query "SELECT name FROM system.tables WHERE database = 'system' AND match(name, '^[a-z_]+_log_[0-9]+\$') ORDER BY name")"
+  if [[ -z "$tables" ]]; then
+    log "no archived system log tables in $NAMESPACE"
+    return 0
+  fi
+  while IFS= read -r name; do
+    [[ "$name" =~ ^[a-z_]+_log_[0-9]+$ ]] || die "refusing to drop unexpected table name: $name"
+    ch_query "DROP TABLE IF EXISTS system.$name SYNC"
+    log "dropped system.$name"
+  done <<<"$tables"
+}
+
+cmd_status() {
+  require_kubeconfig
+  validate_password
+  local bytes
+  bytes="$(ch_query "SELECT sum(bytes_on_disk) FROM system.parts WHERE database = 'system' AND active")"
+  [[ "$bytes" =~ ^[0-9]+$ ]] || die "could not read system log bytes (got: ${bytes:-<empty>})"
+  printf 'clickhouse system-log bytes: %s\n' "$bytes"
 }
 
 # live_nodeport reads a port off the DEPLOYED Service rather than trusting the
@@ -505,6 +548,8 @@ case "$cmd" in
   render) cmd_render "$@" ;;
   apply) cmd_apply "$@" ;;
   wait) cmd_wait "$@" ;;
+  status) cmd_status "$@" ;;
+  drop-archived-system-logs) cmd_drop_archived_system_logs "$@" ;;
   dsn) cmd_dsn "$@" ;;
   restore-postgres) cmd_restore_postgres "$@" ;;
   restore-clickhouse) cmd_restore_clickhouse "$@" ;;
