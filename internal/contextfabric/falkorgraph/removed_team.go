@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"github.com/full-chaos/dev-health-acr/internal/contextfabric"
+	"github.com/full-chaos/dev-health-acr/internal/contextfabric/eventspec"
 	"github.com/full-chaos/dev-health-acr/internal/contextfabric/graphrank"
 	contractsv1 "github.com/full-chaos/dev-health-acr/internal/contracts/v1"
 	"github.com/full-chaos/dev-health-acr/internal/storage"
@@ -15,8 +16,9 @@ import (
 
 // removedTeamProperty is the node property the team projector writes from
 // teams.gone_at: set when a sync proved the team gone at its provider.
-// maxLoggedRemovedTeams bounds the ids named on the lookup line.
-const maxLoggedRemovedTeams = 10
+// maxLoggedRemovedTeams bounds the ids named on the lookup line; the declared
+// line reads the same bound.
+const maxLoggedRemovedTeams = eventspec.RemovedTeamLookupLoggedIDsMax
 
 const removedTeamProperty = propPropertyPrefix + "gone_at"
 

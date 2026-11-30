@@ -839,9 +839,15 @@ func (a *Adapter) recordQueryEmbedFailure(ctx context.Context, orgID string, emb
 func queryEmbedFailureCause(err error) string {
 	var timeout interface{ Timeout() bool }
 	if errors.Is(err, context.DeadlineExceeded) || (errors.As(err, &timeout) && timeout.Timeout()) {
-		return "timeout"
+		return QueryEmbedOutcomeTimeout
 	}
-	return "error"
+	return QueryEmbedOutcomeError
+}
+
+// QueryEmbedFallbackCauseVocabulary returns every cause queryEmbedFailureCause
+// reports, so a test quantifies over what the fallback line can carry.
+func QueryEmbedFallbackCauseVocabulary() []string {
+	return []string{QueryEmbedOutcomeTimeout, QueryEmbedOutcomeError}
 }
 
 // recordVectorSuppressed reports a deliberate historical-axis suppression.

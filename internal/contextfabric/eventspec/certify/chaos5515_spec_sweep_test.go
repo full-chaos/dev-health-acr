@@ -856,9 +856,13 @@ func TestCertifyInputDomainTable(t *testing.T) {
 			// even with distinct content -- there is no legitimate
 			// multi-line shape for this event to distinguish from a
 			// duplicate (MultiplicityExactlyOnePerRequest).
+			// An attribution-only zero_or_many event has no content to
+			// vary: its second line repeats the first's payload, which is a
+			// second occurrence that event declares, so it is accepted.
 			base1 := deepCopyLine(t, base)
 			second := distinctContentLine(999)
-			record("no_pass_field_multi_line_distinct_content", false, marshalJoin(base1, second), attribution)
+			repeatsPayload := attributionOnly && ev.Multiplicity == eventspec.MultiplicityZeroOrManyPerRequest
+			record("no_pass_field_multi_line_distinct_content", repeatsPayload, marshalJoin(base1, second), attribution)
 
 			// malformed earlier line, pass-less event: refused (round r3
 			// finding 2, the pass-less side of the same fix).

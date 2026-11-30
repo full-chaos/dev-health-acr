@@ -544,6 +544,40 @@ func goVarName(e Event) string {
 		return "OfferPhrasingGuardDecision"
 	case OfferPhrasingReceiptSinkFailed.ID:
 		return "OfferPhrasingReceiptSinkFailed"
+	case QueryEmbedFallback.ID:
+		return "QueryEmbedFallback"
+	case VectorRetrievalSuppressed.ID:
+		return "VectorRetrievalSuppressed"
+	case LexiconExpansionNotFired.ID:
+		return "LexiconExpansionNotFired"
+	case LexiconExpansionFired.ID:
+		return "LexiconExpansionFired"
+	case LexiconExpansionTruncated.ID:
+		return "LexiconExpansionTruncated"
+	case SubjectCandidatesAuthzDropped.ID:
+		return "SubjectCandidatesAuthzDropped"
+	case CohortMembersAuthzDropped.ID:
+		return "CohortMembersAuthzDropped"
+	case EdgesFilteredByReason.ID:
+		return "EdgesFilteredByReason"
+	case CohortDeniedByAuthorization.ID:
+		return "CohortDeniedByAuthorization"
+	case CohortExactNameCensusGate.ID:
+		return "CohortExactNameCensusGate"
+	case CohortKindBasisLine.ID:
+		return "CohortKindBasisLine"
+	case CohortKindCensus.ID:
+		return "CohortKindCensus"
+	case CohortKindCensusReadFailed.ID:
+		return "CohortKindCensusReadFailed"
+	case OwnershipDisclosureBounded.ID:
+		return "OwnershipDisclosureBounded"
+	case UnknownRelationshipTypesDropped.ID:
+		return "UnknownRelationshipTypesDropped"
+	case SharedEdgeBudget.ID:
+		return "SharedEdgeBudget"
+	case RemovedTeamLookup.ID:
+		return "RemovedTeamLookup"
 	default:
 		panic("eventspec: goVarName has no mapping for " + e.ID + " -- add one before regenerating")
 	}

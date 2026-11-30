@@ -80,6 +80,20 @@ const (
 	CohortExactNameCensusBasisOrganizationScopeCountGoalAbsent CohortExactNameCensusBasis = "organization_scope_count_goal_absent"
 )
 
+// CohortExactNameCensusBasisVocabulary returns every declared basis, in
+// declaration order, so a test quantifies over what the gate line can carry.
+func CohortExactNameCensusBasisVocabulary() []CohortExactNameCensusBasis {
+	return []CohortExactNameCensusBasis{
+		CohortExactNameCensusBasisDiscoveredKind,
+		CohortExactNameCensusBasisFrameAbsent,
+		CohortExactNameCensusBasisAnchorUnset,
+		CohortExactNameCensusBasisAnchorSet,
+		CohortExactNameCensusBasisAlreadyCommitted,
+		CohortExactNameCensusBasisOrganizationScopeMemberKind,
+		CohortExactNameCensusBasisOrganizationScopeCountGoalAbsent,
+	}
+}
+
 // cohortExactNameCensusEligibility decides whether the exact-name org-wide
 // census (chaos4348ExactNameCandidates) may run for this DiscoverContext
 // call, and the closed-vocabulary basis for the decision -- Shape and
