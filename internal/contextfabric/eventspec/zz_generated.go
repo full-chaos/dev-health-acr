@@ -175,12 +175,18 @@ var ByID = map[string]Event{
 	"graphrank.anchor_offer":                                           AnchorOffer,
 	"graphrank.anchor_pool":                                            AnchorPool,
 	"graphrank.anchor_slot_displaced":                                  AnchorSlotDisplaced,
+	"graphrank.census_filtered_refused":                                CensusFilteredRefused,
+	"graphrank.census_link_scope_unread":                               CensusLinkScopeUnread,
+	"graphrank.comparison_decision":                                    ComparisonDecision,
+	"graphrank.comparison_policy":                                      ComparisonPolicy,
+	"graphrank.comparison_receipt_binding":                             ComparisonReceiptBinding,
 	"graphrank.confirmed_kind_rescue":                                  ConfirmedKindRescue,
 	"graphrank.confirmed_kind_scope":                                   ConfirmedKindScope,
 	"graphrank.corroboration":                                          Corroboration,
 	"graphrank.corroboration_summary":                                  CorroborationSummary,
 	"graphrank.decision":                                               Decision,
 	"graphrank.decision_summary":                                       DecisionSummary,
+	"graphrank.decision_summary_refused":                               DecisionSummaryRefused,
 	"graphrank.evidence_census_commit":                                 EvidenceCensusCommit,
 	"graphrank.evidence_census_listing":                                EvidenceCensusListing,
 	"graphrank.evidence_probe":                                         EvidenceProbe,
@@ -200,14 +206,23 @@ var ByID = map[string]Event{
 	"graphrank.low_population_kind_scope_summary":                      LowPopulationKindScopeSummary,
 	"graphrank.offer_pool":                                             OfferPool,
 	"graphrank.offer_pool_summary":                                     OfferPoolSummary,
+	"graphrank.operand_slot":                                           OperandSlot,
 	"graphrank.page_hint_lookup":                                       PageHintLookup,
+	"graphrank.ranked_cut":                                             RankedCutCandidate,
 	"graphrank.ranked_cut_summary":                                     RankedCutSummary,
+	"graphrank.raw_retrieval_signal":                                   RawRetrievalSignal,
 	"graphrank.repository_reference_row":                               RepositoryReferenceRow,
 	"graphrank.reserved_kind_admitted":                                 ReservedKindAdmitted,
 	"graphrank.search":                                                 Search,
 	"graphrank.search_question":                                        SearchQuestion,
 	"graphrank.slice_b_survivor_verdict":                               SliceBSurvivorVerdict,
 	"graphrank.slice_b_survivor_verdict_summary":                       SliceBSurvivorVerdictSummary,
+	"graphrank.team_handle_repositories_cut":                           TeamHandleRepositoriesCut,
+	"graphrank.team_handle_repositories_unread":                        TeamHandleRepositoriesUnread,
+	"graphrank.team_narrowing_candidates_undecided":                    TeamNarrowingCandidatesUndecided,
+	"graphrank.team_narrowing_offers_undecided":                        TeamNarrowingOffersUndecided,
+	"graphrank.team_narrowing_pool_narrowed":                           TeamNarrowingPoolNarrowed,
+	"graphrank.unknown_trace_stage":                                    UnknownTraceStage,
 	"graphrank.work_item_key_prefix_unread":                            WorkItemKeyPrefixUnread,
 	"mcp.elicitation_outcome":                                          MCPElicitationOutcome,
 	"mcp.hosted_context_scope":                                         MCPHostedContextScope,
@@ -11046,6 +11061,278 @@ func (f AnchorSlotDisplacedFields) SlogArgs() []any {
 	}
 }
 
+// CensusFilteredRefusedFields is graphrank.census_filtered_refused's generated typed construction interface
+// (CHAOS-5516): one Go field per Field CensusFilteredRefused.Fields declares in spec.go.
+type CensusFilteredRefusedFields struct {
+	RequestID string
+	Kind      string
+	Refusal   string
+	// constructed (CHAOS-5516 r1 fix): an UNEXPORTED marker, generated on
+	// every CensusFilteredRefusedFields uniformly, set ONLY by NewCensusFilteredRefusedFields below. A caller
+	// outside this package cannot set an unexported field via a composite
+	// literal -- not partially (one exported field set, the rest at their
+	// Go zero value) and not even by hand-setting every EXPORTED field --
+	// so this is the class fix for "a caller still assembles that event's
+	// field list": no composite literal built outside eventspec, complete or
+	// partial, can ever read as constructed.
+	constructed bool
+}
+
+// NewCensusFilteredRefusedFields is the generated constructor for CensusFilteredRefusedFields -- every
+// field CensusFilteredRefused.Fields declares is a required parameter.
+func NewCensusFilteredRefusedFields(requestID string, kind string, refusal string) CensusFilteredRefusedFields {
+	return CensusFilteredRefusedFields{
+		RequestID:   requestID,
+		Kind:        kind,
+		Refusal:     refusal,
+		constructed: true,
+	}
+}
+
+// IsConstructed reports whether f was built by NewCensusFilteredRefusedFields -- the ONE
+// exported way to read the unexported "constructed" marker from outside
+// this package. false for the Go zero value and for ANY composite literal
+// assembled elsewhere, complete or partial.
+func (f CensusFilteredRefusedFields) IsConstructed() bool { return f.constructed }
+
+// SlogArgs returns CensusFilteredRefused's own declared fields as alternating slog
+// key/value pairs, in the SAME order spec.go declares them. Every
+// free-text string/[]string value is sanitized HERE, at its own
+// construction site inside this function's body -- the shape CHAOS-5544's
+// own instrument (TestNoUnsanitizedLogAttributeInContextFabric) requires.
+func (f CensusFilteredRefusedFields) SlogArgs() []any {
+	return []any{
+		"request_id", contextfabric.SanitizeLogAttr(f.RequestID),
+		"kind", contextfabric.SanitizeLogAttr(f.Kind),
+		"refusal", contextfabric.SanitizeLogAttr(f.Refusal),
+	}
+}
+
+// CensusLinkScopeUnreadFields is graphrank.census_link_scope_unread's generated typed construction interface
+// (CHAOS-5516): one Go field per Field CensusLinkScopeUnread.Fields declares in spec.go.
+type CensusLinkScopeUnreadFields struct {
+	RequestID string
+	Reason    string
+	// constructed (CHAOS-5516 r1 fix): an UNEXPORTED marker, generated on
+	// every CensusLinkScopeUnreadFields uniformly, set ONLY by NewCensusLinkScopeUnreadFields below. A caller
+	// outside this package cannot set an unexported field via a composite
+	// literal -- not partially (one exported field set, the rest at their
+	// Go zero value) and not even by hand-setting every EXPORTED field --
+	// so this is the class fix for "a caller still assembles that event's
+	// field list": no composite literal built outside eventspec, complete or
+	// partial, can ever read as constructed.
+	constructed bool
+}
+
+// NewCensusLinkScopeUnreadFields is the generated constructor for CensusLinkScopeUnreadFields -- every
+// field CensusLinkScopeUnread.Fields declares is a required parameter.
+func NewCensusLinkScopeUnreadFields(requestID string, reason string) CensusLinkScopeUnreadFields {
+	return CensusLinkScopeUnreadFields{
+		RequestID:   requestID,
+		Reason:      reason,
+		constructed: true,
+	}
+}
+
+// IsConstructed reports whether f was built by NewCensusLinkScopeUnreadFields -- the ONE
+// exported way to read the unexported "constructed" marker from outside
+// this package. false for the Go zero value and for ANY composite literal
+// assembled elsewhere, complete or partial.
+func (f CensusLinkScopeUnreadFields) IsConstructed() bool { return f.constructed }
+
+// SlogArgs returns CensusLinkScopeUnread's own declared fields as alternating slog
+// key/value pairs, in the SAME order spec.go declares them. Every
+// free-text string/[]string value is sanitized HERE, at its own
+// construction site inside this function's body -- the shape CHAOS-5544's
+// own instrument (TestNoUnsanitizedLogAttributeInContextFabric) requires.
+func (f CensusLinkScopeUnreadFields) SlogArgs() []any {
+	return []any{
+		"request_id", contextfabric.SanitizeLogAttr(f.RequestID),
+		"reason", contextfabric.SanitizeLogAttr(f.Reason),
+	}
+}
+
+// ComparisonDecisionFields is graphrank.comparison_decision's generated typed construction interface
+// (CHAOS-5516): one Go field per Field ComparisonDecision.Fields declares in spec.go.
+type ComparisonDecisionFields struct {
+	RequestID          string
+	OrgID              string
+	Decision           string
+	PublishedCommitted int
+	UnboundReceipts    int
+	RetrievalDegraded  bool
+	// constructed (CHAOS-5516 r1 fix): an UNEXPORTED marker, generated on
+	// every ComparisonDecisionFields uniformly, set ONLY by NewComparisonDecisionFields below. A caller
+	// outside this package cannot set an unexported field via a composite
+	// literal -- not partially (one exported field set, the rest at their
+	// Go zero value) and not even by hand-setting every EXPORTED field --
+	// so this is the class fix for "a caller still assembles that event's
+	// field list": no composite literal built outside eventspec, complete or
+	// partial, can ever read as constructed.
+	constructed bool
+}
+
+// NewComparisonDecisionFields is the generated constructor for ComparisonDecisionFields -- every
+// field ComparisonDecision.Fields declares is a required parameter.
+func NewComparisonDecisionFields(requestID string, orgID string, decision string, publishedCommitted int, unboundReceipts int, retrievalDegraded bool) ComparisonDecisionFields {
+	return ComparisonDecisionFields{
+		RequestID:          requestID,
+		OrgID:              orgID,
+		Decision:           decision,
+		PublishedCommitted: publishedCommitted,
+		UnboundReceipts:    unboundReceipts,
+		RetrievalDegraded:  retrievalDegraded,
+		constructed:        true,
+	}
+}
+
+// IsConstructed reports whether f was built by NewComparisonDecisionFields -- the ONE
+// exported way to read the unexported "constructed" marker from outside
+// this package. false for the Go zero value and for ANY composite literal
+// assembled elsewhere, complete or partial.
+func (f ComparisonDecisionFields) IsConstructed() bool { return f.constructed }
+
+// SlogArgs returns ComparisonDecision's own declared fields as alternating slog
+// key/value pairs, in the SAME order spec.go declares them. Every
+// free-text string/[]string value is sanitized HERE, at its own
+// construction site inside this function's body -- the shape CHAOS-5544's
+// own instrument (TestNoUnsanitizedLogAttributeInContextFabric) requires.
+func (f ComparisonDecisionFields) SlogArgs() []any {
+	return []any{
+		"request_id", contextfabric.SanitizeLogAttr(f.RequestID),
+		"org_id", contextfabric.SanitizeLogAttr(f.OrgID),
+		"decision", contextfabric.SanitizeLogAttr(f.Decision),
+		"published_committed", f.PublishedCommitted,
+		"unbound_receipts", f.UnboundReceipts,
+		"retrieval_degraded", f.RetrievalDegraded,
+	}
+}
+
+// ComparisonPolicyFields is graphrank.comparison_policy's generated typed construction interface
+// (CHAOS-5516): one Go field per Field ComparisonPolicy.Fields declares in spec.go.
+type ComparisonPolicyFields struct {
+	RequestID                string
+	OrgID                    string
+	Admission                string
+	SlotCount                int
+	QuestionSearchSuppressed bool
+	EvidenceCensusSuppressed bool
+	CandidateBudget          int
+	KindBasis                string
+	KindRefusal              string
+	// constructed (CHAOS-5516 r1 fix): an UNEXPORTED marker, generated on
+	// every ComparisonPolicyFields uniformly, set ONLY by NewComparisonPolicyFields below. A caller
+	// outside this package cannot set an unexported field via a composite
+	// literal -- not partially (one exported field set, the rest at their
+	// Go zero value) and not even by hand-setting every EXPORTED field --
+	// so this is the class fix for "a caller still assembles that event's
+	// field list": no composite literal built outside eventspec, complete or
+	// partial, can ever read as constructed.
+	constructed bool
+}
+
+// NewComparisonPolicyFields is the generated constructor for ComparisonPolicyFields -- every
+// field ComparisonPolicy.Fields declares is a required parameter.
+func NewComparisonPolicyFields(requestID string, orgID string, admission string, slotCount int, questionSearchSuppressed bool, evidenceCensusSuppressed bool, candidateBudget int, kindBasis string, kindRefusal string) ComparisonPolicyFields {
+	return ComparisonPolicyFields{
+		RequestID:                requestID,
+		OrgID:                    orgID,
+		Admission:                admission,
+		SlotCount:                slotCount,
+		QuestionSearchSuppressed: questionSearchSuppressed,
+		EvidenceCensusSuppressed: evidenceCensusSuppressed,
+		CandidateBudget:          candidateBudget,
+		KindBasis:                kindBasis,
+		KindRefusal:              kindRefusal,
+		constructed:              true,
+	}
+}
+
+// IsConstructed reports whether f was built by NewComparisonPolicyFields -- the ONE
+// exported way to read the unexported "constructed" marker from outside
+// this package. false for the Go zero value and for ANY composite literal
+// assembled elsewhere, complete or partial.
+func (f ComparisonPolicyFields) IsConstructed() bool { return f.constructed }
+
+// SlogArgs returns ComparisonPolicy's own declared fields as alternating slog
+// key/value pairs, in the SAME order spec.go declares them. Every
+// free-text string/[]string value is sanitized HERE, at its own
+// construction site inside this function's body -- the shape CHAOS-5544's
+// own instrument (TestNoUnsanitizedLogAttributeInContextFabric) requires.
+func (f ComparisonPolicyFields) SlogArgs() []any {
+	return []any{
+		"request_id", contextfabric.SanitizeLogAttr(f.RequestID),
+		"org_id", contextfabric.SanitizeLogAttr(f.OrgID),
+		"admission", contextfabric.SanitizeLogAttr(f.Admission),
+		"slot_count", f.SlotCount,
+		"question_search_suppressed", f.QuestionSearchSuppressed,
+		"evidence_census_suppressed", f.EvidenceCensusSuppressed,
+		"candidate_budget", f.CandidateBudget,
+		"kind_basis", contextfabric.SanitizeLogAttr(f.KindBasis),
+		"kind_refusal", contextfabric.SanitizeLogAttr(f.KindRefusal),
+	}
+}
+
+// ComparisonReceiptBindingFields is graphrank.comparison_receipt_binding's generated typed construction interface
+// (CHAOS-5516): one Go field per Field ComparisonReceiptBinding.Fields declares in spec.go.
+type ComparisonReceiptBindingFields struct {
+	RequestID          string
+	OrgID              string
+	ReceiptsConsidered int
+	BoundCount         int
+	UnboundCount       int
+	BoundSlotPositions []int
+	// constructed (CHAOS-5516 r1 fix): an UNEXPORTED marker, generated on
+	// every ComparisonReceiptBindingFields uniformly, set ONLY by NewComparisonReceiptBindingFields below. A caller
+	// outside this package cannot set an unexported field via a composite
+	// literal -- not partially (one exported field set, the rest at their
+	// Go zero value) and not even by hand-setting every EXPORTED field --
+	// so this is the class fix for "a caller still assembles that event's
+	// field list": no composite literal built outside eventspec, complete or
+	// partial, can ever read as constructed.
+	constructed bool
+}
+
+// NewComparisonReceiptBindingFields is the generated constructor for ComparisonReceiptBindingFields -- every
+// field ComparisonReceiptBinding.Fields declares is a required parameter.
+func NewComparisonReceiptBindingFields(requestID string, orgID string, receiptsConsidered int, boundCount int, unboundCount int, boundSlotPositions []int) ComparisonReceiptBindingFields {
+	valid := true
+	if boundSlotPositions == nil {
+		valid = false
+	}
+	return ComparisonReceiptBindingFields{
+		RequestID:          requestID,
+		OrgID:              orgID,
+		ReceiptsConsidered: receiptsConsidered,
+		BoundCount:         boundCount,
+		UnboundCount:       unboundCount,
+		BoundSlotPositions: boundSlotPositions,
+		constructed:        valid,
+	}
+}
+
+// IsConstructed reports whether f was built by NewComparisonReceiptBindingFields -- the ONE
+// exported way to read the unexported "constructed" marker from outside
+// this package. false for the Go zero value and for ANY composite literal
+// assembled elsewhere, complete or partial.
+func (f ComparisonReceiptBindingFields) IsConstructed() bool { return f.constructed }
+
+// SlogArgs returns ComparisonReceiptBinding's own declared fields as alternating slog
+// key/value pairs, in the SAME order spec.go declares them. Every
+// free-text string/[]string value is sanitized HERE, at its own
+// construction site inside this function's body -- the shape CHAOS-5544's
+// own instrument (TestNoUnsanitizedLogAttributeInContextFabric) requires.
+func (f ComparisonReceiptBindingFields) SlogArgs() []any {
+	return []any{
+		"request_id", contextfabric.SanitizeLogAttr(f.RequestID),
+		"org_id", contextfabric.SanitizeLogAttr(f.OrgID),
+		"receipts_considered", f.ReceiptsConsidered,
+		"bound_count", f.BoundCount,
+		"unbound_count", f.UnboundCount,
+		"bound_slot_positions", f.BoundSlotPositions,
+	}
+}
+
 // ConfirmedKindRescueFields is graphrank.confirmed_kind_rescue's generated typed construction interface
 // (CHAOS-5516): one Go field per Field ConfirmedKindRescue.Fields declares in spec.go.
 type ConfirmedKindRescueFields struct {
@@ -11522,6 +11809,48 @@ func (f DecisionSummaryFields) SlogArgs() []any {
 		"member_kind_confirmed", contextfabric.SanitizeLogAttr(f.MemberKindConfirmed),
 		"reserved_kinds", contextfabric.SanitizeLogStrings(f.ReservedKinds),
 		"filter_kinds", contextfabric.SanitizeLogStrings(f.FilterKinds),
+	}
+}
+
+// DecisionSummaryRefusedFields is graphrank.decision_summary_refused's generated typed construction interface
+// (CHAOS-5516): one Go field per Field DecisionSummaryRefused.Fields declares in spec.go.
+type DecisionSummaryRefusedFields struct {
+	RequestID string
+	// constructed (CHAOS-5516 r1 fix): an UNEXPORTED marker, generated on
+	// every DecisionSummaryRefusedFields uniformly, set ONLY by NewDecisionSummaryRefusedFields below. A caller
+	// outside this package cannot set an unexported field via a composite
+	// literal -- not partially (one exported field set, the rest at their
+	// Go zero value) and not even by hand-setting every EXPORTED field --
+	// so this is the class fix for "a caller still assembles that event's
+	// field list": no composite literal built outside eventspec, complete or
+	// partial, can ever read as constructed.
+	constructed bool
+}
+
+// NewDecisionSummaryRefusedFields is the generated constructor for DecisionSummaryRefusedFields -- every
+// field DecisionSummaryRefused.Fields declares is a required parameter.
+func NewDecisionSummaryRefusedFields(requestID string) DecisionSummaryRefusedFields {
+	return DecisionSummaryRefusedFields{
+		RequestID:   requestID,
+		constructed: true,
+	}
+}
+
+// IsConstructed reports whether f was built by NewDecisionSummaryRefusedFields -- the ONE
+// exported way to read the unexported "constructed" marker from outside
+// this package. false for the Go zero value and for ANY composite literal
+// assembled elsewhere, complete or partial.
+func (f DecisionSummaryRefusedFields) IsConstructed() bool { return f.constructed }
+
+// SlogArgs returns DecisionSummaryRefused's own declared fields as alternating slog
+// key/value pairs, in the SAME order spec.go declares them. Every
+// free-text string/[]string value is sanitized HERE, at its own
+// construction site inside this function's body -- the shape CHAOS-5544's
+// own instrument (TestNoUnsanitizedLogAttributeInContextFabric) requires.
+func (f DecisionSummaryRefusedFields) SlogArgs() []any {
+	return []any{
+		"request_id", contextfabric.SanitizeLogAttr(f.RequestID),
+		"stage", "decision_summary",
 	}
 }
 
@@ -12762,6 +13091,77 @@ func (f OfferPoolSummaryFields) SlogArgs() []any {
 	}
 }
 
+// OperandSlotFields is graphrank.operand_slot's generated typed construction interface
+// (CHAOS-5516): one Go field per Field OperandSlot.Fields declares in spec.go.
+type OperandSlotFields struct {
+	RequestID         string
+	OrgID             string
+	SlotPosition      int
+	SlotKind          string
+	TermCount         int
+	CandidateCount    int
+	CommittedCount    int
+	Outcome           string
+	ReceiptBound      bool
+	RetrievalDegraded bool
+	SearchLimit       int
+	// constructed (CHAOS-5516 r1 fix): an UNEXPORTED marker, generated on
+	// every OperandSlotFields uniformly, set ONLY by NewOperandSlotFields below. A caller
+	// outside this package cannot set an unexported field via a composite
+	// literal -- not partially (one exported field set, the rest at their
+	// Go zero value) and not even by hand-setting every EXPORTED field --
+	// so this is the class fix for "a caller still assembles that event's
+	// field list": no composite literal built outside eventspec, complete or
+	// partial, can ever read as constructed.
+	constructed bool
+}
+
+// NewOperandSlotFields is the generated constructor for OperandSlotFields -- every
+// field OperandSlot.Fields declares is a required parameter.
+func NewOperandSlotFields(requestID string, orgID string, slotPosition int, slotKind string, termCount int, candidateCount int, committedCount int, outcome string, receiptBound bool, retrievalDegraded bool, searchLimit int) OperandSlotFields {
+	return OperandSlotFields{
+		RequestID:         requestID,
+		OrgID:             orgID,
+		SlotPosition:      slotPosition,
+		SlotKind:          slotKind,
+		TermCount:         termCount,
+		CandidateCount:    candidateCount,
+		CommittedCount:    committedCount,
+		Outcome:           outcome,
+		ReceiptBound:      receiptBound,
+		RetrievalDegraded: retrievalDegraded,
+		SearchLimit:       searchLimit,
+		constructed:       true,
+	}
+}
+
+// IsConstructed reports whether f was built by NewOperandSlotFields -- the ONE
+// exported way to read the unexported "constructed" marker from outside
+// this package. false for the Go zero value and for ANY composite literal
+// assembled elsewhere, complete or partial.
+func (f OperandSlotFields) IsConstructed() bool { return f.constructed }
+
+// SlogArgs returns OperandSlot's own declared fields as alternating slog
+// key/value pairs, in the SAME order spec.go declares them. Every
+// free-text string/[]string value is sanitized HERE, at its own
+// construction site inside this function's body -- the shape CHAOS-5544's
+// own instrument (TestNoUnsanitizedLogAttributeInContextFabric) requires.
+func (f OperandSlotFields) SlogArgs() []any {
+	return []any{
+		"request_id", contextfabric.SanitizeLogAttr(f.RequestID),
+		"org_id", contextfabric.SanitizeLogAttr(f.OrgID),
+		"slot_position", f.SlotPosition,
+		"slot_kind", contextfabric.SanitizeLogAttr(f.SlotKind),
+		"term_count", f.TermCount,
+		"candidate_count", f.CandidateCount,
+		"committed_count", f.CommittedCount,
+		"outcome", contextfabric.SanitizeLogAttr(f.Outcome),
+		"receipt_bound", f.ReceiptBound,
+		"retrieval_degraded", f.RetrievalDegraded,
+		"search_limit", f.SearchLimit,
+	}
+}
+
 // PageHintLookupFields is graphrank.page_hint_lookup's generated typed construction interface
 // (CHAOS-5516): one Go field per Field PageHintLookup.Fields declares in spec.go.
 type PageHintLookupFields struct {
@@ -12831,6 +13231,63 @@ func (f PageHintLookupFields) SlogArgs() []any {
 		"label_fallback_by_kind", f.LabelFallbackByKind,
 		"unresolved_by_kind", f.UnresolvedByKind,
 		"other_kind_by_kind", f.OtherKindByKind,
+	}
+}
+
+// RankedCutCandidateFields is graphrank.ranked_cut's generated typed construction interface
+// (CHAOS-5516): one Go field per Field RankedCutCandidate.Fields declares in spec.go.
+type RankedCutCandidateFields struct {
+	RequestID          string
+	SubjectKind        string
+	SubjectCanonicalID string
+	Rank               int
+	Survived           bool
+	CoverageBypass     bool
+	// constructed (CHAOS-5516 r1 fix): an UNEXPORTED marker, generated on
+	// every RankedCutCandidateFields uniformly, set ONLY by NewRankedCutCandidateFields below. A caller
+	// outside this package cannot set an unexported field via a composite
+	// literal -- not partially (one exported field set, the rest at their
+	// Go zero value) and not even by hand-setting every EXPORTED field --
+	// so this is the class fix for "a caller still assembles that event's
+	// field list": no composite literal built outside eventspec, complete or
+	// partial, can ever read as constructed.
+	constructed bool
+}
+
+// NewRankedCutCandidateFields is the generated constructor for RankedCutCandidateFields -- every
+// field RankedCutCandidate.Fields declares is a required parameter.
+func NewRankedCutCandidateFields(requestID string, subjectKind string, subjectCanonicalID string, rank int, survived bool, coverageBypass bool) RankedCutCandidateFields {
+	return RankedCutCandidateFields{
+		RequestID:          requestID,
+		SubjectKind:        subjectKind,
+		SubjectCanonicalID: subjectCanonicalID,
+		Rank:               rank,
+		Survived:           survived,
+		CoverageBypass:     coverageBypass,
+		constructed:        true,
+	}
+}
+
+// IsConstructed reports whether f was built by NewRankedCutCandidateFields -- the ONE
+// exported way to read the unexported "constructed" marker from outside
+// this package. false for the Go zero value and for ANY composite literal
+// assembled elsewhere, complete or partial.
+func (f RankedCutCandidateFields) IsConstructed() bool { return f.constructed }
+
+// SlogArgs returns RankedCutCandidate's own declared fields as alternating slog
+// key/value pairs, in the SAME order spec.go declares them. Every
+// free-text string/[]string value is sanitized HERE, at its own
+// construction site inside this function's body -- the shape CHAOS-5544's
+// own instrument (TestNoUnsanitizedLogAttributeInContextFabric) requires.
+func (f RankedCutCandidateFields) SlogArgs() []any {
+	return []any{
+		"request_id", contextfabric.SanitizeLogAttr(f.RequestID),
+		"stage", "ranked_cut",
+		"subject_kind", contextfabric.SanitizeLogAttr(f.SubjectKind),
+		"subject_canonical_id", contextfabric.SanitizeLogAttr(f.SubjectCanonicalID),
+		"rank", f.Rank,
+		"survived", f.Survived,
+		"coverage_bypass", f.CoverageBypass,
 	}
 }
 
@@ -12910,6 +13367,53 @@ func (f RankedCutSummaryFields) SlogArgs() []any {
 		"anchor_slot_displaced", f.AnchorSlotDisplaced,
 		"pool_truncated_n", f.PoolTruncatedN,
 		"declared_kind_rescue", f.DeclaredKindRescue,
+	}
+}
+
+// RawRetrievalSignalFields is graphrank.raw_retrieval_signal's generated typed construction interface
+// (CHAOS-5516): one Go field per Field RawRetrievalSignal.Fields declares in spec.go.
+type RawRetrievalSignalFields struct {
+	RequestID  string
+	SubjectKey string
+	Mechanism  string
+	// constructed (CHAOS-5516 r1 fix): an UNEXPORTED marker, generated on
+	// every RawRetrievalSignalFields uniformly, set ONLY by NewRawRetrievalSignalFields below. A caller
+	// outside this package cannot set an unexported field via a composite
+	// literal -- not partially (one exported field set, the rest at their
+	// Go zero value) and not even by hand-setting every EXPORTED field --
+	// so this is the class fix for "a caller still assembles that event's
+	// field list": no composite literal built outside eventspec, complete or
+	// partial, can ever read as constructed.
+	constructed bool
+}
+
+// NewRawRetrievalSignalFields is the generated constructor for RawRetrievalSignalFields -- every
+// field RawRetrievalSignal.Fields declares is a required parameter.
+func NewRawRetrievalSignalFields(requestID string, subjectKey string, mechanism string) RawRetrievalSignalFields {
+	return RawRetrievalSignalFields{
+		RequestID:   requestID,
+		SubjectKey:  subjectKey,
+		Mechanism:   mechanism,
+		constructed: true,
+	}
+}
+
+// IsConstructed reports whether f was built by NewRawRetrievalSignalFields -- the ONE
+// exported way to read the unexported "constructed" marker from outside
+// this package. false for the Go zero value and for ANY composite literal
+// assembled elsewhere, complete or partial.
+func (f RawRetrievalSignalFields) IsConstructed() bool { return f.constructed }
+
+// SlogArgs returns RawRetrievalSignal's own declared fields as alternating slog
+// key/value pairs, in the SAME order spec.go declares them. Every
+// free-text string/[]string value is sanitized HERE, at its own
+// construction site inside this function's body -- the shape CHAOS-5544's
+// own instrument (TestNoUnsanitizedLogAttributeInContextFabric) requires.
+func (f RawRetrievalSignalFields) SlogArgs() []any {
+	return []any{
+		"request_id", contextfabric.SanitizeLogAttr(f.RequestID),
+		"subject_key", contextfabric.SanitizeLogAttr(f.SubjectKey),
+		"mechanism", contextfabric.SanitizeLogAttr(f.Mechanism),
 	}
 }
 
@@ -13250,6 +13754,273 @@ func (f SliceBSurvivorVerdictSummaryFields) SlogArgs() []any {
 		"neutral_count", f.NeutralCount,
 		"eliminated_count", f.EliminatedCount,
 		"eliminated_ids", contextfabric.SanitizeLogStrings(f.EliminatedIDs),
+	}
+}
+
+// TeamHandleRepositoriesCutFields is graphrank.team_handle_repositories_cut's generated typed construction interface
+// (CHAOS-5516): one Go field per Field TeamHandleRepositoriesCut.Fields declares in spec.go.
+type TeamHandleRepositoriesCutFields struct {
+	RequestID        string
+	Kind             string
+	RepositoriesRead int
+	Limit            int
+	// constructed (CHAOS-5516 r1 fix): an UNEXPORTED marker, generated on
+	// every TeamHandleRepositoriesCutFields uniformly, set ONLY by NewTeamHandleRepositoriesCutFields below. A caller
+	// outside this package cannot set an unexported field via a composite
+	// literal -- not partially (one exported field set, the rest at their
+	// Go zero value) and not even by hand-setting every EXPORTED field --
+	// so this is the class fix for "a caller still assembles that event's
+	// field list": no composite literal built outside eventspec, complete or
+	// partial, can ever read as constructed.
+	constructed bool
+}
+
+// NewTeamHandleRepositoriesCutFields is the generated constructor for TeamHandleRepositoriesCutFields -- every
+// field TeamHandleRepositoriesCut.Fields declares is a required parameter.
+func NewTeamHandleRepositoriesCutFields(requestID string, kind string, repositoriesRead int, limit int) TeamHandleRepositoriesCutFields {
+	return TeamHandleRepositoriesCutFields{
+		RequestID:        requestID,
+		Kind:             kind,
+		RepositoriesRead: repositoriesRead,
+		Limit:            limit,
+		constructed:      true,
+	}
+}
+
+// IsConstructed reports whether f was built by NewTeamHandleRepositoriesCutFields -- the ONE
+// exported way to read the unexported "constructed" marker from outside
+// this package. false for the Go zero value and for ANY composite literal
+// assembled elsewhere, complete or partial.
+func (f TeamHandleRepositoriesCutFields) IsConstructed() bool { return f.constructed }
+
+// SlogArgs returns TeamHandleRepositoriesCut's own declared fields as alternating slog
+// key/value pairs, in the SAME order spec.go declares them. Every
+// free-text string/[]string value is sanitized HERE, at its own
+// construction site inside this function's body -- the shape CHAOS-5544's
+// own instrument (TestNoUnsanitizedLogAttributeInContextFabric) requires.
+func (f TeamHandleRepositoriesCutFields) SlogArgs() []any {
+	return []any{
+		"request_id", contextfabric.SanitizeLogAttr(f.RequestID),
+		"kind", contextfabric.SanitizeLogAttr(f.Kind),
+		"repositories_read", f.RepositoriesRead,
+		"limit", f.Limit,
+	}
+}
+
+// TeamHandleRepositoriesUnreadFields is graphrank.team_handle_repositories_unread's generated typed construction interface
+// (CHAOS-5516): one Go field per Field TeamHandleRepositoriesUnread.Fields declares in spec.go.
+type TeamHandleRepositoriesUnreadFields struct {
+	RequestID string
+	Kind      string
+	// constructed (CHAOS-5516 r1 fix): an UNEXPORTED marker, generated on
+	// every TeamHandleRepositoriesUnreadFields uniformly, set ONLY by NewTeamHandleRepositoriesUnreadFields below. A caller
+	// outside this package cannot set an unexported field via a composite
+	// literal -- not partially (one exported field set, the rest at their
+	// Go zero value) and not even by hand-setting every EXPORTED field --
+	// so this is the class fix for "a caller still assembles that event's
+	// field list": no composite literal built outside eventspec, complete or
+	// partial, can ever read as constructed.
+	constructed bool
+}
+
+// NewTeamHandleRepositoriesUnreadFields is the generated constructor for TeamHandleRepositoriesUnreadFields -- every
+// field TeamHandleRepositoriesUnread.Fields declares is a required parameter.
+func NewTeamHandleRepositoriesUnreadFields(requestID string, kind string) TeamHandleRepositoriesUnreadFields {
+	return TeamHandleRepositoriesUnreadFields{
+		RequestID:   requestID,
+		Kind:        kind,
+		constructed: true,
+	}
+}
+
+// IsConstructed reports whether f was built by NewTeamHandleRepositoriesUnreadFields -- the ONE
+// exported way to read the unexported "constructed" marker from outside
+// this package. false for the Go zero value and for ANY composite literal
+// assembled elsewhere, complete or partial.
+func (f TeamHandleRepositoriesUnreadFields) IsConstructed() bool { return f.constructed }
+
+// SlogArgs returns TeamHandleRepositoriesUnread's own declared fields as alternating slog
+// key/value pairs, in the SAME order spec.go declares them. Every
+// free-text string/[]string value is sanitized HERE, at its own
+// construction site inside this function's body -- the shape CHAOS-5544's
+// own instrument (TestNoUnsanitizedLogAttributeInContextFabric) requires.
+func (f TeamHandleRepositoriesUnreadFields) SlogArgs() []any {
+	return []any{
+		"request_id", contextfabric.SanitizeLogAttr(f.RequestID),
+		"kind", contextfabric.SanitizeLogAttr(f.Kind),
+	}
+}
+
+// TeamNarrowingCandidatesUndecidedFields is graphrank.team_narrowing_candidates_undecided's generated typed construction interface
+// (CHAOS-5516): one Go field per Field TeamNarrowingCandidatesUndecided.Fields declares in spec.go.
+type TeamNarrowingCandidatesUndecidedFields struct {
+	RequestID string
+	// constructed (CHAOS-5516 r1 fix): an UNEXPORTED marker, generated on
+	// every TeamNarrowingCandidatesUndecidedFields uniformly, set ONLY by NewTeamNarrowingCandidatesUndecidedFields below. A caller
+	// outside this package cannot set an unexported field via a composite
+	// literal -- not partially (one exported field set, the rest at their
+	// Go zero value) and not even by hand-setting every EXPORTED field --
+	// so this is the class fix for "a caller still assembles that event's
+	// field list": no composite literal built outside eventspec, complete or
+	// partial, can ever read as constructed.
+	constructed bool
+}
+
+// NewTeamNarrowingCandidatesUndecidedFields is the generated constructor for TeamNarrowingCandidatesUndecidedFields -- every
+// field TeamNarrowingCandidatesUndecided.Fields declares is a required parameter.
+func NewTeamNarrowingCandidatesUndecidedFields(requestID string) TeamNarrowingCandidatesUndecidedFields {
+	return TeamNarrowingCandidatesUndecidedFields{
+		RequestID:   requestID,
+		constructed: true,
+	}
+}
+
+// IsConstructed reports whether f was built by NewTeamNarrowingCandidatesUndecidedFields -- the ONE
+// exported way to read the unexported "constructed" marker from outside
+// this package. false for the Go zero value and for ANY composite literal
+// assembled elsewhere, complete or partial.
+func (f TeamNarrowingCandidatesUndecidedFields) IsConstructed() bool { return f.constructed }
+
+// SlogArgs returns TeamNarrowingCandidatesUndecided's own declared fields as alternating slog
+// key/value pairs, in the SAME order spec.go declares them. Every
+// free-text string/[]string value is sanitized HERE, at its own
+// construction site inside this function's body -- the shape CHAOS-5544's
+// own instrument (TestNoUnsanitizedLogAttributeInContextFabric) requires.
+func (f TeamNarrowingCandidatesUndecidedFields) SlogArgs() []any {
+	return []any{
+		"request_id", contextfabric.SanitizeLogAttr(f.RequestID),
+	}
+}
+
+// TeamNarrowingOffersUndecidedFields is graphrank.team_narrowing_offers_undecided's generated typed construction interface
+// (CHAOS-5516): one Go field per Field TeamNarrowingOffersUndecided.Fields declares in spec.go.
+type TeamNarrowingOffersUndecidedFields struct {
+	RequestID string
+	// constructed (CHAOS-5516 r1 fix): an UNEXPORTED marker, generated on
+	// every TeamNarrowingOffersUndecidedFields uniformly, set ONLY by NewTeamNarrowingOffersUndecidedFields below. A caller
+	// outside this package cannot set an unexported field via a composite
+	// literal -- not partially (one exported field set, the rest at their
+	// Go zero value) and not even by hand-setting every EXPORTED field --
+	// so this is the class fix for "a caller still assembles that event's
+	// field list": no composite literal built outside eventspec, complete or
+	// partial, can ever read as constructed.
+	constructed bool
+}
+
+// NewTeamNarrowingOffersUndecidedFields is the generated constructor for TeamNarrowingOffersUndecidedFields -- every
+// field TeamNarrowingOffersUndecided.Fields declares is a required parameter.
+func NewTeamNarrowingOffersUndecidedFields(requestID string) TeamNarrowingOffersUndecidedFields {
+	return TeamNarrowingOffersUndecidedFields{
+		RequestID:   requestID,
+		constructed: true,
+	}
+}
+
+// IsConstructed reports whether f was built by NewTeamNarrowingOffersUndecidedFields -- the ONE
+// exported way to read the unexported "constructed" marker from outside
+// this package. false for the Go zero value and for ANY composite literal
+// assembled elsewhere, complete or partial.
+func (f TeamNarrowingOffersUndecidedFields) IsConstructed() bool { return f.constructed }
+
+// SlogArgs returns TeamNarrowingOffersUndecided's own declared fields as alternating slog
+// key/value pairs, in the SAME order spec.go declares them. Every
+// free-text string/[]string value is sanitized HERE, at its own
+// construction site inside this function's body -- the shape CHAOS-5544's
+// own instrument (TestNoUnsanitizedLogAttributeInContextFabric) requires.
+func (f TeamNarrowingOffersUndecidedFields) SlogArgs() []any {
+	return []any{
+		"request_id", contextfabric.SanitizeLogAttr(f.RequestID),
+	}
+}
+
+// TeamNarrowingPoolNarrowedFields is graphrank.team_narrowing_pool_narrowed's generated typed construction interface
+// (CHAOS-5516): one Go field per Field TeamNarrowingPoolNarrowed.Fields declares in spec.go.
+type TeamNarrowingPoolNarrowedFields struct {
+	RequestID string
+	Dropped   int
+	Kept      int
+	// constructed (CHAOS-5516 r1 fix): an UNEXPORTED marker, generated on
+	// every TeamNarrowingPoolNarrowedFields uniformly, set ONLY by NewTeamNarrowingPoolNarrowedFields below. A caller
+	// outside this package cannot set an unexported field via a composite
+	// literal -- not partially (one exported field set, the rest at their
+	// Go zero value) and not even by hand-setting every EXPORTED field --
+	// so this is the class fix for "a caller still assembles that event's
+	// field list": no composite literal built outside eventspec, complete or
+	// partial, can ever read as constructed.
+	constructed bool
+}
+
+// NewTeamNarrowingPoolNarrowedFields is the generated constructor for TeamNarrowingPoolNarrowedFields -- every
+// field TeamNarrowingPoolNarrowed.Fields declares is a required parameter.
+func NewTeamNarrowingPoolNarrowedFields(requestID string, dropped int, kept int) TeamNarrowingPoolNarrowedFields {
+	return TeamNarrowingPoolNarrowedFields{
+		RequestID:   requestID,
+		Dropped:     dropped,
+		Kept:        kept,
+		constructed: true,
+	}
+}
+
+// IsConstructed reports whether f was built by NewTeamNarrowingPoolNarrowedFields -- the ONE
+// exported way to read the unexported "constructed" marker from outside
+// this package. false for the Go zero value and for ANY composite literal
+// assembled elsewhere, complete or partial.
+func (f TeamNarrowingPoolNarrowedFields) IsConstructed() bool { return f.constructed }
+
+// SlogArgs returns TeamNarrowingPoolNarrowed's own declared fields as alternating slog
+// key/value pairs, in the SAME order spec.go declares them. Every
+// free-text string/[]string value is sanitized HERE, at its own
+// construction site inside this function's body -- the shape CHAOS-5544's
+// own instrument (TestNoUnsanitizedLogAttributeInContextFabric) requires.
+func (f TeamNarrowingPoolNarrowedFields) SlogArgs() []any {
+	return []any{
+		"request_id", contextfabric.SanitizeLogAttr(f.RequestID),
+		"dropped", f.Dropped,
+		"kept", f.Kept,
+	}
+}
+
+// UnknownTraceStageFields is graphrank.unknown_trace_stage's generated typed construction interface
+// (CHAOS-5516): one Go field per Field UnknownTraceStage.Fields declares in spec.go.
+type UnknownTraceStageFields struct {
+	RequestID string
+	Stage     string
+	// constructed (CHAOS-5516 r1 fix): an UNEXPORTED marker, generated on
+	// every UnknownTraceStageFields uniformly, set ONLY by NewUnknownTraceStageFields below. A caller
+	// outside this package cannot set an unexported field via a composite
+	// literal -- not partially (one exported field set, the rest at their
+	// Go zero value) and not even by hand-setting every EXPORTED field --
+	// so this is the class fix for "a caller still assembles that event's
+	// field list": no composite literal built outside eventspec, complete or
+	// partial, can ever read as constructed.
+	constructed bool
+}
+
+// NewUnknownTraceStageFields is the generated constructor for UnknownTraceStageFields -- every
+// field UnknownTraceStage.Fields declares is a required parameter.
+func NewUnknownTraceStageFields(requestID string, stage string) UnknownTraceStageFields {
+	return UnknownTraceStageFields{
+		RequestID:   requestID,
+		Stage:       stage,
+		constructed: true,
+	}
+}
+
+// IsConstructed reports whether f was built by NewUnknownTraceStageFields -- the ONE
+// exported way to read the unexported "constructed" marker from outside
+// this package. false for the Go zero value and for ANY composite literal
+// assembled elsewhere, complete or partial.
+func (f UnknownTraceStageFields) IsConstructed() bool { return f.constructed }
+
+// SlogArgs returns UnknownTraceStage's own declared fields as alternating slog
+// key/value pairs, in the SAME order spec.go declares them. Every
+// free-text string/[]string value is sanitized HERE, at its own
+// construction site inside this function's body -- the shape CHAOS-5544's
+// own instrument (TestNoUnsanitizedLogAttributeInContextFabric) requires.
+func (f UnknownTraceStageFields) SlogArgs() []any {
+	return []any{
+		"request_id", contextfabric.SanitizeLogAttr(f.RequestID),
+		"stage", contextfabric.SanitizeLogAttr(f.Stage),
 	}
 }
 

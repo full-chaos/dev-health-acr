@@ -204,6 +204,10 @@ const (
 	// counted, which slog renders as JSON null; a Nullable field accepts null
 	// and a field that is not Nullable refuses it.
 	FieldCountMap FieldType = "count_map"
+	// FieldIntSlice: a JSON array of whole numbers (a Go []int or []int64),
+	// such as the slot positions a comparison bound. MaxItems bounds it as it
+	// bounds the other slices.
+	FieldIntSlice FieldType = "int_slice"
 )
 
 // Field is one key on one event variant's emitted line.
@@ -6331,6 +6335,21 @@ var All = []Event{
 	DevhealthsourceTableReadPage,
 	DevhealthsourceTableReadDrained,
 	DevhealthsourceTableReadNotNew,
+	ComparisonPolicy,
+	OperandSlot,
+	ComparisonReceiptBinding,
+	ComparisonDecision,
+	CensusLinkScopeUnread,
+	CensusFilteredRefused,
+	TeamHandleRepositoriesUnread,
+	TeamHandleRepositoriesCut,
+	TeamNarrowingCandidatesUndecided,
+	TeamNarrowingPoolNarrowed,
+	TeamNarrowingOffersUndecided,
+	DecisionSummaryRefused,
+	RankedCutCandidate,
+	UnknownTraceStage,
+	RawRetrievalSignal,
 }
 
 // CountPopulationScope (CHAOS-5775) is the Info line for whether a served

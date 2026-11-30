@@ -482,6 +482,36 @@ func goVarName(e Event) string {
 		return "InferredWindowGate"
 	case InterpretationTerms.ID:
 		return "InterpretationTerms"
+	case ComparisonPolicy.ID:
+		return "ComparisonPolicy"
+	case OperandSlot.ID:
+		return "OperandSlot"
+	case ComparisonReceiptBinding.ID:
+		return "ComparisonReceiptBinding"
+	case ComparisonDecision.ID:
+		return "ComparisonDecision"
+	case CensusLinkScopeUnread.ID:
+		return "CensusLinkScopeUnread"
+	case CensusFilteredRefused.ID:
+		return "CensusFilteredRefused"
+	case TeamHandleRepositoriesUnread.ID:
+		return "TeamHandleRepositoriesUnread"
+	case TeamHandleRepositoriesCut.ID:
+		return "TeamHandleRepositoriesCut"
+	case TeamNarrowingCandidatesUndecided.ID:
+		return "TeamNarrowingCandidatesUndecided"
+	case TeamNarrowingPoolNarrowed.ID:
+		return "TeamNarrowingPoolNarrowed"
+	case TeamNarrowingOffersUndecided.ID:
+		return "TeamNarrowingOffersUndecided"
+	case DecisionSummaryRefused.ID:
+		return "DecisionSummaryRefused"
+	case RankedCutCandidate.ID:
+		return "RankedCutCandidate"
+	case UnknownTraceStage.ID:
+		return "UnknownTraceStage"
+	case RawRetrievalSignal.ID:
+		return "RawRetrievalSignal"
 	default:
 		panic("eventspec: goVarName has no mapping for " + e.ID + " -- add one before regenerating")
 	}
@@ -559,6 +589,8 @@ func goFieldType(t FieldType) string {
 		return "bool"
 	case FieldStringSlice:
 		return "[]string"
+	case FieldIntSlice:
+		return "[]int"
 	case FieldObjectSlice:
 		return "[]map[string]any"
 	case FieldCountMap:
@@ -633,7 +665,7 @@ func writeTypedConstruction(b *bytes.Buffer, e Event) {
 		if isFixedStageField(f) || f.Presence != PresenceRequired {
 			continue
 		}
-		if f.Type != FieldStringSlice && f.Type != FieldObjectSlice {
+		if f.Type != FieldStringSlice && f.Type != FieldObjectSlice && f.Type != FieldIntSlice {
 			continue
 		}
 		hasSliceCheck = true
@@ -645,7 +677,7 @@ func writeTypedConstruction(b *bytes.Buffer, e Event) {
 			if isFixedStageField(f) || f.Presence != PresenceRequired {
 				continue
 			}
-			if f.Type != FieldStringSlice && f.Type != FieldObjectSlice {
+			if f.Type != FieldStringSlice && f.Type != FieldObjectSlice && f.Type != FieldIntSlice {
 				continue
 			}
 			param := lowerFirst(snakeToPascal(f.Key))

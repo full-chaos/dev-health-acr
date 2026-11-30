@@ -27,6 +27,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/full-chaos/dev-health-acr/internal/contextfabric"
+	"github.com/full-chaos/dev-health-acr/internal/contextfabric/eventspec"
 	"github.com/full-chaos/dev-health-acr/internal/storage"
 )
 
@@ -41,23 +42,23 @@ type operandSlotState string
 
 const (
 	// operandSlotResolved: exactly one winner, of this slot's stated kind.
-	operandSlotResolved operandSlotState = "resolved"
+	operandSlotResolved operandSlotState = eventspec.OperandSlotResolved
 	// operandSlotNoCandidate: retrieval found nothing for this operand's own
 	// terms. The user is asked to RESTATE this side, not to choose.
-	operandSlotNoCandidate operandSlotState = "no_candidate"
+	operandSlotNoCandidate operandSlotState = eventspec.OperandSlotNoCandidate
 	// operandSlotAmbiguous: more than one candidate and no unique winner.
-	operandSlotAmbiguous operandSlotState = "ambiguous"
+	operandSlotAmbiguous operandSlotState = eventspec.OperandSlotAmbiguous
 	// operandSlotWrongKind: a winner was found but its subject kind is not
 	// the kind the question stated for this operand.
-	operandSlotWrongKind operandSlotState = "wrong_kind"
+	operandSlotWrongKind operandSlotState = eventspec.OperandSlotWrongKind
 	// operandSlotOverCommitted: more than one subject bound to this one slot.
 	// Admissible cardinality here is ZERO OR ONE; more is refused rather than
 	// narrowed, because choosing between them is the guess this design exists
 	// to avoid.
-	operandSlotOverCommitted operandSlotState = "over_committed"
+	operandSlotOverCommitted operandSlotState = eventspec.OperandSlotOverCommitted
 	// operandSlotScoped: a scoped operand. Never resolved by this dispatch -- the
 	// state exists so the hold can describe the side it is holding.
-	operandSlotScoped operandSlotState = "scoped"
+	operandSlotScoped operandSlotState = eventspec.OperandSlotScoped
 )
 
 // operandSlotRun is ONE operand's run: what was retrieved for its own terms,

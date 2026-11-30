@@ -476,6 +476,15 @@ const (
 	ComparisonOutOfCutUnstatedKind ComparisonAdmission = "out_of_cut_unstated_kind"
 )
 
+// ComparisonAdmissionVocabulary is the closed set of admissions the comparison
+// policy line names.
+func ComparisonAdmissionVocabulary() []string {
+	return []string{
+		string(ComparisonNotAComparison), string(ComparisonAdmittedNamedPair), string(ComparisonHeldScopedOperand),
+		string(ComparisonOutOfCutOperandCount), string(ComparisonOutOfCutUnstatedKind),
+	}
+}
+
 // ComparisonOperandSlot is ONE operand's structural description, in the
 // frame's own operand order.
 //

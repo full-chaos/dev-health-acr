@@ -6,6 +6,7 @@ import (
 	"sync"
 
 	"github.com/full-chaos/dev-health-acr/internal/contextfabric"
+	"github.com/full-chaos/dev-health-acr/internal/contextfabric/eventspec"
 )
 
 // A work item is in a requested repository scope when it is linked to a pull
@@ -160,11 +161,11 @@ func linkScopedSatisfier(attestation Attestation, kind contextfabric.SubjectKind
 func linkScopeFailure(err error) string {
 	switch {
 	case errors.Is(err, errLinkScopeUnavailable):
-		return "link_read_unavailable"
+		return eventspec.CensusLinkScopeReadUnavailable
 	case errors.Is(err, errLinkScopeCut):
-		return "link_read_cut"
+		return eventspec.CensusLinkScopeReadCut
 	case errors.Is(err, errLinkScopeUnlisted):
-		return "satisfiers_unlisted"
+		return eventspec.CensusLinkScopeSatisfiersUnlisted
 	}
-	return "link_read_failed"
+	return eventspec.CensusLinkScopeReadFailed
 }

@@ -7,10 +7,11 @@ import (
 )
 
 // unboundedEvents is the reviewed list of zero_or_many_per_request events that
-// carry no MaxLinesPerScope. Each one is a devhealthfacts provider line whose
-// number follows the reads a provider makes for a request (or the teams one
-// read covers), a quantity the request does not fix; the certifier cannot
-// count it per scope, so the declaration states why instead of a number.
+// carry no MaxLinesPerScope. Each one is a line whose number follows a
+// quantity the request does not fix: the reads a provider makes (or the teams
+// one read covers), or, for the graphrank Debug traces, the candidates a
+// retrieval returns; the certifier cannot count it per scope, so the
+// declaration states why instead of a number.
 // Adding an event here is a reviewed exemption.
 var unboundedEvents = []string{
 	"contextfabric.work_item_link_reach",
@@ -30,6 +31,9 @@ var unboundedEvents = []string{
 	"devhealthsource.table_read_drained",
 	"devhealthsource.table_read_not_new",
 	"devhealthsource.table_read_page",
+	"graphrank.ranked_cut",
+	"graphrank.raw_retrieval_signal",
+	"graphrank.unknown_trace_stage",
 }
 
 // TestEveryZeroOrManyEventIsBoundedExceptTheListedOnes requires every
