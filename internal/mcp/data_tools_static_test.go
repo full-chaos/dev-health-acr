@@ -29,13 +29,8 @@ import (
 var personWords = []string{"author", "reviewer", "assignee", "maintainer", "developer", "login", "email", "identity", "user", "committer", "actor", "createdby"}
 
 // personFieldExceptions is the list of explicit exceptions. The design says
-// there must be none; the test below holds it to the one written false positive:
-// developerState is the NewestDayState read state of a cognitiveLoad day, an enum
-// (MEASURED or NO_ROWS) that names no person. The same reason is written in the
-// operation policy declaration (cmd/operationpolicy/policy.go).
-var personFieldExceptions = map[string]string{
-	"cognitiveLoad.signals[*].developerState": "NewestDayState read state of the day, not a person",
-}
+// there must be none; the test below holds it empty.
+var personFieldExceptions = map[string]string{}
 
 var wordSplit = regexp.MustCompile(`[A-Z]?[a-z]+|[A-Z]+[a-z]*|[0-9]+`)
 
@@ -180,8 +175,8 @@ func schemaPropertyHits(node any, path string, inspected *int) []string {
 }
 
 func TestNoPersonDataInAnyDataToolDefinition(t *testing.T) {
-	if len(personFieldExceptions) != 1 || personFieldExceptions["cognitiveLoad.signals[*].developerState"] == "" {
-		t.Fatalf("design J.5 T7: the only exception is the cognitiveLoad developerState read state, found %v", personFieldExceptions)
+	if len(personFieldExceptions) != 0 {
+		t.Fatalf("design J.5 T7: there must be no exceptions, found %d", len(personFieldExceptions))
 	}
 	var all []string
 	total := 0

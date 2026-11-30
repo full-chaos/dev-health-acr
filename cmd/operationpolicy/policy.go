@@ -129,8 +129,6 @@ var measures = []string{"COUNT", "PR_REWORK_RATIO", "CYCLE_TIME_HOURS", "THROUGH
 // the org, not a person (CHAOS-7202).
 const limitingFactorNotPerson = "false positive: the token actor matches inside limitingFactor (Factor); the object is a generated org-level claim, not a person"
 
-const developerStateNotPerson = "false positive: the token developer matches inside developerState; the field is the NewestDayState read state of the day (MEASURED or NO_ROWS), not a person"
-
 const workGraphWithheldEvidence = "free text evidence string; not all producers were read and it may carry person content (RM §11, §13; design D.3: evidence is not an allowed output path)"
 
 func workGraphFilters(extra map[string]variableDecl) map[string]variableDecl {
@@ -440,9 +438,6 @@ func declaredPolicyFor(scoped bool) policyDeclaration {
 					"input.teamId":    teamID,
 				},
 				Notes: []string{"input.teamId is required: without it the call is refused with scope_required"},
-				OutputExceptions: map[string]string{
-					"cognitiveLoad.signals[*].developerState": developerStateNotPerson,
-				},
 				RefusedPaths: map[string]dr.Refusal{
 					"input.repoId": refuse(dr.RefusalVariableNotAllowed, "a repository-only read returns org-wide team ratios ([ops] cognitiveload/cognitiveload.go:178-195,343-356; RM §7, design D.3)"),
 				},

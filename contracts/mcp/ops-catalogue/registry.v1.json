@@ -97,18 +97,10 @@
     },
     {
       "operation": "aiReviewLoad",
-      "document": "query AIReviewLoad($orgId: String!, $dateRange: AIDateRangeInput!, $scope: AIScopeInput) {\n  aiReviewLoad(orgId: $orgId, dateRange: $dateRange, scope: $scope) {\n    orgId\n    startDate\n    endDate\n    dataAvailable\n    byBucket {\n      bucket\n      prsTotal\n      reviewsTotal\n      reviewsPerPr\n      changesRequestedPerPr\n      reviewAmplification\n      postFirstReviewPushesCount\n      postFirstReviewPushesPerPr\n      pickupLatencyHours\n      reviewCommentsPerLoc\n      __typename\n    }\n    daily {\n      bucket\n      prsTotal\n      reviewsTotal\n      reviewsPerPr\n      changesRequestedPerPr\n      reviewAmplification\n      postFirstReviewPushesCount\n      postFirstReviewPushesPerPr\n      pickupLatencyHours\n      reviewCommentsPerLoc\n      day\n      __typename\n    }\n    reviewerConcentration {\n      dataAvailable\n      reviewerCount\n      reviewerGini\n      __typename\n    }\n    missingStates {\n      key\n      title\n      guidance\n      __typename\n    }\n    __typename\n  }\n  aiComparison(orgId: $orgId, dateRange: $dateRange, scope: $scope) {\n    orgId\n    startDate\n    endDate\n    dataAvailable\n    aiSide {\n      bucket\n      prsTotal\n      prsMerged\n      cycleTimeAvgHours\n      reviewsPerPr\n      reworkRate\n      revertRate\n      testGapRate\n      incidentRate\n      __typename\n    }\n    baselineSide {\n      bucket\n      prsTotal\n      prsMerged\n      cycleTimeAvgHours\n      reviewsPerPr\n      reworkRate\n      revertRate\n      testGapRate\n      incidentRate\n      __typename\n    }\n    delta {\n      cycleTimeDeltaHours\n      reviewsPerPrDelta\n      reworkRateDelta\n      revertRateDelta\n      testGapRateDelta\n      incidentRateDelta\n      __typename\n    }\n    __typename\n  }\n}",
-      "const_name": "registeredAiReviewLoadDocument",
-      "digest": "3c0b56d86d8d3fe263849885ef5a652aba7948e2fc5fb1bba22b6f9bc95eca41",
-      "kind": "query"
-    },
-    {
-      "operation": "aiReviewLoad",
       "document": "query AIReviewLoad($orgId: String!, $dateRange: AIDateRangeInput!, $scope: AIScopeInput) {\n  aiReviewLoad(orgId: $orgId, dateRange: $dateRange, scope: $scope) {\n    orgId\n    startDate\n    endDate\n    dataAvailable\n    byBucket {\n      bucket\n      prsTotal\n      reviewsTotal\n      reviewsPerPr\n      changesRequestedPerPr\n      reviewAmplification\n      postFirstReviewPushesCount\n      postFirstReviewPushesPerPr\n      pickupLatencyHours\n      reviewCommentsPerLoc\n      __typename\n    }\n    daily {\n      bucket\n      prsTotal\n      reviewsTotal\n      reviewsPerPr\n      changesRequestedPerPr\n      reviewAmplification\n      postFirstReviewPushesCount\n      postFirstReviewPushesPerPr\n      pickupLatencyHours\n      reviewCommentsPerLoc\n      __typename\n    }\n    reviewerConcentration {\n      dataAvailable\n      reviewerCount\n      reviewerGini\n      __typename\n    }\n    missingStates {\n      key\n      title\n      guidance\n      __typename\n    }\n    __typename\n  }\n  aiComparison(orgId: $orgId, dateRange: $dateRange, scope: $scope) {\n    orgId\n    startDate\n    endDate\n    dataAvailable\n    aiSide {\n      bucket\n      prsTotal\n      prsMerged\n      cycleTimeAvgHours\n      reviewsPerPr\n      reworkRate\n      revertRate\n      testGapRate\n      incidentRate\n      __typename\n    }\n    baselineSide {\n      bucket\n      prsTotal\n      prsMerged\n      cycleTimeAvgHours\n      reviewsPerPr\n      reworkRate\n      revertRate\n      testGapRate\n      incidentRate\n      __typename\n    }\n    delta {\n      cycleTimeDeltaHours\n      reviewsPerPrDelta\n      reworkRateDelta\n      revertRateDelta\n      testGapRateDelta\n      incidentRateDelta\n      __typename\n    }\n    __typename\n  }\n}",
-      "const_name": "registeredAiReviewLoadV1Document",
+      "const_name": "registeredAiReviewLoadDocument",
       "digest": "4a160089d82bb30f486e81dcc4fb0ef20b97efac29166f0d04e8b03cf06a1697",
-      "kind": "query",
-      "legacy": true
+      "kind": "query"
     },
     {
       "operation": "aiRiskBreakdown",
@@ -208,18 +200,10 @@
     },
     {
       "operation": "cognitiveLoad",
-      "document": "query CognitiveLoad($input: CognitiveLoadInput!) {\n  cognitiveLoad(input: $input) {\n    orgId\n    teamId\n    totalDays\n    signals {\n      day\n      prInterruptionLoad\n      contextSpreadCount\n      reviewRequestLoad\n      developerState\n      afterHoursCommitRatio\n      weekendCommitRatio\n      __typename\n    }\n    __typename\n  }\n}",
-      "const_name": "registeredCognitiveLoadDocument",
-      "digest": "d16e00aeeae95af56d88173fb817892002471985a4f11ae5f760e57fab79ed9c",
-      "kind": "query"
-    },
-    {
-      "operation": "cognitiveLoad",
       "document": "query CognitiveLoad($input: CognitiveLoadInput!) {\n  cognitiveLoad(input: $input) {\n    orgId\n    teamId\n    totalDays\n    signals {\n      day\n      prInterruptionLoad\n      contextSpreadCount\n      reviewRequestLoad\n      afterHoursCommitRatio\n      weekendCommitRatio\n      __typename\n    }\n    __typename\n  }\n}",
-      "const_name": "registeredCognitiveLoadV1Document",
+      "const_name": "registeredCognitiveLoadDocument",
       "digest": "dcdfb2692addf52ed6117162963c698b628af37d01d08e4a8724f90388d8427d",
-      "kind": "query",
-      "legacy": true
+      "kind": "query"
     },
     {
       "operation": "complexityTimeseries",
@@ -845,9 +829,9 @@
     },
     {
       "operation": "throughputForecast",
-      "document": "query ThroughputForecast($orgId: String!, $input: ThroughputForecastInput!) {\n  throughputForecast(orgId: $orgId, input: $input) {\n    forecastId\n    computedAt\n    teamId\n    workScopeId\n    backlogSize\n    backlogState\n    backlogAsOfDay\n    degradedReason\n    historyWeeks\n    p50Weeks\n    p75Weeks\n    p90Weeks\n    insufficientHistory\n    rollingWindows {\n      windowWeeks\n      meanWeeklyThroughput\n      sampleCount\n      insufficientHistory\n      __typename\n    }\n    primaryRisk {\n      kind\n      score\n      label\n      value\n      threshold\n      active\n      __typename\n    }\n    wipCongestion {\n      kind\n      score\n      label\n      value\n      threshold\n      active\n      __typename\n    }\n    wipCongestionState\n    wipCongestionAsOfDay\n    wipCongestionGrainCount\n    staleWip {\n      p50AgeHours\n      p90AgeHours\n      state\n      asOfDay\n      grainCount\n      __typename\n    }\n    estimateCoverage {\n      ratio\n      estimatedCount\n      unestimatedCount\n      backlogSize\n      grainCount\n      state\n      asOfDay\n      __typename\n    }\n    reviewBottleneck {\n      kind\n      score\n      label\n      value\n      threshold\n      active\n      __typename\n    }\n    reviewBottleneckState\n    incidentLoad {\n      kind\n      score\n      label\n      value\n      threshold\n      active\n      __typename\n    }\n    incidentLoadState\n    __typename\n  }\n}",
+      "document": "query ThroughputForecast($orgId: String!, $input: ThroughputForecastInput!) {\n  throughputForecast(orgId: $orgId, input: $input) {\n    forecastId\n    computedAt\n    teamId\n    workScopeId\n    backlogSize\n    backlogState\n    backlogAsOfDay\n    degradedReason\n    historyWeeks\n    p50Weeks\n    p75Weeks\n    p90Weeks\n    insufficientHistory\n    rollingWindows {\n      windowWeeks\n      meanWeeklyThroughput\n      sampleCount\n      insufficientHistory\n      __typename\n    }\n    primaryRisk {\n      kind\n      score\n      label\n      value\n      threshold\n      active\n      __typename\n    }\n    wipCongestion {\n      kind\n      score\n      label\n      value\n      threshold\n      active\n      __typename\n    }\n    wipCongestionState\n    wipCongestionAsOfDay\n    wipCongestionGrainCount\n    staleWip {\n      p50AgeHours\n      p90AgeHours\n      state\n      asOfDay\n      grainCount\n      __typename\n    }\n    estimateCoverage {\n      ratio\n      estimatedCount\n      unestimatedCount\n      backlogSize\n      grainCount\n      state\n      asOfDay\n      __typename\n    }\n    reviewBottleneck {\n      kind\n      score\n      label\n      value\n      threshold\n      active\n      __typename\n    }\n    incidentLoad {\n      kind\n      score\n      label\n      value\n      threshold\n      active\n      __typename\n    }\n    __typename\n  }\n}",
       "const_name": "registeredThroughputForecastDocument",
-      "digest": "ebb9f0f86922d5aab9e9ae182cbd633b495f8037d46a69f0f7ed7c7ea7324dd0",
+      "digest": "9ace3bd179910a7c79ec8dade33c8f93c7244fc45fe455d4f844a5838eb6a18f",
       "kind": "query"
     },
     {
@@ -871,14 +855,6 @@
       "document": "query ThroughputForecast($orgId: String!, $input: ThroughputForecastInput!) {\n  throughputForecast(orgId: $orgId, input: $input) {\n    forecastId\n    computedAt\n    teamId\n    workScopeId\n    backlogSize\n    backlogState\n    backlogAsOfDay\n    degradedReason\n    historyWeeks\n    p50Weeks\n    p75Weeks\n    p90Weeks\n    insufficientHistory\n    rollingWindows {\n      windowWeeks\n      meanWeeklyThroughput\n      sampleCount\n      insufficientHistory\n      __typename\n    }\n    primaryRisk {\n      kind\n      score\n      label\n      value\n      threshold\n      active\n      __typename\n    }\n    wipCongestion {\n      kind\n      score\n      label\n      value\n      threshold\n      active\n      __typename\n    }\n    staleWip {\n      p50AgeHours\n      p90AgeHours\n      __typename\n    }\n    estimateCoverage {\n      ratio\n      estimatedCount\n      unestimatedCount\n      backlogSize\n      grainCount\n      __typename\n    }\n    reviewBottleneck {\n      kind\n      score\n      label\n      value\n      threshold\n      active\n      __typename\n    }\n    incidentLoad {\n      kind\n      score\n      label\n      value\n      threshold\n      active\n      __typename\n    }\n    __typename\n  }\n}",
       "const_name": "registeredThroughputForecastV3Document",
       "digest": "a265a9550e4cdab2bc77395257777ec366ac554b19c617af094de47c7a9e2b03",
-      "kind": "query",
-      "legacy": true
-    },
-    {
-      "operation": "throughputForecast",
-      "document": "query ThroughputForecast($orgId: String!, $input: ThroughputForecastInput!) {\n  throughputForecast(orgId: $orgId, input: $input) {\n    forecastId\n    computedAt\n    teamId\n    workScopeId\n    backlogSize\n    backlogState\n    backlogAsOfDay\n    degradedReason\n    historyWeeks\n    p50Weeks\n    p75Weeks\n    p90Weeks\n    insufficientHistory\n    rollingWindows {\n      windowWeeks\n      meanWeeklyThroughput\n      sampleCount\n      insufficientHistory\n      __typename\n    }\n    primaryRisk {\n      kind\n      score\n      label\n      value\n      threshold\n      active\n      __typename\n    }\n    wipCongestion {\n      kind\n      score\n      label\n      value\n      threshold\n      active\n      __typename\n    }\n    wipCongestionState\n    wipCongestionAsOfDay\n    wipCongestionGrainCount\n    staleWip {\n      p50AgeHours\n      p90AgeHours\n      state\n      asOfDay\n      grainCount\n      __typename\n    }\n    estimateCoverage {\n      ratio\n      estimatedCount\n      unestimatedCount\n      backlogSize\n      grainCount\n      state\n      asOfDay\n      __typename\n    }\n    reviewBottleneck {\n      kind\n      score\n      label\n      value\n      threshold\n      active\n      __typename\n    }\n    incidentLoad {\n      kind\n      score\n      label\n      value\n      threshold\n      active\n      __typename\n    }\n    __typename\n  }\n}",
-      "const_name": "registeredThroughputForecastV4Document",
-      "digest": "9ace3bd179910a7c79ec8dade33c8f93c7244fc45fe455d4f844a5838eb6a18f",
       "kind": "query",
       "legacy": true
     },
