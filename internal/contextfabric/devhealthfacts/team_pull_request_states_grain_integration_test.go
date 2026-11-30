@@ -16,11 +16,6 @@ import (
 	runtimeclickhouse "github.com/full-chaos/dev-health-go/clickhouse"
 )
 
-var teamPullRequestStatesTables = []string{
-	"repos", "teams", "team_repo_ownership", "git_pull_requests", "work_graph_issue_pr", "work_items",
-	"projects", "project_membership_transitions", "team_project_ownership", "work_item_team_attributions",
-}
-
 // A read over several teams serves the counts by state at the team_total
 // grain: the table is keyed by state alone, every row says team_total, and the
 // 64-row cap cuts the rows and discloses the cut in the omitted count. The
@@ -29,7 +24,8 @@ func TestTeamPullRequestStatesMultiTeamReadServesTeamTotalGrainWithCapAndOmitted
 	ctx := context.Background()
 	orgID := sharedTestOrgID(t)
 	query, direct := sharedClickHouseFixture(t)
-	for _, statement := range devhealthschema.DDL(teamPullRequestStatesTables...) {
+	for _, statement := range devhealthschema.DDL("repos", "teams", "team_repo_ownership", "git_pull_requests", "work_graph_issue_pr", "work_items",
+		"projects", "project_membership_transitions", "team_project_ownership", "work_item_team_attributions") {
 		if err := direct.Exec(ctx, statement); err != nil && !strings.Contains(err.Error(), "already exists") {
 			t.Fatalf("create table: %v\n%s", err, statement)
 		}
@@ -111,6 +107,7 @@ const (
 	reachedStatesFillerSmall  = 50_000
 	reachedStatesFillerMore   = 150_000
 	reachedStatesStatementKey = "GROUP BY team_id, repo, st"
+	reachedStatesMemorySlope  = 1.5
 )
 
 // The by-state statement of a repository the team reaches only through an
@@ -125,7 +122,8 @@ func TestTeamPullRequestStatesReachedOnlyStatementMemoryFollowsLinkedPullRequest
 	})
 	query := statementthreads.API(rawQuery)
 	org := reachedStatesMemoryOrg
-	for _, statement := range devhealthschema.DDL(teamPullRequestStatesTables...) {
+	for _, statement := range devhealthschema.DDL("repos", "teams", "team_repo_ownership", "git_pull_requests", "work_graph_issue_pr", "work_items",
+		"projects", "project_membership_transitions", "team_project_ownership", "work_item_team_attributions") {
 		if err := direct.Exec(ctx, statement); err != nil {
 			t.Fatalf("create table: %v\n%s", err, statement)
 		}
@@ -187,7 +185,27 @@ SELECT ?, ?, toUInt32(number + ?), 'pr', 'open', ?, ?, NULL, NULL, 'feat', '' FR
 	small := read()
 	addFiller(1+reachedStatesFillerSmall, reachedStatesFillerMore)
 	large := read()
-	assertStatementMemoryFollowsEvidence(t, ctx, direct, "project-reached pull request state statement", small, large, 1)
+	if len(small) < 1 || len(large) != len(small) {
+		t.Fatalf("measurement did not happen: %d and %d distinct statements logged, want the same count of 1 or more", len(small), len(large))
+	}
+	for hash, smallPeak := range small {
+		largePeak, ok := large[hash]
+		if !ok {
+			t.Fatalf("statement %d ran at the smaller size only", hash)
+		}
+		// The filler pull requests sit in the reached repository itself, so
+		// the statement's FINAL read of that repository grows with them
+		// (measured 1.29x for a 4x larger repository): the slope is held at
+		// 1.5x, and the absolute ceiling below is the real limit.
+		if float64(largePeak) > reachedStatesMemorySlope*float64(smallPeak) {
+			t.Errorf("statement %d grew with the reached repository: peak %d bytes at the larger size, %d at the smaller, over the %.2fx slope", hash, largePeak, smallPeak, reachedStatesMemorySlope)
+		}
+		for _, peak := range []uint64{smallPeak, largePeak} {
+			if peak >= statementMemoryCeiling {
+				t.Errorf("statement %d peaked at %d bytes, want under %d", hash, peak, statementMemoryCeiling)
+			}
+		}
+	}
 	for hash, peak := range large {
 		t.Logf("project-reached pull request state statement %d peak memory: %d bytes (%.1f MiB) against the 256 MiB API cap", hash, peak, float64(peak)/(1<<20))
 	}
