@@ -476,7 +476,7 @@ func (c *rollbackProbeClient) Query(ctx context.Context, statement string, bindi
 func TestIngestColumnsRollbackBetweenTicksReprobes(t *testing.T) {
 	query, _ := orgIsolationClickHouseFixture(t)
 	client := &rollbackProbeClient{inner: query}
-	f := newIngestColumnsFixture(t, "72670000-0000-4000-8000-00000000000b", client, nil)
+	f := newIngestColumnsFixture(t, "72670000-0000-4000-8000-00000000000c", client, nil)
 	first := f.anchor()
 	if got := cursorSpace(t, first.cursor); got != "ingest.v2" {
 		t.Fatalf("cursor space = %q, want ingest.v2 before the rollback", got)
