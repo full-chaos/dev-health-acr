@@ -1,0 +1,528 @@
+path	func	method	count	message	class	events	owner	reason
+chaos4171_offer_phrasing.go	Phrase	WarnContext	1	context fabric offer phrasing receipt sink failed	declared	contextfabric.offer_phrasing_receipt_sink_failed	contextfabric	
+chaos4171_offer_phrasing.go	logGuardDecision	InfoContext	1	context fabric offer phrasing guard decision	declared	contextfabric.offer_phrasing_guard_decision	contextfabric	
+chaos4636_budget_stage3.go	fitAssembledResult	InfoContext	1	context fabric narrowing retry lost the deadline	unclassified		contextfabric	
+chaos5285_group_read.go	readOriginStateCoverage	Debug	1	context fabric read origin state skipped an observation	unclassified		contextfabric	
+chaos5285_group_read.go	readOriginStateCoverage	Warn	1	context fabric read origin state could not name the read that differs	unclassified		contextfabric	
+chaos5285_group_read.go	readOriginStateCoverage	Warn	1	context fabric read origin state has no served source to differ from	unclassified		contextfabric	
+chaos5285_group_read.go	readOriginStateCoverage	Warn	1	context fabric read origin state skipped an observation	unclassified		contextfabric	
+chaos5612_coverage_entries_cap.go	capCoverageEntriesToWriteBound	Warn	1	context_fabric: coverage entries over the bound, degrading entries left out	unclassified		contextfabric	
+client_synthesis.go	RecordClientSynthesisDecision	Log	1	context fabric client synthesis decision	declared	contextfabric.client_synthesis_decision	contextfabric	
+client_synthesis.go	RecordSuppliedSynthesisDecision	Log	1	context fabric supplied synthesis decision	declared	contextfabric.supplied_synthesis_decision	contextfabric	
+client_synthesis.go	encodeWithinInputBound	DebugContext	1	context_fabric: client synthesis input bound pass	unclassified		contextfabric	
+columnprobe/columnprobe.go	Available	InfoContext	1	<fmt.Sprintf("column_probe_answered: probe=%s table=%s", p.name, p.table)>	unclassified		columnprobe	
+columnprobe/columnprobe.go	Available	WarnContext	1	<fmt.Sprintf("column_probe_failed: probe=%s table=%s cause_type=%T; the reader uses the older table shape for this call", p.name, p.table, err)>	unclassified		columnprobe	
+derived_number_phrasing.go	RecordDerivedNumberPhrasing	InfoContext	1	context fabric derived number phrasing	unclassified		contextfabric	
+detail_tables_telemetry.go	RecordDetailTablesAttached	InfoContext	1	context fabric detail tables attached	declared	contextfabric.detail_tables_attached	contextfabric	
+devhealthfacts/blocker_authorization.go	logBlockerAuthorization	Log	1	devhealthfacts.blocker_authorization	unclassified		devhealthfacts	
+devhealthfacts/deficiencies.go	ReadFacts	Info	1	devhealthfacts.rule_basis_day_absent	declared	devhealthfacts.rule_basis_day_absent	devhealthfacts	
+devhealthfacts/deficiencies.go	ReadFacts	Warn	1	devhealthfacts.rule_basis_day_invalid	declared	devhealthfacts.rule_basis_day_invalid	devhealthfacts	
+devhealthfacts/deficiencies.go	ReadFacts	Warn	1	devhealthfacts.rule_basis_unparsed	unclassified		devhealthfacts	
+devhealthfacts/dependencies.go	ageReadFailure	WarnContext	2	devhealthfacts.blocker_age_read_failed	unclassified		devhealthfacts	
+devhealthfacts/health.go	ReadFacts	DebugContext	1	health daily_health display cap cut rows	declared	devhealthfacts.health_daily_health_cap_cut	devhealthfacts	
+devhealthfacts/identity.go	ReadFacts	Warn	1	context_fabric_owning_teams_read_failed	unclassified		devhealthfacts	
+devhealthfacts/identity.go	recordOwningTeamsTruncated	WarnContext	1	context_fabric_owning_teams_truncated	declared	devhealthfacts.owning_teams_truncated	devhealthfacts	
+devhealthfacts/instrumentation.go	StartQuery	LogAttrs	1	devhealthfacts.read_budget_exceeded	unclassified		devhealthfacts	
+devhealthfacts/instrumentation.go	StartQuery	LogAttrs	1	devhealthfacts.read_stats	unclassified		devhealthfacts	
+devhealthfacts/investment.go	LoadPrerequisites	WarnContext	1	investment membership scope prerequisite load failed	unclassified		devhealthfacts	
+devhealthfacts/investment.go	stampAndLogProjectOwnWorkUnits	InfoContext	1	devhealthfacts.project_owning_team_rollup	declared	devhealthfacts.project_owning_team_rollup	devhealthfacts	
+devhealthfacts/investment_linked_pull_request_mix.go	readLinkedPullRequestMixRows	InfoContext	1	devhealthfacts.team_linked_mix_set	declared	devhealthfacts.team_linked_mix_set	devhealthfacts	
+devhealthfacts/investment_linked_pull_request_mix.go	readLinkedPullRequestSetOnce	InfoContext	1	devhealthfacts.team_linked_mix_native_first	declared	devhealthfacts.team_linked_mix_native_first	devhealthfacts	
+devhealthfacts/investment_membership_scope.go	resolveMembershipScopeRun	InfoContext	2	investment membership scope cold load	unclassified		devhealthfacts	
+devhealthfacts/investment_membership_scope.go	resolveMembershipScopeRun	WarnContext	2	devhealthfacts.membership_scope_fallback	unclassified		devhealthfacts	
+devhealthfacts/investment_project_mix_phased.go	projectMixPinnedGrown	WarnContext	1	devhealthfacts.project_mix_pinned_versions_grown	unclassified		devhealthfacts	
+devhealthfacts/investment_project_mix_phased.go	projectMixPinnedMissing	WarnContext	1	devhealthfacts.project_mix_pinned_versions_missing	unclassified		devhealthfacts	
+devhealthfacts/investment_project_mix_phased.go	readProjectNativeMixRows	WarnContext	1	devhealthfacts.project_mix_contended	unclassified		devhealthfacts	
+devhealthfacts/investment_project_mix_phased.go	readProjectNativeMixRows	WarnContext	1	devhealthfacts.project_mix_inputs_changed	unclassified		devhealthfacts	
+devhealthfacts/investment_project_mix_phased.go	readProjectRollupMixRows	WarnContext	1	devhealthfacts.project_mix_contended	unclassified		devhealthfacts	
+devhealthfacts/investment_project_mix_phased.go	readProjectRollupMixRows	WarnContext	1	devhealthfacts.project_mix_inputs_changed	unclassified		devhealthfacts	
+devhealthfacts/investment_repository_theme_breakdown.go	teamRepositoryThemeBreakdown	InfoContext	2	devhealthfacts.repository_theme_breakdown_withheld	declared	devhealthfacts.repository_theme_breakdown_withheld	devhealthfacts	
+devhealthfacts/investment_repository_theme_breakdown.go	teamRepositoryThemeLinks	InfoContext	2	devhealthfacts.repository_theme_breakdown_withheld	declared	devhealthfacts.repository_theme_breakdown_withheld	devhealthfacts	
+devhealthfacts/investment_subcategory_breakdown_log.go	logSubcategoryBreakdownNoncanonicalKey	WarnContext	1	devhealthfacts.investment_subcategory_breakdown_noncanonical_key	declared	devhealthfacts.investment_subcategory_breakdown_noncanonical_key	devhealthfacts	
+devhealthfacts/investment_subcategory_breakdown_log.go	logSubcategoryBreakdownWithheld	WarnContext	1	devhealthfacts.investment_subcategory_breakdown_withheld	declared	devhealthfacts.investment_subcategory_breakdown_withheld	devhealthfacts	
+devhealthfacts/investment_team_pr_link_state.go	readTeamPRLinkState	InfoContext	1	devhealthfacts.team_pr_link_state_native_first	declared	devhealthfacts.team_pr_link_state_native_first	devhealthfacts	
+devhealthfacts/landscape.go	log	LogAttrs	1	devhealthfacts.landscape_retracted_rows	unclassified		devhealthfacts	
+devhealthfacts/landscape.go	readCommonLiveDay	DebugContext	1	landscape common live day read	unclassified		devhealthfacts	
+devhealthfacts/project_pull_request_link_tier.go	projectPullRequestLinkTiers	InfoContext	1	context_fabric: project pull request link tiers	unclassified		devhealthfacts	
+devhealthfacts/pull_request_project_cover.go	dropCoveredProjectLinks	InfoContext	1	devhealthfacts.pull_request_project_native_first	declared	devhealthfacts.pull_request_project_native_first	devhealthfacts	
+devhealthfacts/scope_expansion_supported_size.go	refuseAsOfScopeAboveSupportedSize	WarnContext	1	devhealthfacts.scope_expansion_size_refused	unclassified		devhealthfacts	
+devhealthfacts/scope_expansion_supported_size.go	scopeStatementError	WarnContext	1	devhealthfacts.read_budget_exceeded	unclassified		devhealthfacts	
+devhealthfacts/shared.go	readFailure	Warn	1	devhealthfacts.read_failed	unclassified		devhealthfacts	
+devhealthfacts/shared.go	recordFactBytesBoundExceeded	WarnContext	1	context_fabric_fact_bytes_bound_exceeded	declared	devhealthfacts.fact_bytes_bound_exceeded	devhealthfacts	
+devhealthfacts/shared.go	recordSubjectIDShapeRejected	WarnContext	1	context_fabric_subject_id_shape_rejected	declared	devhealthfacts.subject_id_shape_rejected	devhealthfacts	
+devhealthfacts/team_link_candidates.go	readTeamLinkCandidateIDs	InfoContext	1	context_fabric: team link candidates dropped	unclassified		devhealthfacts	
+devhealthfacts/team_projects_only.go	applyTeamsOwningProjectsOnly	WarnContext	1	devhealthfacts.read_failed	unclassified		devhealthfacts	
+devhealthfacts/team_rollup.go	attachOwnershipNoteToFailure	Warn	1	devhealthfacts.ownership_note_omitted	unclassified		devhealthfacts	
+devhealthfacts/tree_work_item_filter.go	FilterTreeWorkItems	Debug	1	context_fabric_tree_work_item_filter	unclassified		devhealthfacts	
+devhealthfacts/tree_work_item_filter.go	FilterTreeWorkItems	Warn	1	context_fabric_tree_work_item_filter_truncated	unclassified		devhealthfacts	
+devhealthfacts/workitems.go	ReadFacts	WarnContext	1	devhealthfacts.status_since_inconsistent	unclassified		devhealthfacts	
+devhealthschema/active_team.go	NoteInactiveTeamsOmitted	DebugContext	1	inactive team rows omitted from a read	unclassified		devhealthschema	
+devhealthsource/assemble.go	boundRead	ErrorContext	1	devhealthsource read stopped: more rows of one table share one cursor position than one page holds	unclassified		devhealthsource	
+devhealthsource/assemble.go	logBoundedPage	WarnContext	1	devhealthsource page ended at the last row a truncated table returned; rows of that table share one cursor position	unclassified		devhealthsource	
+devhealthsource/assemble.go	logTableReadFailure	ErrorContext	1	devhealthsource table read failed	unclassified		devhealthsource	
+devhealthsource/assemble.go	nextBatch	InfoContext	1	context fabric: membership refresh of every subject owed	unclassified		devhealthsource	
+devhealthsource/catch_up.go	logCatchUpEnded	InfoContext	1	devhealthsource catch-up pass ended	unclassified		devhealthsource	
+devhealthsource/catch_up.go	logCompleteTables	Log	1	devhealthsource from-zero read emits its complete tables with the first batch	unclassified		devhealthsource	
+devhealthsource/clickhouse.go	logOrphanedWorkItems	WarnContext	1	devhealthsource projection batch contains orphaned work items	unclassified		devhealthsource	
+devhealthsource/cursor_tail.go	logCursorKeyPass	WarnContext	1	devhealthsource row key exceeds the projection cursor bound	unclassified		devhealthsource	
+devhealthsource/cursor_tail.go	logOverlongPageYield	WarnContext	1	devhealthsource walked the per-call bound of pages whose row keys exceed the projection cursor bound; the next tick resumes from the saved cursor	unclassified		devhealthsource	
+devhealthsource/dimension_phase.go	logDimensionBatch	InfoContext	1	devhealthsource from-zero read emits dimension tables before the fact walk	unclassified		devhealthsource	
+devhealthsource/dimension_phase.go	logDimensionEnded	InfoContext	1	devhealthsource dimension phase ended: every dimension table was read whole	unclassified		devhealthsource	
+devhealthsource/dimension_phase.go	walkWithoutDimensions	WarnContext	1	devhealthsource dimension phase stopped before every dimension table was read whole: the position does not fit the cursor; the fact walk reads the rest	unclassified		devhealthsource	
+devhealthsource/edge_counts_relations.go	runEdgePopulations	WarnContext	1	devhealthsource dependency edge counts unmeasured	unclassified		devhealthsource	
+devhealthsource/ended_links.go	readEndedLinks	InfoContext	2	devhealthsource removed-link retraction left out	unclassified		devhealthsource	
+devhealthsource/ended_links.go	readEndedLinks	WarnContext	1	devhealthsource removed-link set cut	unclassified		devhealthsource	
+devhealthsource/ingest_probe.go	availableAt	WarnContext	1	ingest_cursor_unavailable: team_project_ownership and project_membership_presence keep paging on provider/event time until the ingest columns exist	unclassified		devhealthsource	
+devhealthsource/ingest_probe.go	availableAt	WarnContext	1	ingest_cursor_unavailable: the ingest column probe failed; paging on provider/event time for now	unclassified		devhealthsource	
+devhealthsource/item_normalization.go	normalizationLogger	Info	1	context_fabric: projection item normalized to a contract bound; the item is kept	unclassified		devhealthsource	
+devhealthsource/item_quarantine.go	flush	InfoContext	1	context_fabric: projection rows ignored by documented relationship type; nothing is projected for them	unclassified		devhealthsource	
+devhealthsource/item_quarantine.go	quarantineLogger	Warn	1	context_fabric: projection item quarantined; the item is dropped and the batch continues	unclassified		devhealthsource	
+devhealthsource/membership_read_telemetry.go	logMembershipPages	ErrorContext	1	devhealthsource project membership page consumed rows that are not new and is not a replay	unclassified		devhealthsource	
+devhealthsource/membership_read_telemetry.go	logMembershipPages	InfoContext	1	devhealthsource project membership page	unclassified		devhealthsource	
+devhealthsource/membership_read_telemetry.go	logMembershipPages	InfoContext	1	devhealthsource project membership read drained	unclassified		devhealthsource	
+devhealthsource/overlap.go	logEndedPass	InfoContext	1	devhealthsource overlap window pass ended	unclassified		devhealthsource	
+devhealthsource/overlap.go	logOpenPass	Log	1	<message>	unclassified		devhealthsource	
+devhealthsource/page_item_bound.go	logItemBoundCut	WarnContext	1	devhealthsource page cut at the projection batch item bounds	unclassified		devhealthsource	
+devhealthsource/project_catalog.go	carried	WarnContext	1	context fabric: no cursor room for the project catalog digest, a full membership refresh follows	unclassified		devhealthsource	
+devhealthsource/pull_request_project_membership.go	statePullRequestProjectMemberships	InfoContext	1	context fabric: pull request project membership stated	unclassified		devhealthsource	
+devhealthsource/pull_request_project_membership.go	statePullRequestProjectMemberships	WarnContext	1	context fabric: pull request project membership over the contract bound, left unstated	unclassified		devhealthsource	
+devhealthsource/reconcile.go	logReconcile	InfoContext	3	<pass.logMsg>	unclassified		devhealthsource	
+devhealthsource/repository_first_seen.go	applyRepositoryFirstSeen	Log	1	devhealthsource repository start decided	unclassified		devhealthsource	
+devhealthsource/table_read_telemetry.go	logTableReadPages	ErrorContext	1	devhealthsource table read page consumed rows that are not new and is not a replay	declared	devhealthsource.table_read_not_new	devhealthsource	
+devhealthsource/table_read_telemetry.go	logTableReadPages	InfoContext	1	devhealthsource table read drained	declared	devhealthsource.table_read_drained	devhealthsource	
+devhealthsource/table_read_telemetry.go	logTableReadPages	InfoContext	1	devhealthsource table read page	declared	devhealthsource.table_read_page	devhealthsource	
+devhealthsource/tables.go	queryIncidents	DebugContext	1	incident page read	unclassified		devhealthsource	
+devhealthsource/tables.go	queryWorkItemHierarchy	Log	1	devhealthsource part_of parent not resolved	unclassified		devhealthsource	
+devhealthsource/tables.go	queryWorkItemHierarchy	WarnContext	1	devhealthsource part_of parent id prefix is not mapped	unclassified		devhealthsource	
+devhealthsource/teams_projects.go	logPresenceTelemetry	InfoContext	1	devhealthsource collapsed a duplicate project membership ADD touch	unclassified		devhealthsource	
+devhealthsource/teams_projects.go	logPresenceTelemetry	InfoContext	1	devhealthsource read project_membership_presence	unclassified		devhealthsource	
+devhealthsource/teams_projects.go	logPresenceTelemetry	WarnContext	1	devhealthsource dropped project membership edges for an unresolved (provider, project_id)	unclassified		devhealthsource	
+devhealthsource/teams_projects.go	logPresenceTelemetry	WarnContext	1	devhealthsource skipped a malformed project membership touch sequence	unclassified		devhealthsource	
+devhealthsource/teams_projects.go	logRepositoryOwnershipTelemetry	InfoContext	1	devhealthsource projected repository ownership edges	unclassified		devhealthsource	
+devhealthsource/teams_projects.go	logRepositoryOwnershipTelemetry	WarnContext	1	devhealthsource repository ownership rows the graph cannot fully represent	unclassified		devhealthsource	
+devhealthsource/teams_projects.go	logTeamAuthorizationTelemetry	InfoContext	1	devhealthsource team authorization scoped by ownership	unclassified		devhealthsource	
+devhealthsource/teams_projects.go	logTeamAuthorizationTelemetry	WarnContext	1	devhealthsource quarantined team rows and edges whose team id is blank or has surrounding whitespace	unclassified		devhealthsource	
+devhealthsource/teams_projects.go	logTeamAuthorizationTelemetry	WarnContext	1	devhealthsource team owns more repositories than the generic authorization bound	unclassified		devhealthsource	
+devhealthsource/teams_projects.go	logWorkItemTeamCollapsed	InfoContext	1	devhealthsource collapsed work item team attribution rows onto one edge per work item and team	unclassified		devhealthsource	
+devhealthsource/teams_projects.go	logWorkItemTeamCollapsed	InfoContext	1	devhealthsource tombstoned work item team edges whose attribution no longer qualifies	unclassified		devhealthsource	
+devhealthsource/teams_projects_edges.go	countAmbiguousProjectKeysInCatalog	WarnContext	1	devhealthsource organization catalog holds ambiguous project keys	unclassified		devhealthsource	
+devhealthsource/teams_projects_edges.go	logConflictingIdentities	WarnContext	1	devhealthsource suppressed project ownership edges for conflicting identities	unclassified		devhealthsource	
+devhealthsource/teams_projects_edges.go	logRetractions	WarnContext	1	devhealthsource tombstoned project ownership edges	unclassified		devhealthsource	
+devhealthsource/work_item_project_membership.go	recordMembershipOutcomes	InfoContext	1	context fabric work item project membership stated	unclassified		devhealthsource	
+directread/facts_telemetry.go	RecordDirectFactsRead	InfoContext	1	context fabric direct read	declared	contextfabric.direct_read	directread	
+directread/graphql_query.go	RecordGraphQLQuery	InfoContext	1	context fabric graphql query	declared	contextfabric.graphql_query	directread	
+directread/graphql_query.go	answer	ErrorContext	1	context fabric graphql query refused a row outside the grant	unclassified		directread	
+directread/graphql_query.go	answer	ErrorContext	1	context fabric graphql query removed unselected response paths	unclassified		directread	
+directread/graphql_query.go	answer	InfoContext	1	context fabric graphql query page cut	unclassified		directread	
+directread/graphql_query.go	listenerRefused	Error	1	context fabric graphql query was refused by the MCP listener	unclassified		directread	
+directread/graphql_query.go	logNotFound	Warn	1	<msg>	unclassified		directread	
+directread/operation_runner.go	RecordOperationRead	InfoContext	1	context fabric operation read	declared	contextfabric.operation_read	directread	
+directread/operation_runner.go	carrierRefused	Error	1	context fabric run_operation was refused by the MCP listener	unclassified		directread	
+directread/operation_runner.go	execute	ErrorContext	1	context fabric operation output path removed	unclassified		directread	
+directread/operation_runner.go	execute	ErrorContext	1	context fabric operation row outside grant	unclassified		directread	
+directread/operation_runner.go	execute	InfoContext	1	context fabric operation output path withheld by policy	unclassified		directread	
+directread/operation_runner.go	logNotFound	Warn	1	context fabric run_operation upstream answered not found	unclassified		directread	
+directread/read_facts.go	coverageRows	Info	1	read_facts coverage: kind truncated only by subject-local cuts	unclassified		directread	
+directread/registry_watch.go	compare	Info	1	context fabric registry digest match	unclassified		directread	
+directread/registry_watch.go	compare	Warn	1	context fabric registry digest drift	unclassified		directread	
+directread/registry_watch.go	compare	Warn	1	context fabric registry operation drift	unclassified		directread	
+directread/registry_watch.go	refresh	Warn	1	context fabric registry check failed	unclassified		directread	
+directread/relationships_telemetry.go	RecordDirectRelationshipsRead	InfoContext	1	context fabric direct relationships read	declared	contextfabric.direct_relationships_read	directread	
+directread/subject_lookup.go	RecordFindSubjects	InfoContext	1	context fabric direct read	declared	contextfabric.direct_read	directread	
+directread/telemetry.go	RecordDirectReadAuthorization	InfoContext	1	context fabric direct read authorization	declared	contextfabric.direct_read_authorization	directread	
+fact_registry.go	logFactReadFailure	WarnContext	1	context fabric fact read failed	declared	contextfabric.fact_read_failed	contextfabric	
+fact_registry.go	recordEvaluationCoverage	InfoContext	1	context fabric evaluation coverage	declared	contextfabric.fact_evaluation_coverage	contextfabric	
+fact_registry.go	recordFactRead	InfoContext	1	context fabric fact read	declared	contextfabric.fact_read	contextfabric	
+fact_registry.go	recordFactResultRejection	WarnContext	1	context fabric fact result rejected	declared	contextfabric.fact_result_rejected	contextfabric	
+fact_registry.go	recordFactTableDeclarations	InfoContext	1	context fabric fact table declaration	declared	contextfabric.fact_table_declaration	contextfabric	
+fact_registry.go	recordFactTableDeclarations	InfoContext	1	context fabric fact table declarations capped	declared	contextfabric.fact_table_declarations_capped	contextfabric	
+fact_registry.go	recordFactTableDeclarations	WarnContext	1	context fabric fact table declaration rejected	declared	contextfabric.fact_table_declaration_rejected	contextfabric	
+factoracle/planes.go	fail	Error	1	<w>	unclassified		factoracle	
+facts_only_deadline.go	logFactsOnlyFault	WarnContext	1	context fabric facts-only answer not served	unclassified		contextfabric	
+falkorgraph/config.go	RecordCohortDeniedByAuthorization	Warn	1	context_fabric: cohort members denied by authorization	unclassified		falkorgraph	
+falkorgraph/config.go	RecordCohortExactNameCensusGate	Info	1	context_fabric: cohort exact-name census gate	unclassified		falkorgraph	
+falkorgraph/config.go	RecordCohortKindBasis	Info	1	context_fabric: cohort kind basis	unclassified		falkorgraph	
+falkorgraph/config.go	RecordCohortKindCensus	Info	1	context_fabric: cohort kind census	unclassified		falkorgraph	
+falkorgraph/config.go	RecordCohortKindCensus	Warn	1	context_fabric: cohort kind census	unclassified		falkorgraph	
+falkorgraph/config.go	RecordCohortKindFulltext	Info	1	context_fabric: cohort kind fulltext	declared	contextfabric.cohort_kind_fulltext	falkorgraph	
+falkorgraph/config.go	RecordCohortMembersAuthzDropped	Info	1	context_fabric: cohort members dropped by authorization	unclassified		falkorgraph	
+falkorgraph/config.go	RecordEdgesFilteredByReason	Info	2	context_fabric: relationship edges filtered	unclassified		falkorgraph	
+falkorgraph/config.go	RecordGraphSchemaRebootstrap	Warn	1	context_fabric: graph schema vanished after bootstrap; bootstrapping again on the next tick	unclassified		falkorgraph	
+falkorgraph/config.go	RecordIdentityGraphMissing	Warn	1	context_fabric: identity-universe claimant absent from the graph (projection lag)	unclassified		falkorgraph	
+falkorgraph/config.go	RecordLexiconExpansion	DebugContext	1	context_fabric: lexicon expansion did not fire	unclassified		falkorgraph	
+falkorgraph/config.go	RecordLexiconExpansion	DebugContext	1	context_fabric: lexicon expansion fired	unclassified		falkorgraph	
+falkorgraph/config.go	RecordLexiconExpansion	InfoContext	1	context_fabric: lexicon expansion fired and truncated this call's results	unclassified		falkorgraph	
+falkorgraph/config.go	RecordNeighborLookupFailed	Warn	1	context_fabric: cohort neighbor lookup failed	unclassified		falkorgraph	
+falkorgraph/config.go	RecordObservationTraversalDegraded	Warn	1	context_fabric: observation traversal degraded	unclassified		falkorgraph	
+falkorgraph/config.go	RecordOwnershipDisclosureBounded	Info	1	context_fabric: ownership disclosure bounded	unclassified		falkorgraph	
+falkorgraph/config.go	RecordOwnershipRouting	Info	1	context_fabric: ownership routing	declared	contextfabric.ownership_routing	falkorgraph	
+falkorgraph/config.go	RecordProjectDeploymentWalk	Info	1	context_fabric: project deployment walk	declared	contextfabric.project_deployment_walk	falkorgraph	
+falkorgraph/config.go	RecordPullRequestStatusFilter	Info	1	context_fabric: pull request status filter	declared	contextfabric.pull_request_status_filter	falkorgraph	
+falkorgraph/config.go	RecordQueryEmbedFallback	Warn	1	context_fabric: query embed failed, vector retrieval fell back to lexical for a request	unclassified		falkorgraph	
+falkorgraph/config.go	RecordSubjectCandidatesAuthzDropped	Info	1	context_fabric: subject candidates dropped by authorization	unclassified		falkorgraph	
+falkorgraph/config.go	RecordTeamAnchorWalk	Info	1	context_fabric: team anchor walk	declared	contextfabric.team_anchor_walk	falkorgraph	
+falkorgraph/config.go	RecordTeamNarrowingGeneralRead	Info	1	context_fabric: team narrowing general read	declared	contextfabric.team_narrowing_general_read	falkorgraph	
+falkorgraph/config.go	RecordVectorFence	DebugContext	1	context_fabric: vector read fence passed	unclassified		falkorgraph	
+falkorgraph/config.go	RecordVectorFence	WarnContext	1	context_fabric: vector read fence did not pass	unclassified		falkorgraph	
+falkorgraph/config.go	RecordVectorIndexEfRuntimeMismatch	Warn	1	context_fabric: existing vector index efRuntime does not match the calibrated retrieval policy -- run the <id>/<id> index rebuild to apply it	unclassified		falkorgraph	
+falkorgraph/config.go	RecordVectorProjection	Debug	1	context_fabric: projection batch embedded nodes	unclassified		falkorgraph	
+falkorgraph/config.go	RecordVectorProjection	Info	1	context_fabric: projection batch skipped subjects	unclassified		falkorgraph	
+falkorgraph/config.go	RecordVectorProjection	Warn	1	context_fabric: projection batch cleared stale vectors	unclassified		falkorgraph	
+falkorgraph/config.go	RecordVectorProjectionEmbedFailuresEscalated	Error	1	context_fabric: sustained embed failures clearing vectors	unclassified		falkorgraph	
+falkorgraph/config.go	RecordVectorRetrievalDegraded	Warn	1	context_fabric: vector retrieval unavailable for a request	unclassified		falkorgraph	
+falkorgraph/config.go	RecordVectorRetrievalSuppressed	Info	1	context_fabric: vector retrieval suppressed for a historical question	unclassified		falkorgraph	
+falkorgraph/config.go	RecordWorkItemLinkReach	Info	1	context_fabric: work item link reach	declared	contextfabric.work_item_link_reach	falkorgraph	
+falkorgraph/config.go	RecordWorkItemLinkReach	Warn	1	context_fabric: work item link reach failed: a repo-less work item stays unknown for this caller	unclassified		falkorgraph	
+falkorgraph/fulltext_ready.go	awaitFulltextIndexOperational	DebugContext	1	context fabric: fulltext index became operational	unclassified		falkorgraph	
+falkorgraph/fulltext_ready.go	awaitFulltextIndexOperational	WarnContext	1	context fabric: fulltext index status unreadable, querying anyway	unclassified		falkorgraph	
+falkorgraph/fulltext_ready.go	awaitFulltextIndexOperational	WarnContext	1	context fabric: fulltext index still not operational at the wait bound, querying anyway: the answer may be short	unclassified		falkorgraph	
+falkorgraph/lifecycle.go	AssertResolvedPrefix	Info	1	context_fabric: resolved falkordb graph key prefix	unclassified		falkorgraph	
+falkorgraph/link_scoped_satisfiers.go	linkScopedWorkItemsOf	DebugContext	1	context fabric: keyed link read of a requested repository scope	unclassified		falkorgraph	
+falkorgraph/link_scoped_satisfiers.go	linkScopedWorkItemsOf	DebugContext	1	context fabric: keyed link read of a requested repository scope was cut	unclassified		falkorgraph	
+falkorgraph/oracle.go	fetchEmbedderFenceCorpus	Warn	1	context_fabric: exact-search oracle corpus fetch skipped malformed Subject row(s)	unclassified		falkorgraph	
+falkorgraph/projection.go	clearLinkedProjectMembership	InfoContext	1	context fabric: pull requests returned to unstated project membership after a lost link	unclassified		falkorgraph	
+falkorgraph/projection.go	markLegacyOwnedNodes	InfoContext	1	context_fabric: owned marker backfilled	unclassified		falkorgraph	
+falkorgraph/projection.go	markLegacyOwnedNodes	WarnContext	2	context_fabric: owned marker backfill skipped	unclassified		falkorgraph	
+falkorgraph/projection.go	retractOpenEdges	InfoContext	1	context fabric: retracted open edges	unclassified		falkorgraph	
+falkorgraph/projection.go	retractOutrankedLinks	DebugContext	1	context fabric: retracted lower-tier issue pull request links a native link covers	unclassified		falkorgraph	
+falkorgraph/read_retry.go	RecordGraphReadAttemptFailed	WarnContext	1	context_fabric: graph read attempt failed	unclassified		falkorgraph	
+falkorgraph/reader.go	DiscoverContext	Warn	1	context_fabric: dropped relationship edge(s) with a type outside the closed vocabulary	unclassified		falkorgraph	
+falkorgraph/reader.go	logSharedEdgeBudget	InfoContext	1	context_fabric: shared edge budget	unclassified		falkorgraph	
+falkorgraph/removed_team.go	removedCommittedTeams	InfoContext	1	context_fabric: removed team lookup	unclassified		falkorgraph	
+falkorgraph/removed_team.go	removedCommittedTeams	WarnContext	1	context_fabric: removed team lookup failed	unclassified		falkorgraph	
+genkitruntime/llm_generator.go	check	InfoContext	1	context fabric model reply failed the output schema	unclassified		genkitruntime	
+genkitruntime/llm_generator.go	check	InfoContext	1	context fabric model reply had its tool input wrapper lifted	unclassified		genkitruntime	
+genkitruntime/llm_generator.go	check	InfoContext	1	context fabric model reply had undeclared properties dropped	unclassified		genkitruntime	
+genkitruntime/llm_generator.go	complete	DebugContext	1	context fabric model answer format path	unclassified		genkitruntime	
+genkitruntime/llm_generator.go	complete	DebugContext	1	context fabric model call failed	unclassified		genkitruntime	
+genkitruntime/llm_generator.go	complete	DebugContext	1	context fabric model call sent without its seed	unclassified		genkitruntime	
+genkitruntime/llm_generator.go	complete	DebugContext	1	context fabric model reply hit the output cap	unclassified		genkitruntime	
+genkitruntime/llm_generator.go	complete	InfoContext	1	context fabric model answer format path	unclassified		genkitruntime	
+genkitruntime/llm_generator.go	complete	InfoContext	1	context fabric model refused the request	unclassified		genkitruntime	
+genkitruntime/llm_generator.go	logCall	InfoContext	1	llm.call	unclassified		genkitruntime	
+genkitruntime/plan_reads.go	logPlanReadsDecision	InfoContext	1	context fabric model decision	declared	genkitruntime.model_interpret_decision,genkitruntime.model_phrase_decision,genkitruntime.model_plan_reads_decision,genkitruntime.model_synthesize_decision	genkitruntime	
+genkitruntime/runtime.go	logAttemptStarted	InfoContext	1	context fabric model attempt started	unclassified		genkitruntime	
+genkitruntime/runtime.go	logInterpretDecision	InfoContext	1	context fabric model decision	declared	genkitruntime.model_interpret_decision,genkitruntime.model_phrase_decision,genkitruntime.model_plan_reads_decision,genkitruntime.model_synthesize_decision	genkitruntime	
+genkitruntime/runtime.go	logPhraseDecision	InfoContext	1	context fabric model decision	declared	genkitruntime.model_interpret_decision,genkitruntime.model_phrase_decision,genkitruntime.model_plan_reads_decision,genkitruntime.model_synthesize_decision	genkitruntime	
+genkitruntime/runtime.go	logRejectedInterpretDraw	InfoContext	1	context fabric interpret draw rejected	declared	genkitruntime.interpret_draw_rejected	genkitruntime	
+genkitruntime/runtime.go	logRetryDecision	InfoContext	1	context fabric model call retry decision	unclassified		genkitruntime	
+genkitruntime/runtime.go	logSynthesizeDecision	InfoContext	1	context fabric model decision	declared	genkitruntime.model_interpret_decision,genkitruntime.model_phrase_decision,genkitruntime.model_plan_reads_decision,genkitruntime.model_synthesize_decision	genkitruntime	
+genkitruntime/runtime.go	logSynthesizeInput	InfoContext	1	context fabric synthesis input	declared	contextfabric.synthesis_input	genkitruntime	
+genkitruntime/supplied_interpretation.go	logDecision	InfoContext	1	context fabric supplied interpretation decision	declared	contextfabric.supplied_interpretation_decision	genkitruntime	
+genkitruntime/unknown_window_pick.go	logUnknownWindowPicksDropped	InfoContext	1	context fabric interpretation reply had an unknown window pick dropped before the schema check	unclassified		genkitruntime	
+graphrank/chaos3899_evidence_round.go	RunShadowEvidenceRound	ErrorContext	1	context fabric census: filtered census refused by the caller repository narrowing cross-check	declared	graphrank.census_filtered_refused	graphrank	
+graphrank/chaos3899_evidence_round.go	RunShadowEvidenceRound	WarnContext	1	context fabric census: the work item census was not scoped by the keyed link read of the requested repository scope	declared	graphrank.census_link_scope_unread	graphrank	
+graphrank/comparison_telemetry.go	RecordComparisonDecision	InfoContext	1	context fabric comparison decision	declared	graphrank.comparison_decision	graphrank	
+graphrank/comparison_telemetry.go	RecordComparisonPolicy	InfoContext	1	context fabric comparison resolution policy	declared	graphrank.comparison_policy	graphrank	
+graphrank/comparison_telemetry.go	RecordComparisonReceiptBinding	InfoContext	1	context fabric comparison receipt binding	declared	graphrank.comparison_receipt_binding	graphrank	
+graphrank/comparison_telemetry.go	RecordOperandSlot	InfoContext	1	context fabric operand slot resolution	declared	graphrank.operand_slot	graphrank	
+graphrank/handle_beside_team.go	teamHandleCensus	InfoContext	1	context fabric census: the team named beside a handle owns more repositories than one read takes, so the handle was not read	declared	graphrank.team_handle_repositories_cut	graphrank	
+graphrank/handle_beside_team.go	teamHandleCensus	WarnContext	1	context fabric census: the repositories of the team named beside a handle could not be read	declared	graphrank.team_handle_repositories_unread	graphrank	
+graphrank/team_narrowing_resolution.go	narrow	WarnContext	1	context fabric resolution: the team narrowing could not decide the offer-only finds; they are not narrowed	declared	graphrank.team_narrowing_offers_undecided	graphrank	
+graphrank/team_narrowing_resolution.go	teamNarrowedPool	DebugContext	1	context fabric resolution: candidates outside the requested teams left the pool as scope	declared	graphrank.team_narrowing_pool_narrowed	graphrank	
+graphrank/team_narrowing_resolution.go	teamNarrowedPool	WarnContext	1	context fabric resolution: the team narrowing could not decide the candidates; offers are not narrowed	declared	graphrank.team_narrowing_candidates_undecided	graphrank	
+graphrank/tracer.go	ObserveCandidate	DebugContext	1	context fabric raw retrieval signal	declared	graphrank.raw_retrieval_signal	graphrank	
+graphrank/tracer.go	Trace	DebugContext	1	context fabric resolution trace: anchor kind withheld	declared	graphrank.anchor_kind_withheld	graphrank	
+graphrank/tracer.go	Trace	DebugContext	1	context fabric resolution trace: corroboration	declared	graphrank.corroboration	graphrank	
+graphrank/tracer.go	Trace	DebugContext	1	context fabric resolution trace: decision	declared	graphrank.decision	graphrank	
+graphrank/tracer.go	Trace	DebugContext	1	context fabric resolution trace: evidence source native probe (shadow widening)	declared	graphrank.evidence_source_native_probe	graphrank	
+graphrank/tracer.go	Trace	DebugContext	1	context fabric resolution trace: exact name search	declared	graphrank.exact_name_search	graphrank	
+graphrank/tracer.go	Trace	DebugContext	1	context fabric resolution trace: identity gate	declared	graphrank.identity_gate	graphrank	
+graphrank/tracer.go	Trace	DebugContext	1	context fabric resolution trace: kind hint search	declared	graphrank.kind_hint_search	graphrank	
+graphrank/tracer.go	Trace	DebugContext	1	context fabric resolution trace: low population kind scope	declared	graphrank.low_population_kind_scope	graphrank	
+graphrank/tracer.go	Trace	DebugContext	1	context fabric resolution trace: low population kind scope summary	declared	graphrank.low_population_kind_scope_summary	graphrank	
+graphrank/tracer.go	Trace	DebugContext	1	context fabric resolution trace: offer pool	declared	graphrank.offer_pool	graphrank	
+graphrank/tracer.go	Trace	DebugContext	1	context fabric resolution trace: ranked cut	declared	graphrank.ranked_cut	graphrank	
+graphrank/tracer.go	Trace	DebugContext	1	context fabric resolution trace: slice b survivor verdict	declared	graphrank.slice_b_survivor_verdict	graphrank	
+graphrank/tracer.go	Trace	DebugContext	1	context fabric resolution trace: unknown stage	declared	graphrank.unknown_trace_stage	graphrank	
+graphrank/tracer.go	Trace	ErrorContext	2	context fabric resolution trace: decision summary construction refused	declared	graphrank.decision_summary_refused	graphrank	
+graphrank/tracer.go	Trace	InfoContext	1	context fabric resolution trace: alias lookup	declared	graphrank.alias_lookup	graphrank	
+graphrank/tracer.go	Trace	InfoContext	1	context fabric resolution trace: anchor kind withheld summary	declared	graphrank.anchor_kind_withheld_summary	graphrank	
+graphrank/tracer.go	Trace	InfoContext	1	context fabric resolution trace: anchor offer	declared	graphrank.anchor_offer	graphrank	
+graphrank/tracer.go	Trace	InfoContext	1	context fabric resolution trace: anchor pool kind scope	declared	graphrank.anchor_pool	graphrank	
+graphrank/tracer.go	Trace	InfoContext	1	context fabric resolution trace: anchor slot displaced	declared	graphrank.anchor_slot_displaced	graphrank	
+graphrank/tracer.go	Trace	InfoContext	1	context fabric resolution trace: confirmed kind rescue	declared	graphrank.confirmed_kind_rescue	graphrank	
+graphrank/tracer.go	Trace	InfoContext	1	context fabric resolution trace: confirmed kind scope	declared	graphrank.confirmed_kind_scope	graphrank	
+graphrank/tracer.go	Trace	InfoContext	1	context fabric resolution trace: corroboration summary	declared	graphrank.corroboration_summary	graphrank	
+graphrank/tracer.go	Trace	InfoContext	1	context fabric resolution trace: decision summary	declared	graphrank.decision_summary	graphrank	
+graphrank/tracer.go	Trace	InfoContext	1	context fabric resolution trace: evidence census commit	declared	graphrank.evidence_census_commit	graphrank	
+graphrank/tracer.go	Trace	InfoContext	1	context fabric resolution trace: evidence census listing	declared	graphrank.evidence_census_listing	graphrank	
+graphrank/tracer.go	Trace	InfoContext	1	context fabric resolution trace: evidence probe (shadow census)	declared	graphrank.evidence_probe	graphrank	
+graphrank/tracer.go	Trace	InfoContext	1	context fabric resolution trace: evidence round (shadow)	declared	graphrank.evidence_round	graphrank	
+graphrank/tracer.go	Trace	InfoContext	1	context fabric resolution trace: evidence source native (shadow widening)	declared	graphrank.evidence_source_native	graphrank	
+graphrank/tracer.go	Trace	InfoContext	1	context fabric resolution trace: identity gate summary	declared	graphrank.identity_gate_summary	graphrank	
+graphrank/tracer.go	Trace	InfoContext	1	context fabric resolution trace: identity universe read	declared	graphrank.identity_universe	graphrank	
+graphrank/tracer.go	Trace	InfoContext	1	context fabric resolution trace: kind coverage floor	declared	graphrank.kind_coverage_floor	graphrank	
+graphrank/tracer.go	Trace	InfoContext	1	context fabric resolution trace: kind offer	declared	graphrank.kind_offer	graphrank	
+graphrank/tracer.go	Trace	InfoContext	1	context fabric resolution trace: kind offer withheld	declared	graphrank.kind_offer_withheld	graphrank	
+graphrank/tracer.go	Trace	InfoContext	1	context fabric resolution trace: kind scoped semantic	declared	graphrank.kind_scoped_semantic	graphrank	
+graphrank/tracer.go	Trace	InfoContext	1	context fabric resolution trace: offer pool summary	declared	graphrank.offer_pool_summary	graphrank	
+graphrank/tracer.go	Trace	InfoContext	1	context fabric resolution trace: page hint lookup	declared	graphrank.page_hint_lookup	graphrank	
+graphrank/tracer.go	Trace	InfoContext	1	context fabric resolution trace: ranked cut summary	declared	graphrank.ranked_cut_summary	graphrank	
+graphrank/tracer.go	Trace	InfoContext	1	context fabric resolution trace: repository reference row	declared	graphrank.repository_reference_row	graphrank	
+graphrank/tracer.go	Trace	InfoContext	1	context fabric resolution trace: reserved kind admitted	declared	graphrank.reserved_kind_admitted	graphrank	
+graphrank/tracer.go	Trace	InfoContext	1	context fabric resolution trace: search	declared	graphrank.search	graphrank	
+graphrank/tracer.go	Trace	InfoContext	1	context fabric resolution trace: search question	declared	graphrank.search_question	graphrank	
+graphrank/tracer.go	Trace	InfoContext	1	context fabric resolution trace: slice b survivor verdict summary	declared	graphrank.slice_b_survivor_verdict_summary	graphrank	
+graphrank/tracer.go	Trace	WarnContext	1	context fabric resolution trace: work item key prefix unread	declared	graphrank.work_item_key_prefix_unread	graphrank	
+lifecycle.go	RecordBuildSourceProgress	Info	1	context_fabric: build source progress	unclassified		contextfabric	
+lifecycle.go	RecordCheckpointEpochState	Debug	1	context_fabric: checkpoint epoch state	unclassified		contextfabric	
+lifecycle.go	RecordEpochActivationRefused	Warn	1	context_fabric: graph epoch activation refused	unclassified		contextfabric	
+lifecycle.go	RecordEpochBuildAborted	Warn	1	context_fabric: graph epoch build aborted	unclassified		contextfabric	
+lifecycle.go	RecordEpochFlip	Info	1	context_fabric: graph epoch flip	unclassified		contextfabric	
+lifecycle.go	RecordEpochResolverInvalidation	Info	1	context_fabric: epoch resolver cache invalidated	unclassified		contextfabric	
+lifecycle.go	RecordEpochRetire	Info	1	context_fabric: graph epoch retired	unclassified		contextfabric	
+lifecycle.go	RecordEpochRetire	Warn	1	context_fabric: graph epoch retire guard refused	unclassified		contextfabric	
+lifecycle.go	RecordEpochRollback	Warn	1	context_fabric: graph epoch rollback	unclassified		contextfabric	
+lifecycle.go	RecordGraphKeyDivergence	Error	1	context_fabric: graph key divergence detected -- two different keys observed for the same (org, epoch, role)	unclassified		contextfabric	
+lifecycle.go	RecordLifecycleCASConflict	Info	1	context_fabric: lifecycle CAS conflict	unclassified		contextfabric	
+lifecycle.go	RecordResolvedGraphKey	Info	1	context_fabric: resolved graph key	unclassified		contextfabric	
+lifecycle.go	RecordStartupPrefixAssertion	Error	1	context_fabric: startup graph key prefix assertion FAILED -- resolved prefix is empty	unclassified		contextfabric	
+lifecycle.go	RecordStartupPrefixAssertion	Info	1	context_fabric: startup graph key prefix assertion passed	unclassified		contextfabric	
+limitation_displacement.go	RecordLimitationDisclosureSkipped	Warn	1	context fabric limitation disclosure skipped	declared	contextfabric.limitation_disclosure_skipped	contextfabric	
+member_status.go	withDegradedLimitationFallback	Warn	1	context_fabric: a degraded answer reached assembly without a limitation of its own	unclassified		contextfabric	
+model_runtime.go	composeSynthesisResult	Error	1	context_fabric: model failure coverage detail not filed, the answer is recognised by its warning	unclassified		contextfabric	
+model_runtime.go	composeSynthesisResult	Warn	1	context_fabric: coverage disclosure guard discarded the model's whole disclosure set	unclassified		contextfabric	
+model_runtime.go	mergeCoverageDetails	Warn	1	context_fabric: coverage detail derivation did not reconcile with degraded_reasons, dropping structured details	unclassified		contextfabric	
+modelprovider/provider.go	newPrimaryRuntime	InfoContext	1	context fabric model clients built	unclassified		modelprovider	
+modelprovider/public_refusal_log.go	warn	WarnContext	1	context fabric BYO model endpoint refused: non-public address	unclassified		modelprovider	
+modelruntimeresolver/chaos5638_sampled.go	logNotSampled	WarnContext	1	context fabric model runtime does not support per-sample interpretation	declared	modelruntimeresolver.runtime_not_sampled	modelruntimeresolver	
+modelruntimeresolver/resolver.go	PhraseStructureOffers	WarnContext	1	context fabric offer phrasing withheld: no model runtime	declared	modelruntimeresolver.offer_phrasing_withheld	modelruntimeresolver	
+modelruntimeresolver/resolver.go	PlanReads	WarnContext	1	context fabric read planner withheld: no model runtime	declared	modelruntimeresolver.read_planner_withheld	modelruntimeresolver	
+modelruntimeresolver/resolver.go	deploymentDefault	WarnContext	1	context fabric deployment model withheld at resolution	declared	modelruntimeresolver.deployment_model_withheld	modelruntimeresolver	
+orgpurge/purge.go	lockWriteFence	DebugContext	1	projection organization purge took the write fence	unclassified		orgpurge	
+orgpurge/purge.go	lockWriteFence	ErrorContext	1	projection organization purge stopped: write fence lock timed out	unclassified		orgpurge	
+orgpurge/purge.go	removeOrganization	InfoContext	1	projection organization purge marker set	unclassified		orgpurge	
+pgclarification/sink.go	insert	Warn	1	clarification selection capture failed	unclassified		pgclarification	
+pgclarification/sink.go	logDroppedSummary	Warn	1	clarification selection capture dropped (periodic summary)	unclassified		pgclarification	
+pgstructureselection/sink.go	insert	Warn	1	structure selection capture failed	unclassified		pgstructureselection	
+pgstructureselection/sink.go	logDroppedSummary	Warn	1	structure selection capture dropped (periodic summary)	unclassified		pgstructureselection	
+projectionrun/coordinator.go	NewCoordinator	Warn	1	context_fabric: source reports no current version; the epoch activation guard will refuse to activate any epoch holding its data	unclassified		projectionrun	
+projectionrun/coordinator.go	ObserveGraphCountCheck	Info	1	context_fabric: projection graph count check finished	declared	projectionrun.graph_count_check_finished	projectionrun	
+projectionrun/coordinator.go	ObserveProjectionDrain	Debug	1	context_fabric: projection tick drain summary	unclassified		projectionrun	
+projectionrun/coordinator.go	ObserveProjectionDrain	Info	1	context_fabric: projection tick drained multiple batches	unclassified		projectionrun	
+projectionrun/coordinator.go	ObserveProjectionDrain	Info	1	context_fabric: projection tick starved with backlog remaining	unclassified		projectionrun	
+projectionrun/coordinator.go	ObserveProjectionOutcome	Debug	1	context_fabric: projection tick completed	unclassified		projectionrun	
+projectionrun/coordinator.go	ObserveProjectionOutcome	Error	1	context_fabric: projection tick failed; checkpoint held for replay	unclassified		projectionrun	
+projectionrun/coordinator.go	Rebuild	WarnContext	1	projection organization unlock failed after rebuild	unclassified		projectionrun	
+projectionrun/coordinator.go	ResetRefusedBuilds	InfoContext	1	context_fabric: refused build count reset by operator	unclassified		projectionrun	
+projectionrun/coordinator.go	Rollback	WarnContext	1	context_fabric: graph epoch rollback	unclassified		projectionrun	
+projectionrun/coordinator.go	Rollback	WarnContext	1	invalidate answer reuse after rollback failed	unclassified		projectionrun	
+projectionrun/coordinator.go	Rollback	WarnContext	1	projection organization unlock failed after rollback	unclassified		projectionrun	
+projectionrun/coordinator.go	abortRefusedBuild	WarnContext	1	context_fabric: abort of a build the epoch activation guard refused failed; the organization stays building and the next tick tries again	unclassified		projectionrun	
+projectionrun/coordinator.go	abortRefusedBuild	WarnContext	1	context_fabric: build aborted because the epoch activation guard refused its epoch, which is queued for retirement -- the organization serves its active epoch again and needs a rebuild under this binary	unclassified		projectionrun	
+projectionrun/coordinator.go	abortRefusedBuild	WarnContext	1	context_fabric: refused build cap reached; divergence recovery opens no more builds for this organization until a source version changes or another epoch becomes active	unclassified		projectionrun	
+projectionrun/coordinator.go	abortRefusedBuild	WarnContext	1	context_fabric: refused build count for organization	unclassified		projectionrun	
+projectionrun/coordinator.go	abortRefusedBuild	WarnContext	1	context_fabric: refused build count restarted because the source version set changed	unclassified		projectionrun	
+projectionrun/coordinator.go	beginLifecycleBuild	InfoContext	1	context_fabric: build-aside epoch already open for this organization; not restarting	unclassified		projectionrun	
+projectionrun/coordinator.go	beginLifecycleBuild	InfoContext	1	context_fabric: build-aside epoch opened; replay will proceed over subsequent ticks	unclassified		projectionrun	
+projectionrun/coordinator.go	beginLifecycleBuild	InfoContext	1	context_fabric: cannot open a build-aside epoch right now; organization is not in a rebuildable state	unclassified		projectionrun	
+projectionrun/coordinator.go	budgetSpentReason	WarnContext	1	projection budget-exit peek failed; reporting budget_exceeded	unclassified		projectionrun	
+projectionrun/coordinator.go	clearPurgeMarkers	InfoContext	1	projection organization purge marker cleared: organization returned to discovery	unclassified		projectionrun	
+projectionrun/coordinator.go	clearPurgeMarkers	WarnContext	1	projection organization purge marker clear failed; organizations stay fenced	unclassified		projectionrun	
+projectionrun/coordinator.go	durableRefusedBuildsCapped	WarnContext	1	context_fabric: refused build count under an old source version set not released; the next read tries again	unclassified		projectionrun	
+projectionrun/coordinator.go	emitProjectionFreshness	DebugContext	1	context_fabric: projection freshness	unclassified		projectionrun	
+projectionrun/coordinator.go	emitProjectionFreshness	DebugContext	1	context_fabric: projection freshness unknown; no durable watermark yet	unclassified		projectionrun	
+projectionrun/coordinator.go	emitProjectionFreshness	DebugContext	1	context_fabric: projection freshness unknown; source does not report a current version	unclassified		projectionrun	
+projectionrun/coordinator.go	emitProjectionFreshness	WarnContext	1	context_fabric: projection freshness stale; rebuild required	unclassified		projectionrun	
+projectionrun/coordinator.go	guardEpochActivation	DebugContext	1	context_fabric: epoch activation guard passed	unclassified		projectionrun	
+projectionrun/coordinator.go	guardEpochActivation	WarnContext	1	context_fabric: graph epoch activation refused; the candidate epoch cannot be proven to hold only data recorded under this binary's source versions -- rebuild the organization, or fix the checkpoint read	unclassified		projectionrun	
+projectionrun/coordinator.go	hydrateRebuildOwed	WarnContext	1	rebuild-owed hydrate failed	unclassified		projectionrun	
+projectionrun/coordinator.go	logOrgSkips	InfoContext	1	context_fabric: projection organization skipped	unclassified		projectionrun	
+projectionrun/coordinator.go	logWorkLeft	InfoContext	1	context_fabric: projection pair ended the tick with work left	unclassified		projectionrun	
+projectionrun/coordinator.go	markRebuildOwed	InfoContext	1	rebuild-owed mark skipped; the checkpoint moved after the refusal read it	unclassified		projectionrun	
+projectionrun/coordinator.go	markRebuildOwed	WarnContext	1	rebuild-owed persist failed	unclassified		projectionrun	
+projectionrun/coordinator.go	noteRefusedBuild	WarnContext	1	context_fabric: refused build count not persisted; this process counts it alone until the store answers	unclassified		projectionrun	
+projectionrun/coordinator.go	orgPurged	DebugContext	1	projection organization purge marker checked	unclassified		projectionrun	
+projectionrun/coordinator.go	performRebuild	InfoContext	1	projection checkpoints reset	unclassified		projectionrun	
+projectionrun/coordinator.go	performRebuild	InfoContext	1	projection organization rebuilt	unclassified		projectionrun	
+projectionrun/coordinator.go	persistRebuildOwed	WarnContext	1	rebuild-owed not persisted; no checkpoint was read to guard the mark	unclassified		projectionrun	
+projectionrun/coordinator.go	realignToGraphWatermarks	WarnContext	1	context_fabric: the graph's watermark differs from its projection checkpoint, and the checkpoint could not be moved to it; the next tick tries again	unclassified		projectionrun	
+projectionrun/coordinator.go	realignToGraphWatermarks	WarnContext	1	context_fabric: the graph's watermark differs from its projection checkpoint; the projection resumes from the graph's own watermark	unclassified		projectionrun	
+projectionrun/coordinator.go	realignToGraphWatermarks	WarnContext	1	context_fabric: the graph's watermark names a batch of another source version than its projection checkpoint; the checkpoint is not moved, and the organization needs a rebuild	unclassified		projectionrun	
+projectionrun/coordinator.go	recoverFromDivergence	ErrorContext	1	context_fabric: automatic projection-liveness recovery failed; will retry with backoff	unclassified		projectionrun	
+projectionrun/coordinator.go	recoverFromDivergence	ErrorContext	1	context_fabric: projection checkpoint-store divergence detected (<id>); the durable checkpoint outran the graph backend's own state -- triggering automatic recovery instead of serving resolution against a silently empty or stale graph	unclassified		projectionrun	
+projectionrun/coordinator.go	recoverFromDivergence	WarnContext	1	context_fabric: automatic projection-liveness recovery completed; every configured source's checkpoint was reset and replay will resume on the next tick	unclassified		projectionrun	
+projectionrun/coordinator.go	recoverFromDivergenceLifecycle	ErrorContext	1	context_fabric: automatic projection-liveness recovery failed to open a build-aside epoch; will retry with backoff	unclassified		projectionrun	
+projectionrun/coordinator.go	recoverFromDivergenceLifecycle	ErrorContext	1	context_fabric: projection checkpoint-store divergence detected (<id>); the durable checkpoint outran the graph backend's own state -- triggering automatic build-aside recovery instead of serving resolution against a silently empty or stale graph	unclassified		projectionrun	
+projectionrun/coordinator.go	recoverFromDivergenceLifecycle	WarnContext	1	context_fabric: automatic projection-liveness recovery opened a build-aside epoch; replay will proceed over subsequent ticks	unclassified		projectionrun	
+projectionrun/coordinator.go	recoverFromDivergenceLifecycle	WarnContext	1	context_fabric: automatic recovery withheld; the refused build cap is reached for this organization's source versions	unclassified		projectionrun	
+projectionrun/coordinator.go	recoverFromDivergenceLifecycle	WarnContext	1	context_fabric: refused build count released because the source version set changed; automatic recovery proceeds	unclassified		projectionrun	
+projectionrun/coordinator.go	refreshOrgs	InfoContext	1	context_fabric: projection organization discovery	unclassified		projectionrun	
+projectionrun/coordinator.go	refreshOrgs	WarnContext	1	context_fabric: projection organization discovery failed	unclassified		projectionrun	
+projectionrun/coordinator.go	refusedBuildsCapped	WarnContext	1	context_fabric: refused build count unreadable; this process answers from its own count	unclassified		projectionrun	
+projectionrun/coordinator.go	retireOne	InfoContext	1	context_fabric: epoch retired	unclassified		projectionrun	
+projectionrun/coordinator.go	retireOne	WarnContext	1	acquire organization lock for retirement failed	unclassified		projectionrun	
+projectionrun/coordinator.go	retireOne	WarnContext	1	organization unlock failed after retirement	unclassified		projectionrun	
+projectionrun/coordinator.go	retireOne	WarnContext	1	retire epoch failed	unclassified		projectionrun	
+projectionrun/coordinator.go	runBuildPair	InfoContext	1	context_fabric: build source completed	unclassified		projectionrun	
+projectionrun/coordinator.go	runBuildPair	WarnContext	1	build tick pair failed	unclassified		projectionrun	
+projectionrun/coordinator.go	runBuildPair	WarnContext	1	build tick worker construction failed	unclassified		projectionrun	
+projectionrun/coordinator.go	runBuildPair	WarnContext	1	record build source progress failed after retry; the cf_build_source_progress display row may stay stale until a future successful write (rows_projected accumulation itself is unaffected -- see runBuildPair's own doc comment)	unclassified		projectionrun	
+projectionrun/coordinator.go	runBuildPair	WarnContext	1	record build source progress failed; will retry before the drain returns	unclassified		projectionrun	
+projectionrun/coordinator.go	runBuildTick	InfoContext	1	context_fabric: graph epoch flip	unclassified		projectionrun	
+projectionrun/coordinator.go	runBuildTick	WarnContext	1	flip attempt failed	unclassified		projectionrun	
+projectionrun/coordinator.go	runBuildTick	WarnContext	1	flip lost a lifecycle CAS race	unclassified		projectionrun	
+projectionrun/coordinator.go	runBuildTick	WarnContext	1	graph lifecycle row is building with no target epoch; skipping	unclassified		projectionrun	
+projectionrun/coordinator.go	runBuildTick	WarnContext	1	invalidate answer reuse after flip failed	unclassified		projectionrun	
+projectionrun/coordinator.go	runBuildTick	WarnContext	1	read build source progress failed; skipping build tick	unclassified		projectionrun	
+projectionrun/coordinator.go	runBuildTick	WarnContext	1	record disabled-at-freeze source progress failed	unclassified		projectionrun	
+projectionrun/coordinator.go	runBuildTick	WarnContext	1	required build source is no longer configured; flip will remain blocked until it is restored	unclassified		projectionrun	
+projectionrun/coordinator.go	runOrg	WarnContext	1	projection organization lock failed	unclassified		projectionrun	
+projectionrun/coordinator.go	runOrg	WarnContext	1	projection organization purge marker read failed; skipping tick	unclassified		projectionrun	
+projectionrun/coordinator.go	runOrg	WarnContext	1	projection organization skipped: purge marker present	unclassified		projectionrun	
+projectionrun/coordinator.go	runOrg	WarnContext	1	projection organization unlock failed	unclassified		projectionrun	
+projectionrun/coordinator.go	runOrgLegacy	InfoContext	1	resumed an interrupted rebuild	unclassified		projectionrun	
+projectionrun/coordinator.go	runOrgLegacy	WarnContext	1	check rebuild marker failed; skipping tick	unclassified		projectionrun	
+projectionrun/coordinator.go	runOrgLegacy	WarnContext	1	resume interrupted rebuild failed; will retry next tick	unclassified		projectionrun	
+projectionrun/coordinator.go	runOrgLifecycle	WarnContext	1	read graph lifecycle row failed; skipping tick	unclassified		projectionrun	
+projectionrun/coordinator.go	runPairOnce	InfoContext	1	projection batch applied	unclassified		projectionrun	
+projectionrun/coordinator.go	runPairOnce	WarnContext	1	projection pair failed	unclassified		projectionrun	
+projectionrun/coordinator.go	runPairOnce	WarnContext	1	projection worker construction failed	unclassified		projectionrun	
+projectionrun/coordinator.go	sweepRetirements	WarnContext	1	list due epoch retirements failed	unclassified		projectionrun	
+projectionrun/coordinator.go	tick	InfoContext	1	context_fabric: projection tick freshness summary	unclassified		projectionrun	
+projectionrun/coordinator.go	tick	WarnContext	1	context_fabric: projection tick skipped organizations fenced by a purge marker	unclassified		projectionrun	
+projectionrun/coordinator.go	tryBeginRetire	InfoContext	1	context_fabric: grace window elapsed; epoch queued for retirement	unclassified		projectionrun	
+projectionrun/coordinator.go	tryBeginRetire	WarnContext	1	begin retire failed	unclassified		projectionrun	
+projectionrun/coordinator.go	tryBeginRetire	WarnContext	1	organization unlock failed after grace-expiration sweep	unclassified		projectionrun	
+projectionrun/coordinator.go	tryBeginRetire	WarnContext	1	read graph lifecycle row failed during grace sweep	unclassified		projectionrun	
+projectionrun/graph_count_check.go	checkDayCounts	WarnContext	1	context_fabric: graph_below_source_on_day	unclassified		projectionrun	
+projectionrun/graph_count_check.go	checkDayCounts	WarnContext	1	context_fabric: graph_count_unmeasured	unclassified		projectionrun	
+projectionrun/graph_count_check.go	checkDayCounts	WarnContext	2	context_fabric: projection count check failed	unclassified		projectionrun	
+projectionrun/graph_count_check.go	checkEdgeCounts	WarnContext	1	context_fabric: graph_edges_below_source	unclassified		projectionrun	
+projectionrun/graph_count_check.go	checkEdgeCounts	WarnContext	2	context_fabric: projection count check failed	unclassified		projectionrun	
+projectionrun/graph_count_check.go	checkEdgeCounts	WarnContext	4	context_fabric: graph_count_unmeasured	unclassified		projectionrun	
+projectionrun/graph_count_check.go	checkGraphCounts	InfoContext	1	context_fabric: graph count check skipped	unclassified		projectionrun	
+projectionrun/graph_count_check.go	checkGraphCounts	WarnContext	1	context_fabric: graph_count_unmeasured	unclassified		projectionrun	
+projectionrun/graph_count_check.go	checkNodeCounts	WarnContext	1	context_fabric: graph_below_source	unclassified		projectionrun	
+projectionrun/graph_count_check.go	checkNodeCounts	WarnContext	3	context_fabric: projection count check failed	unclassified		projectionrun	
+projectionrun/graph_count_check.go	checkUnknownSource	Log	1	context_fabric: graph_count_owned_marker_absent	unclassified		projectionrun	
+projectionrun/graph_count_check.go	compareAgainstTotals	WarnContext	1	context_fabric: graph_below_source_lower_bound	unclassified		projectionrun	
+read_planner.go	PlanReads	WarnContext	1	context fabric read planner receipt sink failed	unclassified		contextfabric	
+read_planner.go	logDecision	InfoContext	1	context fabric read planner decision	unclassified		contextfabric	
+read_requirement_evaluation.go	appendReadRequirementEvaluationsWithCover	Warn	1	context fabric read requirement carried an unrecognised completion quantifier	unclassified		contextfabric	
+read_requirement_evaluation.go	readRequirementOutcomeRow	Warn	1	context fabric distributive read requirement has no population owner	unclassified		contextfabric	
+read_requirement_evaluation.go	readRequirementOutcomeRow	Warn	1	context fabric distributive read requirement reached the evaluator with no population evidence	unclassified		contextfabric	
+read_requirement_evaluation.go	readRequirementOutcomeRow	Warn	1	context fabric read requirement carried an undeclared coverage code	unclassified		contextfabric	
+semantic_state_telemetry.go	RecordAnchorBindingTransition	InfoContext	1	context fabric anchor binding transition	declared	contextfabric.anchor_binding_transition	contextfabric	
+semantic_state_telemetry.go	RecordSemanticStatePersistence	InfoContext	1	context fabric semantic state persistence	declared	contextfabric.semantic_state_persistence	contextfabric	
+semantic_state_telemetry.go	RecordTerminalSaveSkipped	ErrorContext	1	context fabric terminal save skipped	declared	contextfabric.terminal_save_skipped	contextfabric	
+stored_result_authorization.go	RecordStoredResultAuthorization	InfoContext	1	context fabric stored result authorization	declared	contextfabric.stored_result_authorization	contextfabric	
+submission.go	RecordReservedResultIDMintedAgain	InfoContext	1	context fabric reserved result id minted again	unclassified		contextfabric	
+submission.go	RecordSubmissionUnsaved	InfoContext	1	context fabric submission unsaved	unclassified		contextfabric	
+submission.go	RecordSubmissionUnsaved	WarnContext	1	context fabric submission unsaved	unclassified		contextfabric	
+synthesis_detail_table_rows_telemetry.go	RecordSynthesisDetailTableRows	DebugContext	1	context fabric synthesis detail table rows	declared	contextfabric.synthesis_detail_table_rows	contextfabric	
+synthesis_input_bound.go	appendServerCoverageDetails	Warn	1	context_fabric: synthesis coverage details not filed, coverage details do not pair with degraded_reasons	unclassified		contextfabric	
+synthesis_model_failure.go	recordWithheldScores	InfoContext	1	context fabric degraded answer withheld scores without their drivers	unclassified		contextfabric	
+synthesis_score_k7.go	RecordScoreDependentItemsDropped	InfoContext	1	context fabric answer left out items resting only on a withheld score	unclassified		contextfabric	
+synthesis_score_k7.go	dropItemsLeftWithoutTheirClaim	DebugContext	1	context fabric answer item left out: its only claim was a withheld score	unclassified		contextfabric	
+synthesis_score_k7.go	recordScoresWithheld	InfoContext	1	context fabric synthesis withheld scores without their drivers	unclassified		contextfabric	
+synthesis_ungrounded_drop.go	RecordUngroundedItemsDropped	InfoContext	1	context fabric served answer left out items the stored facts do not support	unclassified		contextfabric	
+telemetry.go	RecordAnswerReuse	InfoContext	1	context fabric answer reuse outcome	declared	contextfabric.answer_reuse_outcome	contextfabric	
+telemetry.go	RecordAnswerReuseBypass	InfoContext	1	context fabric answer reuse bypass	declared	contextfabric.answer_reuse_bypass	contextfabric	
+telemetry.go	RecordAnswerReuseContainment	InfoContext	1	context fabric answer reuse containment	declared	contextfabric.answer_reuse_containment	contextfabric	
+telemetry.go	RecordAnswerReuseServedRequestID	InfoContext	1	context fabric answer reuse served a stored result's own request id	declared	contextfabric.answer_reuse_served_request_id	contextfabric	
+telemetry.go	RecordBindingEpochDelta	DebugContext	1	context fabric investigation's graph epoch unchanged between binding resolution and save	declared	contextfabric.binding_epoch_unchanged	contextfabric	
+telemetry.go	RecordBindingEpochDelta	InfoContext	1	context fabric investigation's graph epoch moved between binding resolution and save	declared	contextfabric.binding_epoch_moved	contextfabric	
+telemetry.go	RecordBudgetAssertion	InfoContext	1	context fabric budget assertion	declared	contextfabric.budget_assertion	contextfabric	
+telemetry.go	RecordCategoryFactComposition	InfoContext	1	context fabric status category fact composition	declared	contextfabric.category_fact_composition	contextfabric	
+telemetry.go	RecordClaimDepthNarrowing	InfoContext	1	context fabric claim depth narrowing	declared	contextfabric.claim_depth_narrowing	contextfabric	
+telemetry.go	RecordCohortDriverNarration	InfoContext	1	context fabric cohort driver narration	declared	contextfabric.cohort_driver_narration	contextfabric	
+telemetry.go	RecordCohortGroupRead	InfoContext	1	context fabric cohort group read	declared	contextfabric.cohort_group_read	contextfabric	
+telemetry.go	RecordCohortMemberAllowance	InfoContext	1	context fabric cohort member allowance	declared	contextfabric.cohort_member_allowance	contextfabric	
+telemetry.go	RecordCohortNarrowingDisclosure	InfoContext	1	context fabric cohort narrowing disclosure	declared	contextfabric.cohort_narrowing_disclosure	contextfabric	
+telemetry.go	RecordCohortRanked	InfoContext	1	context fabric cohort ranked	declared	contextfabric.cohort_ranked	contextfabric	
+telemetry.go	RecordCohortStructureGate	InfoContext	1	context fabric cohort structure gate	declared	contextfabric.cohort_structure_gate	contextfabric	
+telemetry.go	RecordCommitAffirmationRetraction	WarnContext	1	context fabric commit affirmation retraction	declared	contextfabric.commit_affirmation_retraction	contextfabric	
+telemetry.go	RecordCommitKeptByNoMemberFound	InfoContext	1	context fabric commit kept by no member found	declared	contextfabric.commit_kept_by_no_member_found	contextfabric	
+telemetry.go	RecordCompletenessAuthority	InfoContext	1	context fabric completeness authority	declared	contextfabric.completeness_authority	contextfabric	
+telemetry.go	RecordConfirmedNeedLedger	InfoContext	1	context fabric confirmed need ledger	declared	contextfabric.confirmed_need_ledger	contextfabric	
+telemetry.go	RecordConfirmedNeedLedgerWindow	InfoContext	1	context fabric confirmed need ledger window	declared	contextfabric.confirmed_need_ledger_window	contextfabric	
+telemetry.go	RecordCountPopulationScope	InfoContext	1	context fabric count population scope	declared	contextfabric.count_population_scope	contextfabric	
+telemetry.go	RecordCoverageDisclosurePhrasing	InfoContext	1	context fabric coverage disclosure phrasing	declared	contextfabric.coverage_disclosure_phrasing	contextfabric	
+telemetry.go	RecordCoverageEntriesCapped	InfoContext	1	context fabric coverage entries capped	declared	contextfabric.coverage_entries_capped	contextfabric	
+telemetry.go	RecordDriverIdentityCollisions	InfoContext	1	context fabric driver identity collisions resolved before validation	declared	contextfabric.driver_identity_collisions	contextfabric	
+telemetry.go	RecordDriverSourceStateCorrected	InfoContext	1	context fabric driver source state corrected from grounded facts	declared	contextfabric.driver_source_state_corrected	contextfabric	
+telemetry.go	RecordDualTableFacts	InfoContext	1	context fabric dual table facts	declared	contextfabric.dual_table_facts	contextfabric	
+telemetry.go	RecordEngineFactGate	InfoContext	1	context fabric engine fact gate	declared	contextfabric.engine_fact_gate_info,contextfabric.engine_fact_gate_warn	contextfabric	
+telemetry.go	RecordEngineFactGate	WarnContext	1	context fabric engine fact gate	declared	contextfabric.engine_fact_gate_info,contextfabric.engine_fact_gate_warn	contextfabric	
+telemetry.go	RecordEvidenceLabelFallback	InfoContext	1	context fabric evidence ref label fell back to the generic label	declared	contextfabric.evidence_label_fallback	contextfabric	
+telemetry.go	RecordFactRetention	InfoContext	1	context fabric fact retention	declared	contextfabric.fact_retention	contextfabric	
+telemetry.go	RecordFactRootRefused	WarnContext	1	context fabric fact root refused	declared	contextfabric.fact_root_refused	contextfabric	
+telemetry.go	RecordFactRowTruncation	InfoContext	1	context fabric fact row truncation	declared	contextfabric.fact_row_truncation	contextfabric	
+telemetry.go	RecordFactScopeExpansion	InfoContext	1	context fabric fact scope expansion outcome	declared	contextfabric.fact_scope_expansion_decision	contextfabric	
+telemetry.go	RecordFactScopeExpansion	WarnContext	1	context fabric fact scope expansion left a gap	declared	contextfabric.fact_scope_expansion_gap	contextfabric	
+telemetry.go	RecordFrameValidation	InfoContext	1	context fabric frame validation	declared	contextfabric.frame_validation	contextfabric	
+telemetry.go	RecordGatedOfferResolution	InfoContext	1	context fabric gated offer resolution	declared	contextfabric.gated_offer_resolution	contextfabric	
+telemetry.go	RecordGatedOfferResolutionFailure	WarnContext	1	context fabric gated offer resolution failed	declared	contextfabric.gated_offer_resolution_failure	contextfabric	
+telemetry.go	RecordGroupReadCoverageState	InfoContext	1	context fabric group read coverage state	declared	contextfabric.group_read_coverage_state	contextfabric	
+telemetry.go	RecordGroupedCohortCompleteness	InfoContext	1	context fabric grouped cohort completeness	declared	contextfabric.grouped_cohort_completeness	contextfabric	
+telemetry.go	RecordInferredWindowGate	InfoContext	1	context fabric inferred window gate	declared	contextfabric.inferred_window_gate	contextfabric	
+telemetry.go	RecordInterpretationEnsemble	InfoContext	1	context fabric interpretation ensemble resolved	declared	contextfabric.interpretation_ensemble_resolved	contextfabric	
+telemetry.go	RecordInterpretationEnsemble	WarnContext	1	context fabric interpretation ensemble did not reach quorum	declared	contextfabric.interpretation_ensemble_gap	contextfabric	
+telemetry.go	RecordInterpretationTerms	InfoContext	1	context fabric interpretation terms	declared	contextfabric.interpretation_terms	contextfabric	
+telemetry.go	RecordInterpretedTimeBound	InfoContext	1	context fabric interpreted time bound	declared	contextfabric.interpreted_time_bound	contextfabric	
+telemetry.go	RecordItemAccounting	ErrorContext	1	context fabric item accounting disagreement	declared	contextfabric.item_accounting_disagreement	contextfabric	
+telemetry.go	RecordKindCarry	InfoContext	1	context fabric kind carry	declared	contextfabric.kind_carry	contextfabric	
+telemetry.go	RecordMemberCut	InfoContext	1	context fabric member cut	declared	contextfabric.member_cut	contextfabric	
+telemetry.go	RecordMembershipCardinality	InfoContext	1	context fabric membership cardinality	declared	contextfabric.membership_cardinality	contextfabric	
+telemetry.go	RecordModelRowsStripped	InfoContext	1	context fabric model-authored claimed fact rows stripped before validation	declared	contextfabric.model_rows_stripped	contextfabric	
+telemetry.go	RecordOfferPhrasing	InfoContext	1	context fabric offer phrasing outcome	unclassified		contextfabric	
+telemetry.go	RecordOperandReadKinds	InfoContext	1	context fabric plan operand reads	declared	contextfabric.plan_operand_reads	contextfabric	
+telemetry.go	RecordOrganizationSubjectRead	InfoContext	1	context fabric organization subject read	declared	contextfabric.organization_subject_read	contextfabric	
+telemetry.go	RecordPathDrop	InfoContext	1	context fabric path drop	declared	contextfabric.path_drop	contextfabric	
+telemetry.go	RecordPeriodDeltaComposition	InfoContext	1	context fabric period delta composition	declared	contextfabric.period_delta_composition	contextfabric	
+telemetry.go	RecordPlanCarry	InfoContext	1	context fabric plan carry	declared	contextfabric.plan_carry	contextfabric	
+telemetry.go	RecordPlanCarryOutcome	InfoContext	1	context fabric plan carry outcome	declared	contextfabric.plan_carry_outcome	contextfabric	
+telemetry.go	RecordPlanGroupAxisCollapsed	InfoContext	1	context fabric plan group axis collapsed	declared	contextfabric.plan_group_axis_collapsed	contextfabric	
+telemetry.go	RecordPlanNarrowing	InfoContext	1	context fabric plan narrowing	declared	contextfabric.plan_narrowing	contextfabric	
+telemetry.go	RecordPriorConsulted	InfoContext	1	context fabric prior consulted	declared	contextfabric.prior_consulted	contextfabric	
+telemetry.go	RecordPriorDegradation	InfoContext	1	context fabric prior consultation degraded	declared	contextfabric.prior_degradation	contextfabric	
+telemetry.go	RecordPriorDegradation	WarnContext	1	context fabric prior consultation degraded: active version pointer names a missing snapshot	declared	contextfabric.prior_degradation_pointer_dangling	contextfabric	
+telemetry.go	RecordPriorSubjectReceiptSkipReason	InfoContext	1	context fabric prior-subject receipt skip reason	declared	contextfabric.prior_subject_receipt_skip_reason	contextfabric	
+telemetry.go	RecordPriorSubjectReceiptsSkipped	WarnContext	1	context fabric prior-subject receipts skipped	declared	contextfabric.prior_subject_receipts_skipped	contextfabric	
+telemetry.go	RecordProjectNarrowingResolution	InfoContext	1	context fabric project narrowing resolution	declared	contextfabric.project_narrowing_resolution	contextfabric	
+telemetry.go	RecordProjectStatusDrivers	InfoContext	1	context fabric project status drivers	declared	contextfabric.project_status_drivers	contextfabric	
+telemetry.go	RecordProjectedRowsByFactKind	InfoContext	1	context fabric projected rows count by fact kind	declared	contextfabric.projected_rows_by_fact_kind	contextfabric	
+telemetry.go	RecordProjectedRowsCount	InfoContext	1	context fabric projected rows count	declared	contextfabric.projected_rows_count	contextfabric	
+telemetry.go	RecordQuestionFamilyResolution	InfoContext	1	context fabric question family resolution	declared	contextfabric.question_family_resolution	contextfabric	
+telemetry.go	RecordReadFallbackDecision	InfoContext	1	context fabric read fallback decision	declared	contextfabric.read_fallback_decision	contextfabric	
+telemetry.go	RecordReadRequirementObservationCover	InfoContext	1	context fabric observation cover	declared	contextfabric.observation_cover	contextfabric	
+telemetry.go	RecordReadRequirementPopulation	InfoContext	1	context fabric read requirement population	declared	contextfabric.read_requirement_population	contextfabric	
+telemetry.go	RecordRememberedWindowAxis	InfoContext	1	context fabric remembered window axis	declared	contextfabric.remembered_window_axis	contextfabric	
+telemetry.go	RecordRenderShapeSelection	InfoContext	1	context fabric render shape rule skipped	declared	contextfabric.render_shape_rule_skipped	contextfabric	
+telemetry.go	RecordRenderShapeSelection	InfoContext	1	context fabric render shape selection	declared	contextfabric.render_shape_selection_summary	contextfabric	
+telemetry.go	RecordRepositoryWorkItemWalk	InfoContext	1	context_fabric: repository work item walk	declared	contextfabric.repository_work_item_walk	contextfabric	
+telemetry.go	RecordRequirementOutcomeTransition	InfoContext	1	context fabric requirement outcome transition	declared	contextfabric.requirement_outcome_transition	contextfabric	
+telemetry.go	RecordRetainedRankingAccounting	InfoContext	1	context fabric retained ranking accounting	declared	contextfabric.retained_ranking_accounting	contextfabric	
+telemetry.go	RecordServerStatusShadow	InfoContext	1	context fabric server status shadow	declared	contextfabric.server_status_shadow	contextfabric	
+telemetry.go	RecordServiceLimitationLookalikesDropped	InfoContext	1	context fabric draft limitations matching service disclosures dropped	declared	contextfabric.service_limitation_lookalikes_dropped	contextfabric	
+telemetry.go	RecordStatedWindowAxis	InfoContext	1	context fabric stated window axis decision	declared	contextfabric.stated_window_axis_decision	contextfabric	
+telemetry.go	RecordStoredAnswerability	InfoContext	1	context fabric stored clarification answerability	declared	contextfabric.stored_answerability	contextfabric	
+telemetry.go	RecordStructureExplicit	InfoContext	1	context fabric structure explicit	declared	contextfabric.structure_explicit	contextfabric	
+telemetry.go	RecordStructureNeedsDisclosed	InfoContext	1	context fabric structure needs disclosed	declared	contextfabric.structure_needs_disclosed	contextfabric	
+telemetry.go	RecordStructureOfferCount	InfoContext	1	context fabric structure offer count	declared	contextfabric.structure_offer_count	contextfabric	
+telemetry.go	RecordStructureReceipt	InfoContext	1	context fabric structure receipt	declared	contextfabric.structure_receipt	contextfabric	
+telemetry.go	RecordStructureVetoDetail	WarnContext	1	context fabric structure receipt veto	declared	contextfabric.structure_receipt_veto	contextfabric	
+telemetry.go	RecordSubjectObligationReadKinds	InfoContext	1	context fabric plan subject obligation reads	declared	contextfabric.plan_subject_obligation_reads	contextfabric	
+telemetry.go	RecordSubjectlessTerminal	InfoContext	1	context fabric subjectless terminal	declared	contextfabric.subjectless_terminal	contextfabric	
+telemetry.go	RecordSynthesisInputBound	Log	1	<message>	unclassified		contextfabric	
+telemetry.go	RecordSynthesisModelFailure	Log	1	context fabric synthesis model call failed, degraded answer served	unclassified		contextfabric	
+telemetry.go	RecordSynthesisRetrySelection	InfoContext	1	context fabric synthesis retry selected	declared	contextfabric.synthesis_retry_selection	contextfabric	
+telemetry.go	RecordSynthesisStatusOverride	WarnContext	1	context fabric synthesis status override	declared	contextfabric.synthesis_status_override	contextfabric	
+telemetry.go	RecordTeamBlockersDrivers	InfoContext	1	context fabric team blockers drivers	declared	contextfabric.team_blockers_drivers	contextfabric	
+telemetry.go	RecordWindowBinderOutcome	InfoContext	1	context fabric window binder outcome	declared	contextfabric.window_binder_outcome	contextfabric	
+telemetry.go	RecordWindowCanonicalization	InfoContext	1	context fabric window canonicalization outcome	declared	contextfabric.window_canonicalization_outcome	contextfabric	
+telemetry.go	RecordWindowCarry	InfoContext	1	context fabric window carry	declared	contextfabric.window_carry	contextfabric	
+telemetry.go	RecordWindowClassification	InfoContext	1	context fabric window classification	declared	contextfabric.window_classification	contextfabric	
+telemetry.go	RecordWindowContinuationDecision	InfoContext	1	context fabric window continuation decision	declared	contextfabric.window_continuation_decision	contextfabric	
+telemetry.go	RecordWindowExpandOfferRedeemed	InfoContext	1	context fabric window expand offer redeemed	declared	contextfabric.window_expand_offer_redeemed	contextfabric	
+telemetry.go	RecordWindowGateOfferDisclosure	InfoContext	1	context fabric window gate offer disclosure	declared	contextfabric.window_gate_offer_disclosure	contextfabric	
+telemetry.go	RecordWindowGatedForConfirmation	InfoContext	1	context fabric window gated for confirmation	declared	contextfabric.window_gated_for_confirmation	contextfabric	
+telemetry.go	RecordWorkItemAuthorizationGap	InfoContext	1	context fabric work item authorization gap	declared	contextfabric.work_item_authorization_gap	contextfabric	
+telemetry.go	RecordWorkItemReuse	InfoContext	1	context fabric work item reuse	declared	contextfabric.work_item_reuse	contextfabric	
+telemetry.go	RecordWorkItemTupleAdmission	InfoContext	1	context fabric work item tuple admission settled	declared	contextfabric.work_item_tuple_admission	contextfabric	
+work_item_membership.go	RecordWorkItemMembershipGate	InfoContext	1	context fabric work item membership gate	declared	contextfabric.work_item_membership_gate	contextfabric	
+work_item_membership.go	RecordWorkItemMembershipS1	InfoContext	1	context fabric work item membership s1	declared	contextfabric.work_item_membership_s1	contextfabric	
+work_item_model_breach.go	degradeWorkItemModelBreach	Error	1	context_fabric: model failure coverage detail not filed, the answer is recognised by its warning	unclassified		contextfabric	
+work_item_stored_telemetry.go	RecordWorkItemStoredServing	InfoContext	1	context fabric work item stored serving	declared	contextfabric.work_item_stored_serving	contextfabric	
