@@ -1505,7 +1505,13 @@ import (
 // request side already covered. The prod link writer stores no such row, so
 // served answers move only for a store that holds one. An answer saved under
 // v291 holds a lower-tier link its issue's native link covers.
-const QueryVersion = "devhealthfacts.clickhouse.v294"
+//
+// v294 -> v295: the library's project ownership join (dev-health-go v0.50.0)
+// drops an ownership row whose project_id and project_key name different
+// projects, so a team's project reach and every project rollup through that
+// join lose the ownership such a row made up. An answer saved under v294 may
+// hold it and must not be reused.
+const QueryVersion = "devhealthfacts.clickhouse.v295"
 
 // repositoryFromOpsVersionSuffix marks the version of a deployment that reads
 // the repository investment mix from ops (CHAOS-12690): the numbers differ for
