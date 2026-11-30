@@ -890,11 +890,11 @@ func (t SlogEngineTelemetry) RecordDriverIdentityCollisions(ctx context.Context,
 // it. Every line states the input as a permille of the bound
 // (input_ratio_permille, 0 when no bound is known), a closed number.
 func (t SlogEngineTelemetry) RecordSynthesisInputBound(ctx context.Context, principal storage.Principal, event SynthesisInputBoundEvent) {
-	level, message := slog.LevelWarn, "context fabric synthesis input bounded"
+	level := slog.LevelWarn
 	switch event.Outcome {
 	case SynthesisInputBoundFitted, SynthesisInputBoundShareExceeded:
 	case SynthesisInputBoundWithin:
-		level, message = slog.LevelInfo, "context fabric synthesis input headroom"
+		level = slog.LevelInfo
 	default:
 		level = slog.LevelError
 	}
@@ -916,7 +916,11 @@ func (t SlogEngineTelemetry) RecordSynthesisInputBound(ctx context.Context, prin
 		"kinds_bounded", event.KindsBounded,
 		"selection", string(event.Selection),
 	}, requestIDLogAttrs(ctx)...)
-	t.logger.Log(ctx, level, message, args...)
+	if event.Outcome == SynthesisInputBoundWithin {
+		t.logger.Log(ctx, level, "context fabric synthesis input headroom", args...)
+		return
+	}
+	t.logger.Log(ctx, level, "context fabric synthesis input bounded", args...)
 }
 
 // RecordSynthesisModelFailure implements EngineTelemetry. The answer is

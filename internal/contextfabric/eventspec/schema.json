@@ -876,6 +876,39 @@
     ]
   },
   {
+    "id": "contextfabric.answer_item_left_without_claim",
+    "msg": "context fabric answer item left out: its only claim was a withheld score",
+    "level": "debug",
+    "multiplicity": "zero_or_many_per_request",
+    "attribution": [],
+    "bounded_aggregation": "one line per item dropped, at Debug.",
+    "unbounded_reason": "one line per pass, retry, composition or evaluated requirement that reaches the producer, so the count follows the passes and retries a turn runs, which the request does not fix.",
+    "fields": [
+      {
+        "key": "item",
+        "type": "string",
+        "presence": "required",
+        "closed_vocabulary": [
+          "driver",
+          "finding"
+        ]
+      },
+      {
+        "key": "category",
+        "type": "string",
+        "presence": "required"
+      },
+      {
+        "key": "reason",
+        "type": "string",
+        "presence": "required",
+        "closed_vocabulary": [
+          "drivers_not_served"
+        ]
+      }
+    ]
+  },
+  {
     "id": "contextfabric.answer_reuse_bypass",
     "msg": "context fabric answer reuse bypass",
     "level": "info",
@@ -1573,6 +1606,47 @@
         "type": "string",
         "presence": "conditional",
         "applicability": "written when the request context carries a request ID"
+      }
+    ]
+  },
+  {
+    "id": "contextfabric.client_synthesis_input_bound_pass",
+    "msg": "context_fabric: client synthesis input bound pass",
+    "level": "debug",
+    "multiplicity": "zero_or_many_per_request",
+    "attribution": [],
+    "bounded_aggregation": "one line per reduction pass, at Debug.",
+    "unbounded_reason": "one line per pass, retry, composition or evaluated requirement that reaches the producer, so the count follows the passes and retries a turn runs, which the request does not fix.",
+    "fields": [
+      {
+        "key": "pass",
+        "type": "int",
+        "presence": "required"
+      },
+      {
+        "key": "facts_before",
+        "type": "int",
+        "presence": "required"
+      },
+      {
+        "key": "facts_after",
+        "type": "int",
+        "presence": "required"
+      },
+      {
+        "key": "overflow_bytes",
+        "type": "int",
+        "presence": "required"
+      },
+      {
+        "key": "max_bytes",
+        "type": "int",
+        "presence": "required"
+      },
+      {
+        "key": "reduced",
+        "type": "bool",
+        "presence": "required"
       }
     ]
   },
@@ -3387,6 +3461,66 @@
     ]
   },
   {
+    "id": "contextfabric.coverage_details_not_reconciled",
+    "msg": "context_fabric: coverage detail derivation did not reconcile with degraded_reasons, dropping structured details",
+    "level": "warn",
+    "multiplicity": "zero_or_many_per_request",
+    "attribution": [
+      "org_id"
+    ],
+    "bounded_aggregation": "one line per coverage merge that does not reconcile.",
+    "unbounded_reason": "one line per pass, retry, composition or evaluated requirement that reaches the producer, so the count follows the passes and retries a turn runs, which the request does not fix.",
+    "fields": [
+      {
+        "key": "org_id",
+        "type": "string",
+        "presence": "required"
+      },
+      {
+        "key": "degrading_details",
+        "type": "int",
+        "presence": "required"
+      },
+      {
+        "key": "degraded_reasons",
+        "type": "int",
+        "presence": "required"
+      }
+    ]
+  },
+  {
+    "id": "contextfabric.coverage_disclosure_guard_discarded",
+    "msg": "context_fabric: coverage disclosure guard discarded the model's whole disclosure set",
+    "level": "warn",
+    "multiplicity": "zero_or_many_per_request",
+    "attribution": [
+      "org_id"
+    ],
+    "bounded_aggregation": "one line per composition whose disclosure set the guard refused.",
+    "unbounded_reason": "one line per pass, retry, composition or evaluated requirement that reaches the producer, so the count follows the passes and retries a turn runs, which the request does not fix.",
+    "fields": [
+      {
+        "key": "org_id",
+        "type": "string",
+        "presence": "required"
+      },
+      {
+        "key": "violation",
+        "type": "string",
+        "presence": "required",
+        "closed_vocabulary": [
+          "",
+          "unknown_detail_id",
+          "unknown_to_model_facing_set",
+          "duplicate_detail_id",
+          "text_bound",
+          "digits_forbidden",
+          "parse_failed"
+        ]
+      }
+    ]
+  },
+  {
     "id": "contextfabric.coverage_disclosure_phrasing",
     "msg": "context fabric coverage disclosure phrasing",
     "level": "info",
@@ -3474,6 +3608,245 @@
       },
       {
         "key": "coverage_entries_bound",
+        "type": "int",
+        "presence": "required"
+      },
+      {
+        "key": "request_id",
+        "type": "string",
+        "presence": "conditional",
+        "applicability": "written when the request context carries a request ID"
+      }
+    ]
+  },
+  {
+    "id": "contextfabric.coverage_entries_over_bound",
+    "msg": "context_fabric: coverage entries over the bound, degrading entries left out",
+    "level": "warn",
+    "multiplicity": "zero_or_many_per_request",
+    "attribution": [],
+    "bounded_aggregation": "one line per coverage cap that dropped a degrading entry.",
+    "unbounded_reason": "one line per pass, retry, composition or evaluated requirement that reaches the producer, so the count follows the passes and retries a turn runs, which the request does not fix.",
+    "fields": [
+      {
+        "key": "degrading_dropped",
+        "type": "int",
+        "presence": "required"
+      },
+      {
+        "key": "degrading_kept",
+        "type": "int",
+        "presence": "required"
+      },
+      {
+        "key": "protected",
+        "type": "int",
+        "presence": "required"
+      }
+    ]
+  },
+  {
+    "id": "contextfabric.degraded_answer_withheld_scores",
+    "msg": "context fabric degraded answer withheld scores without their drivers",
+    "level": "info",
+    "multiplicity": "zero_or_many_per_request",
+    "attribution": [
+      "org_id"
+    ],
+    "bounded_aggregation": "one line per degraded composition that withheld a score.",
+    "unbounded_reason": "one line per pass, retry, composition or evaluated requirement that reaches the producer, so the count follows the passes and retries a turn runs, which the request does not fix.",
+    "fields": [
+      {
+        "key": "org_id",
+        "type": "string",
+        "presence": "required"
+      },
+      {
+        "key": "class",
+        "type": "string",
+        "presence": "required"
+      },
+      {
+        "key": "withheld",
+        "type": "int",
+        "presence": "required"
+      },
+      {
+        "key": "reason",
+        "type": "string",
+        "presence": "required",
+        "closed_vocabulary": [
+          "drivers_not_served"
+        ]
+      },
+      {
+        "key": "field_0",
+        "type": "string",
+        "presence": "conditional",
+        "applicability": "written when the line withholds more than 0 score fields"
+      },
+      {
+        "key": "drivers_table_0",
+        "type": "string",
+        "presence": "conditional",
+        "applicability": "written when the line withholds more than 0 score fields"
+      },
+      {
+        "key": "field_1",
+        "type": "string",
+        "presence": "conditional",
+        "applicability": "written when the line withholds more than 1 score fields"
+      },
+      {
+        "key": "drivers_table_1",
+        "type": "string",
+        "presence": "conditional",
+        "applicability": "written when the line withholds more than 1 score fields"
+      },
+      {
+        "key": "field_2",
+        "type": "string",
+        "presence": "conditional",
+        "applicability": "written when the line withholds more than 2 score fields"
+      },
+      {
+        "key": "drivers_table_2",
+        "type": "string",
+        "presence": "conditional",
+        "applicability": "written when the line withholds more than 2 score fields"
+      },
+      {
+        "key": "field_3",
+        "type": "string",
+        "presence": "conditional",
+        "applicability": "written when the line withholds more than 3 score fields"
+      },
+      {
+        "key": "drivers_table_3",
+        "type": "string",
+        "presence": "conditional",
+        "applicability": "written when the line withholds more than 3 score fields"
+      },
+      {
+        "key": "field_4",
+        "type": "string",
+        "presence": "conditional",
+        "applicability": "written when the line withholds more than 4 score fields"
+      },
+      {
+        "key": "drivers_table_4",
+        "type": "string",
+        "presence": "conditional",
+        "applicability": "written when the line withholds more than 4 score fields"
+      },
+      {
+        "key": "field_5",
+        "type": "string",
+        "presence": "conditional",
+        "applicability": "written when the line withholds more than 5 score fields"
+      },
+      {
+        "key": "drivers_table_5",
+        "type": "string",
+        "presence": "conditional",
+        "applicability": "written when the line withholds more than 5 score fields"
+      },
+      {
+        "key": "field_6",
+        "type": "string",
+        "presence": "conditional",
+        "applicability": "written when the line withholds more than 6 score fields"
+      },
+      {
+        "key": "drivers_table_6",
+        "type": "string",
+        "presence": "conditional",
+        "applicability": "written when the line withholds more than 6 score fields"
+      },
+      {
+        "key": "field_7",
+        "type": "string",
+        "presence": "conditional",
+        "applicability": "written when the line withholds more than 7 score fields"
+      },
+      {
+        "key": "drivers_table_7",
+        "type": "string",
+        "presence": "conditional",
+        "applicability": "written when the line withholds more than 7 score fields"
+      }
+    ]
+  },
+  {
+    "id": "contextfabric.degraded_without_limitation",
+    "msg": "context_fabric: a degraded answer reached assembly without a limitation of its own",
+    "level": "warn",
+    "multiplicity": "zero_or_many_per_request",
+    "attribution": [],
+    "bounded_aggregation": "one line per assembly of a degraded answer with no limitation.",
+    "unbounded_reason": "one line per pass, retry, composition or evaluated requirement that reaches the producer, so the count follows the passes and retries a turn runs, which the request does not fix.",
+    "fields": [
+      {
+        "key": "status",
+        "type": "string",
+        "presence": "required",
+        "closed_vocabulary": [
+          "complete",
+          "partial",
+          "degraded",
+          "clarification_required",
+          "no_match"
+        ]
+      },
+      {
+        "key": "reason",
+        "type": "string",
+        "presence": "required"
+      }
+    ]
+  },
+  {
+    "id": "contextfabric.derived_number_phrasing",
+    "msg": "context fabric derived number phrasing",
+    "level": "info",
+    "multiplicity": "zero_or_one_per_request",
+    "attribution": [
+      "request_id"
+    ],
+    "bounded_aggregation": "at most one line per investigation: one per stored answer.",
+    "fields": [
+      {
+        "key": "org_id",
+        "type": "string",
+        "presence": "required"
+      },
+      {
+        "key": "result_id",
+        "type": "string",
+        "presence": "required"
+      },
+      {
+        "key": "synthesis_source",
+        "type": "string",
+        "presence": "required",
+        "closed_vocabulary": [
+          "",
+          "server",
+          "client"
+        ]
+      },
+      {
+        "key": "cf_derived_values",
+        "type": "int",
+        "presence": "required"
+      },
+      {
+        "key": "cf_derived_number_sentences",
+        "type": "int",
+        "presence": "required"
+      },
+      {
+        "key": "cf_derived_number_asserted",
         "type": "int",
         "presence": "required"
       },
@@ -6228,6 +6601,47 @@
     ]
   },
   {
+    "id": "contextfabric.facts_only_not_served",
+    "msg": "context fabric facts-only answer not served",
+    "level": "warn",
+    "multiplicity": "zero_or_many_per_request",
+    "attribution": [
+      "org_id"
+    ],
+    "bounded_aggregation": "one line per facts-only answer tried and not served.",
+    "unbounded_reason": "one line per pass, retry, composition or evaluated requirement that reaches the producer, so the count follows the passes and retries a turn runs, which the request does not fix.",
+    "fields": [
+      {
+        "key": "org_id",
+        "type": "string",
+        "presence": "required"
+      },
+      {
+        "key": "facts_only_declined",
+        "type": "string",
+        "presence": "required",
+        "closed_vocabulary": [
+          "",
+          "compose_failed",
+          "measure_failed",
+          "over_budget"
+        ]
+      },
+      {
+        "key": "error_class",
+        "type": "string",
+        "presence": "required",
+        "closed_vocabulary": [
+          "deadline_exceeded",
+          "canceled",
+          "invalid_result",
+          "dependency_unavailable",
+          "internal"
+        ]
+      }
+    ]
+  },
+  {
     "id": "contextfabric.frame_validation",
     "msg": "context fabric frame validation",
     "level": "info",
@@ -8524,6 +8938,29 @@
     ]
   },
   {
+    "id": "contextfabric.model_failure_detail_not_filed",
+    "msg": "context_fabric: model failure coverage detail not filed, the answer is recognised by its warning",
+    "level": "error",
+    "multiplicity": "zero_or_many_per_request",
+    "attribution": [
+      "org_id"
+    ],
+    "bounded_aggregation": "one line per failed composition or work item degrade whose failure detail does not pair with the coverage it joins.",
+    "unbounded_reason": "one line per pass, retry, composition or evaluated requirement that reaches the producer, so the count follows the passes and retries a turn runs, which the request does not fix.",
+    "fields": [
+      {
+        "key": "org_id",
+        "type": "string",
+        "presence": "required"
+      },
+      {
+        "key": "failure_class",
+        "type": "string",
+        "presence": "required"
+      }
+    ]
+  },
+  {
     "id": "contextfabric.model_rows_stripped",
     "msg": "context fabric model-authored claimed fact rows stripped before validation",
     "level": "info",
@@ -8549,6 +8986,61 @@
         "type": "string",
         "presence": "conditional",
         "applicability": "written when the request context carries a request ID"
+      }
+    ]
+  },
+  {
+    "id": "contextfabric.narrowing_retry_lost_deadline",
+    "msg": "context fabric narrowing retry lost the deadline",
+    "level": "info",
+    "multiplicity": "zero_or_one_per_request",
+    "attribution": [
+      "org_id"
+    ],
+    "bounded_aggregation": "at most one line per investigation: the narrowing retry runs at most once.",
+    "fields": [
+      {
+        "key": "org_id",
+        "type": "string",
+        "presence": "required"
+      },
+      {
+        "key": "overrun",
+        "type": "string",
+        "presence": "required",
+        "closed_vocabulary": [
+          "",
+          "fits",
+          "items",
+          "bytes",
+          "unclassified"
+        ]
+      },
+      {
+        "key": "members_before",
+        "type": "int",
+        "presence": "required"
+      },
+      {
+        "key": "members_after",
+        "type": "int",
+        "presence": "required"
+      },
+      {
+        "key": "facts_only_served",
+        "type": "bool",
+        "presence": "required"
+      },
+      {
+        "key": "facts_only_declined",
+        "type": "string",
+        "presence": "required",
+        "closed_vocabulary": [
+          "",
+          "compose_failed",
+          "measure_failed",
+          "over_budget"
+        ]
       }
     ]
   },
@@ -8806,6 +9298,41 @@
         "key": "offers_in",
         "type": "int",
         "presence": "required"
+      }
+    ]
+  },
+  {
+    "id": "contextfabric.offer_phrasing_outcome",
+    "msg": "context fabric offer phrasing outcome",
+    "level": "info",
+    "multiplicity": "zero_or_one_per_request",
+    "attribution": [
+      "request_id"
+    ],
+    "bounded_aggregation": "at most one line per investigation: the engine phrases offers at most once per turn.",
+    "fields": [
+      {
+        "key": "org_id",
+        "type": "string",
+        "presence": "required"
+      },
+      {
+        "key": "outcome",
+        "type": "string",
+        "presence": "required",
+        "closed_vocabulary": [
+          "phrasing_generated",
+          "rejected_by_guard",
+          "fell_back_structural",
+          "call_failed",
+          "withheld_platform_model"
+        ]
+      },
+      {
+        "key": "request_id",
+        "type": "string",
+        "presence": "conditional",
+        "applicability": "written when the request context carries a request ID"
       }
     ]
   },
@@ -11391,6 +11918,492 @@
     ]
   },
   {
+    "id": "contextfabric.read_origin_state_contract_refused",
+    "msg": "context fabric read origin state skipped an observation",
+    "level": "warn",
+    "multiplicity": "zero_or_many_per_request",
+    "attribution": [],
+    "bounded_aggregation": "one line per origin state row the contract refused.",
+    "unbounded_reason": "one line per fact kind or observation the origin state fold drops, so the count follows the kinds and sources the two reads observed, which the request does not fix.",
+    "fields": [
+      {
+        "key": "side",
+        "type": "string",
+        "presence": "required",
+        "closed_vocabulary": [
+          "",
+          "organization",
+          "team",
+          "project",
+          "repository",
+          "work_item",
+          "pull_request",
+          "deployment",
+          "incident",
+          "document",
+          "decision",
+          "episode",
+          "metric",
+          "pull_request_review",
+          "ci_pipeline_run",
+          "work_item_ref"
+        ]
+      },
+      {
+        "key": "origin_kind",
+        "type": "string",
+        "presence": "required",
+        "closed_vocabulary": [
+          "",
+          "organization",
+          "team",
+          "project",
+          "repository",
+          "work_item",
+          "pull_request",
+          "deployment",
+          "incident",
+          "document",
+          "decision",
+          "episode",
+          "metric",
+          "pull_request_review",
+          "ci_pipeline_run",
+          "work_item_ref"
+        ]
+      },
+      {
+        "key": "source",
+        "type": "string",
+        "presence": "required"
+      },
+      {
+        "key": "fact_kind",
+        "type": "string",
+        "presence": "required"
+      },
+      {
+        "key": "source_state",
+        "type": "string",
+        "presence": "required",
+        "closed_vocabulary": [
+          "",
+          "available",
+          "stale",
+          "unavailable",
+          "unconfigured",
+          "unauthorized",
+          "no_data",
+          "truncated",
+          "conflicted",
+          "not_applicable",
+          "pruned",
+          "unclassified"
+        ]
+      },
+      {
+        "key": "reason",
+        "type": "string",
+        "presence": "required",
+        "closed_vocabulary": [
+          "contract_refused"
+        ]
+      },
+      {
+        "key": "error",
+        "type": "string",
+        "presence": "required"
+      }
+    ]
+  },
+  {
+    "id": "contextfabric.read_origin_state_no_served_source",
+    "msg": "context fabric read origin state has no served source to differ from",
+    "level": "warn",
+    "multiplicity": "zero_or_many_per_request",
+    "attribution": [],
+    "bounded_aggregation": "one line per differing fact kind with no served source.",
+    "unbounded_reason": "one line per fact kind or observation the origin state fold drops, so the count follows the kinds and sources the two reads observed, which the request does not fix.",
+    "fields": [
+      {
+        "key": "fact_kind",
+        "type": "string",
+        "presence": "required"
+      },
+      {
+        "key": "reason",
+        "type": "string",
+        "presence": "required",
+        "closed_vocabulary": [
+          "no_served_source"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "contextfabric.read_origin_state_skipped_not_a_fact_read",
+    "msg": "context fabric read origin state skipped an observation",
+    "level": "debug",
+    "multiplicity": "zero_or_many_per_request",
+    "attribution": [],
+    "bounded_aggregation": "one line per non-fact observation of either read, at Debug.",
+    "unbounded_reason": "one line per fact kind or observation the origin state fold drops, so the count follows the kinds and sources the two reads observed, which the request does not fix.",
+    "fields": [
+      {
+        "key": "side",
+        "type": "string",
+        "presence": "required",
+        "closed_vocabulary": [
+          "member",
+          "group"
+        ]
+      },
+      {
+        "key": "origin_kind",
+        "type": "string",
+        "presence": "required",
+        "closed_vocabulary": [
+          "",
+          "organization",
+          "team",
+          "project",
+          "repository",
+          "work_item",
+          "pull_request",
+          "deployment",
+          "incident",
+          "document",
+          "decision",
+          "episode",
+          "metric",
+          "pull_request_review",
+          "ci_pipeline_run",
+          "work_item_ref"
+        ]
+      },
+      {
+        "key": "source",
+        "type": "string",
+        "presence": "required"
+      },
+      {
+        "key": "reason",
+        "type": "string",
+        "presence": "required",
+        "closed_vocabulary": [
+          "not_a_fact_read"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "contextfabric.read_origin_state_unrooted_read",
+    "msg": "context fabric read origin state could not name the read that differs",
+    "level": "warn",
+    "multiplicity": "zero_or_many_per_request",
+    "attribution": [],
+    "bounded_aggregation": "one line per differing fact kind whose read has no root kind.",
+    "unbounded_reason": "one line per fact kind or observation the origin state fold drops, so the count follows the kinds and sources the two reads observed, which the request does not fix.",
+    "fields": [
+      {
+        "key": "fact_kind",
+        "type": "string",
+        "presence": "required"
+      },
+      {
+        "key": "source_state",
+        "type": "string",
+        "presence": "required",
+        "closed_vocabulary": [
+          "",
+          "available",
+          "stale",
+          "unavailable",
+          "unconfigured",
+          "unauthorized",
+          "no_data",
+          "truncated",
+          "conflicted",
+          "not_applicable",
+          "pruned",
+          "unclassified"
+        ]
+      },
+      {
+        "key": "reason",
+        "type": "string",
+        "presence": "required",
+        "closed_vocabulary": [
+          "unrooted_read"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "contextfabric.read_planner_decision",
+    "msg": "context fabric read planner decision",
+    "level": "info",
+    "multiplicity": "zero_or_one_per_request",
+    "attribution": [
+      "request_id"
+    ],
+    "bounded_aggregation": "at most one line per investigation: one per PlanReads call, and the engine calls the planner at most once per turn.",
+    "fields": [
+      {
+        "key": "org_id",
+        "type": "string",
+        "presence": "required"
+      },
+      {
+        "key": "request_id",
+        "type": "string",
+        "presence": "required"
+      },
+      {
+        "key": "operation",
+        "type": "string",
+        "presence": "required",
+        "closed_vocabulary": [
+          "",
+          "",
+          "interpret",
+          "synthesize",
+          "phrase_offers",
+          "plan_reads"
+        ]
+      },
+      {
+        "key": "model_outcome",
+        "type": "string",
+        "presence": "required",
+        "closed_vocabulary": [
+          "",
+          "pending_validation",
+          "success",
+          "fallback",
+          "invalid_output",
+          "rate_limited",
+          "unavailable",
+          "cancelled"
+        ]
+      },
+      {
+        "key": "error_class",
+        "type": "string",
+        "presence": "required",
+        "closed_vocabulary": [
+          "",
+          "platform_model_withheld",
+          "deadline_exceeded",
+          "canceled",
+          "rate_limited",
+          "input_too_large",
+          "model_output",
+          "model_unavailable",
+          "internal",
+          "no_runtime"
+        ]
+      },
+      {
+        "key": "rejection",
+        "type": "string",
+        "presence": "required",
+        "closed_vocabulary": [
+          "",
+          "empty_plan",
+          "too_many_steps",
+          "unknown_tool",
+          "step_shape_invalid",
+          "too_many_kinds",
+          "unknown_kind",
+          "kind_not_offered",
+          "duplicate_kind",
+          "unknown_subject_kind",
+          "no_reads"
+        ]
+      },
+      {
+        "key": "rejected_step",
+        "type": "int",
+        "presence": "required"
+      },
+      {
+        "key": "rejected_tool",
+        "type": "string",
+        "presence": "required",
+        "closed_vocabulary": [
+          "",
+          "read_facts",
+          "find_subjects",
+          "other"
+        ]
+      },
+      {
+        "key": "rejected_fields",
+        "type": "string",
+        "presence": "required",
+        "joined_members": [
+          "kinds",
+          "subject_kind"
+        ]
+      },
+      {
+        "key": "offered_kinds",
+        "type": "int",
+        "presence": "required"
+      },
+      {
+        "key": "planned_kinds",
+        "type": "int",
+        "presence": "required"
+      }
+    ]
+  },
+  {
+    "id": "contextfabric.read_planner_receipt_sink_failed",
+    "msg": "context fabric read planner receipt sink failed",
+    "level": "warn",
+    "multiplicity": "zero_or_one_per_request",
+    "attribution": [
+      "request_id"
+    ],
+    "bounded_aggregation": "at most one line per investigation: one per PlanReads call, and the engine calls the planner at most once per turn.",
+    "fields": [
+      {
+        "key": "org_id",
+        "type": "string",
+        "presence": "required"
+      },
+      {
+        "key": "request_id",
+        "type": "string",
+        "presence": "required"
+      },
+      {
+        "key": "operation",
+        "type": "string",
+        "presence": "required",
+        "closed_vocabulary": [
+          "",
+          "",
+          "interpret",
+          "synthesize",
+          "phrase_offers",
+          "plan_reads"
+        ]
+      },
+      {
+        "key": "outcome",
+        "type": "string",
+        "presence": "required",
+        "closed_vocabulary": [
+          "",
+          "pending_validation",
+          "success",
+          "fallback",
+          "invalid_output",
+          "rate_limited",
+          "unavailable",
+          "cancelled"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "contextfabric.read_requirement_no_population_evidence",
+    "msg": "context fabric distributive read requirement reached the evaluator with no population evidence",
+    "level": "warn",
+    "multiplicity": "zero_or_many_per_request",
+    "attribution": [],
+    "bounded_aggregation": "one line per distributive requirement evaluated with no population evidence.",
+    "unbounded_reason": "one line per pass, retry, composition or evaluated requirement that reaches the producer, so the count follows the passes and retries a turn runs, which the request does not fix.",
+    "fields": [
+      {
+        "key": "requirement",
+        "type": "string",
+        "presence": "required",
+        "pattern": "^(state|completion|readiness|health|principal_drivers|ranking|remaining_work|evidence|coverage|count|allocation_breakdown|trend_series|period_delta)/(subject|member|group|operand)/(|organization|team|project|repository|work_item|pull_request|deployment|incident|document|decision|episode|metric|pull_request_review|ci_pipeline_run|work_item_ref)$"
+      },
+      {
+        "key": "obligation",
+        "type": "string",
+        "presence": "required",
+        "closed_vocabulary": [
+          "state",
+          "completion",
+          "readiness",
+          "health",
+          "principal_drivers",
+          "ranking",
+          "remaining_work",
+          "evidence",
+          "coverage",
+          "count",
+          "allocation_breakdown",
+          "trend_series",
+          "period_delta"
+        ]
+      },
+      {
+        "key": "scope",
+        "type": "string",
+        "presence": "required",
+        "closed_vocabulary": [
+          "each_operand",
+          "each_member",
+          "each_group"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "contextfabric.read_requirement_no_population_owner",
+    "msg": "context fabric distributive read requirement has no population owner",
+    "level": "warn",
+    "multiplicity": "zero_or_many_per_request",
+    "attribution": [],
+    "bounded_aggregation": "one line per distributive requirement with no population owner.",
+    "unbounded_reason": "one line per pass, retry, composition or evaluated requirement that reaches the producer, so the count follows the passes and retries a turn runs, which the request does not fix.",
+    "fields": [
+      {
+        "key": "requirement",
+        "type": "string",
+        "presence": "required",
+        "pattern": "^(state|completion|readiness|health|principal_drivers|ranking|remaining_work|evidence|coverage|count|allocation_breakdown|trend_series|period_delta)/(subject|member|group|operand)/(|organization|team|project|repository|work_item|pull_request|deployment|incident|document|decision|episode|metric|pull_request_review|ci_pipeline_run|work_item_ref)$"
+      },
+      {
+        "key": "obligation",
+        "type": "string",
+        "presence": "required",
+        "closed_vocabulary": [
+          "state",
+          "completion",
+          "readiness",
+          "health",
+          "principal_drivers",
+          "ranking",
+          "remaining_work",
+          "evidence",
+          "coverage",
+          "count",
+          "allocation_breakdown",
+          "trend_series",
+          "period_delta"
+        ]
+      },
+      {
+        "key": "scope",
+        "type": "string",
+        "presence": "required",
+        "closed_vocabulary": [
+          "each_operand",
+          "each_member",
+          "each_group"
+        ]
+      }
+    ]
+  },
+  {
     "id": "contextfabric.read_requirement_population",
     "msg": "context fabric read requirement population",
     "level": "info",
@@ -11584,6 +12597,95 @@
         "type": "string",
         "presence": "conditional",
         "applicability": "written when the request context carries a request ID"
+      }
+    ]
+  },
+  {
+    "id": "contextfabric.read_requirement_undeclared_coverage_code",
+    "msg": "context fabric read requirement carried an undeclared coverage code",
+    "level": "warn",
+    "multiplicity": "zero_or_many_per_request",
+    "attribution": [],
+    "bounded_aggregation": "one line per evaluated requirement whose cause code is undeclared.",
+    "unbounded_reason": "one line per pass, retry, composition or evaluated requirement that reaches the producer, so the count follows the passes and retries a turn runs, which the request does not fix.",
+    "fields": [
+      {
+        "key": "requirement",
+        "type": "string",
+        "presence": "required",
+        "pattern": "^(state|completion|readiness|health|principal_drivers|ranking|remaining_work|evidence|coverage|count|allocation_breakdown|trend_series|period_delta)/(subject|member|group|operand)/(|organization|team|project|repository|work_item|pull_request|deployment|incident|document|decision|episode|metric|pull_request_review|ci_pipeline_run|work_item_ref)$"
+      },
+      {
+        "key": "obligation",
+        "type": "string",
+        "presence": "required",
+        "closed_vocabulary": [
+          "state",
+          "completion",
+          "readiness",
+          "health",
+          "principal_drivers",
+          "ranking",
+          "remaining_work",
+          "evidence",
+          "coverage",
+          "count",
+          "allocation_breakdown",
+          "trend_series",
+          "period_delta"
+        ]
+      },
+      {
+        "key": "undeclared_code",
+        "type": "string",
+        "presence": "required"
+      },
+      {
+        "key": "observed_kinds",
+        "type": "int",
+        "presence": "required"
+      }
+    ]
+  },
+  {
+    "id": "contextfabric.read_requirement_unrecognised_quantifier",
+    "msg": "context fabric read requirement carried an unrecognised completion quantifier",
+    "level": "warn",
+    "multiplicity": "zero_or_many_per_request",
+    "attribution": [],
+    "bounded_aggregation": "one line per published read requirement with an unrecognised quantifier.",
+    "unbounded_reason": "one line per pass, retry, composition or evaluated requirement that reaches the producer, so the count follows the passes and retries a turn runs, which the request does not fix.",
+    "fields": [
+      {
+        "key": "requirement",
+        "type": "string",
+        "presence": "required",
+        "pattern": "^(state|completion|readiness|health|principal_drivers|ranking|remaining_work|evidence|coverage|count|allocation_breakdown|trend_series|period_delta)/(subject|member|group|operand)/(|organization|team|project|repository|work_item|pull_request|deployment|incident|document|decision|episode|metric|pull_request_review|ci_pipeline_run|work_item_ref)$"
+      },
+      {
+        "key": "obligation",
+        "type": "string",
+        "presence": "required",
+        "closed_vocabulary": [
+          "state",
+          "completion",
+          "readiness",
+          "health",
+          "principal_drivers",
+          "ranking",
+          "remaining_work",
+          "evidence",
+          "coverage",
+          "count",
+          "allocation_breakdown",
+          "trend_series",
+          "period_delta"
+        ]
+      },
+      {
+        "key": "quantifier",
+        "type": "string",
+        "presence": "required"
       }
     ]
   },
@@ -12387,6 +13489,40 @@
         "key": "request_id",
         "type": "string",
         "presence": "required"
+      }
+    ]
+  },
+  {
+    "id": "contextfabric.score_dependent_items_dropped",
+    "msg": "context fabric answer left out items resting only on a withheld score",
+    "level": "info",
+    "multiplicity": "zero_or_many_per_request",
+    "attribution": [
+      "request_id"
+    ],
+    "bounded_aggregation": "one line per vetted draft that dropped such an item.",
+    "unbounded_reason": "one line per pass, retry, composition or evaluated requirement that reaches the producer, so the count follows the passes and retries a turn runs, which the request does not fix.",
+    "fields": [
+      {
+        "key": "org_id",
+        "type": "string",
+        "presence": "required"
+      },
+      {
+        "key": "cf_score_dependent_drivers_dropped",
+        "type": "int",
+        "presence": "required"
+      },
+      {
+        "key": "cf_score_dependent_findings_dropped",
+        "type": "int",
+        "presence": "required"
+      },
+      {
+        "key": "request_id",
+        "type": "string",
+        "presence": "conditional",
+        "applicability": "written when the request context carries a request ID"
       }
     ]
   },
@@ -13824,6 +14960,34 @@
     ]
   },
   {
+    "id": "contextfabric.synthesis_coverage_details_not_filed",
+    "msg": "context_fabric: synthesis coverage details not filed, coverage details do not pair with degraded_reasons",
+    "level": "warn",
+    "multiplicity": "zero_or_many_per_request",
+    "attribution": [
+      "org_id"
+    ],
+    "bounded_aggregation": "one line per filing over unpaired coverage.",
+    "unbounded_reason": "one line per pass, retry, composition or evaluated requirement that reaches the producer, so the count follows the passes and retries a turn runs, which the request does not fix.",
+    "fields": [
+      {
+        "key": "org_id",
+        "type": "string",
+        "presence": "required"
+      },
+      {
+        "key": "degrading_details",
+        "type": "int",
+        "presence": "required"
+      },
+      {
+        "key": "degraded_reasons",
+        "type": "int",
+        "presence": "required"
+      }
+    ]
+  },
+  {
     "id": "contextfabric.synthesis_detail_table_rows",
     "msg": "context fabric synthesis detail table rows",
     "level": "debug",
@@ -14027,6 +15191,337 @@
         "type": "int",
         "presence": "conditional",
         "applicability": "written when the synthesis input token cap is on"
+      }
+    ]
+  },
+  {
+    "id": "contextfabric.synthesis_input_bounded",
+    "msg": "context fabric synthesis input bounded",
+    "level": "warn",
+    "multiplicity": "zero_or_many_per_request",
+    "attribution": [
+      "request_id"
+    ],
+    "bounded_aggregation": "one line per synthesis input encoded, so one per synthesis call.",
+    "unbounded_reason": "one line per pass, retry, composition or evaluated requirement that reaches the producer, so the count follows the passes and retries a turn runs, which the request does not fix.",
+    "fields": [
+      {
+        "key": "org_id",
+        "type": "string",
+        "presence": "required"
+      },
+      {
+        "key": "outcome",
+        "type": "string",
+        "presence": "required",
+        "closed_vocabulary": [
+          "fitted",
+          "share_exceeded"
+        ]
+      },
+      {
+        "key": "passes",
+        "type": "int",
+        "presence": "required"
+      },
+      {
+        "key": "input_bytes",
+        "type": "int",
+        "presence": "required"
+      },
+      {
+        "key": "max_input_bytes",
+        "type": "int",
+        "presence": "required"
+      },
+      {
+        "key": "input_ratio_permille",
+        "type": "int",
+        "presence": "required"
+      },
+      {
+        "key": "facts_read",
+        "type": "int",
+        "presence": "required"
+      },
+      {
+        "key": "facts_given",
+        "type": "int",
+        "presence": "required"
+      },
+      {
+        "key": "kinds_read",
+        "type": "int",
+        "presence": "required"
+      },
+      {
+        "key": "kinds_given",
+        "type": "int",
+        "presence": "required"
+      },
+      {
+        "key": "kinds_bounded",
+        "type": "int",
+        "presence": "required"
+      },
+      {
+        "key": "selection",
+        "type": "string",
+        "presence": "required",
+        "closed_vocabulary": [
+          "",
+          "relevance",
+          "position"
+        ]
+      },
+      {
+        "key": "request_id",
+        "type": "string",
+        "presence": "conditional",
+        "applicability": "written when the request context carries a request ID"
+      }
+    ]
+  },
+  {
+    "id": "contextfabric.synthesis_input_exhausted",
+    "msg": "context fabric synthesis input bounded",
+    "level": "error",
+    "multiplicity": "zero_or_many_per_request",
+    "attribution": [
+      "request_id"
+    ],
+    "bounded_aggregation": "one line per synthesis input encoded, so one per synthesis call.",
+    "unbounded_reason": "one line per pass, retry, composition or evaluated requirement that reaches the producer, so the count follows the passes and retries a turn runs, which the request does not fix.",
+    "fields": [
+      {
+        "key": "org_id",
+        "type": "string",
+        "presence": "required"
+      },
+      {
+        "key": "outcome",
+        "type": "string",
+        "presence": "required",
+        "closed_vocabulary": [
+          "exhausted"
+        ]
+      },
+      {
+        "key": "passes",
+        "type": "int",
+        "presence": "required"
+      },
+      {
+        "key": "input_bytes",
+        "type": "int",
+        "presence": "required"
+      },
+      {
+        "key": "max_input_bytes",
+        "type": "int",
+        "presence": "required"
+      },
+      {
+        "key": "input_ratio_permille",
+        "type": "int",
+        "presence": "required"
+      },
+      {
+        "key": "facts_read",
+        "type": "int",
+        "presence": "required"
+      },
+      {
+        "key": "facts_given",
+        "type": "int",
+        "presence": "required"
+      },
+      {
+        "key": "kinds_read",
+        "type": "int",
+        "presence": "required"
+      },
+      {
+        "key": "kinds_given",
+        "type": "int",
+        "presence": "required"
+      },
+      {
+        "key": "kinds_bounded",
+        "type": "int",
+        "presence": "required"
+      },
+      {
+        "key": "selection",
+        "type": "string",
+        "presence": "required",
+        "closed_vocabulary": [
+          "",
+          "relevance",
+          "position"
+        ]
+      },
+      {
+        "key": "request_id",
+        "type": "string",
+        "presence": "conditional",
+        "applicability": "written when the request context carries a request ID"
+      }
+    ]
+  },
+  {
+    "id": "contextfabric.synthesis_input_headroom",
+    "msg": "context fabric synthesis input headroom",
+    "level": "info",
+    "multiplicity": "zero_or_many_per_request",
+    "attribution": [
+      "request_id"
+    ],
+    "bounded_aggregation": "one line per synthesis input encoded, so one per synthesis call.",
+    "unbounded_reason": "one line per pass, retry, composition or evaluated requirement that reaches the producer, so the count follows the passes and retries a turn runs, which the request does not fix.",
+    "fields": [
+      {
+        "key": "org_id",
+        "type": "string",
+        "presence": "required"
+      },
+      {
+        "key": "outcome",
+        "type": "string",
+        "presence": "required",
+        "closed_vocabulary": [
+          "within"
+        ]
+      },
+      {
+        "key": "passes",
+        "type": "int",
+        "presence": "required"
+      },
+      {
+        "key": "input_bytes",
+        "type": "int",
+        "presence": "required"
+      },
+      {
+        "key": "max_input_bytes",
+        "type": "int",
+        "presence": "required"
+      },
+      {
+        "key": "input_ratio_permille",
+        "type": "int",
+        "presence": "required"
+      },
+      {
+        "key": "facts_read",
+        "type": "int",
+        "presence": "required"
+      },
+      {
+        "key": "facts_given",
+        "type": "int",
+        "presence": "required"
+      },
+      {
+        "key": "kinds_read",
+        "type": "int",
+        "presence": "required"
+      },
+      {
+        "key": "kinds_given",
+        "type": "int",
+        "presence": "required"
+      },
+      {
+        "key": "kinds_bounded",
+        "type": "int",
+        "presence": "required"
+      },
+      {
+        "key": "selection",
+        "type": "string",
+        "presence": "required",
+        "closed_vocabulary": [
+          "",
+          "relevance",
+          "position"
+        ]
+      },
+      {
+        "key": "request_id",
+        "type": "string",
+        "presence": "conditional",
+        "applicability": "written when the request context carries a request ID"
+      }
+    ]
+  },
+  {
+    "id": "contextfabric.synthesis_model_failure_served",
+    "msg": "context fabric synthesis model call failed, degraded answer served",
+    "level": "warn",
+    "multiplicity": "zero_or_many_per_request",
+    "attribution": [
+      "request_id"
+    ],
+    "bounded_aggregation": "one line per degraded answer served for a failed synthesis call.",
+    "unbounded_reason": "one line per pass, retry, composition or evaluated requirement that reaches the producer, so the count follows the passes and retries a turn runs, which the request does not fix.",
+    "fields": [
+      {
+        "key": "org_id",
+        "type": "string",
+        "presence": "required"
+      },
+      {
+        "key": "class",
+        "type": "string",
+        "presence": "required"
+      },
+      {
+        "key": "attempts",
+        "type": "int",
+        "presence": "required"
+      },
+      {
+        "key": "elapsed_ms",
+        "type": "int",
+        "presence": "required"
+      },
+      {
+        "key": "work_item_rule",
+        "type": "string",
+        "presence": "conditional",
+        "applicability": "written when the failure is a work item tuple rule breach"
+      },
+      {
+        "key": "stage",
+        "type": "string",
+        "presence": "conditional",
+        "applicability": "written when the failure is a work item tuple rule breach"
+      },
+      {
+        "key": "composition_reserve_s",
+        "type": "int",
+        "presence": "conditional",
+        "applicability": "written when the composition reserve ended the call"
+      },
+      {
+        "key": "composition_reserve_fired",
+        "type": "bool",
+        "presence": "conditional",
+        "applicability": "written when the composition reserve ended the call"
+      },
+      {
+        "key": "call_deadline",
+        "type": "string",
+        "presence": "conditional",
+        "applicability": "written when the composition reserve ended the call"
+      },
+      {
+        "key": "request_id",
+        "type": "string",
+        "presence": "conditional",
+        "applicability": "written when the request context carries a request ID"
       }
     ]
   },
@@ -14463,6 +15958,142 @@
     ]
   },
   {
+    "id": "contextfabric.synthesis_withheld_scores",
+    "msg": "context fabric synthesis withheld scores without their drivers",
+    "level": "info",
+    "multiplicity": "zero_or_many_per_request",
+    "attribution": [
+      "org_id"
+    ],
+    "bounded_aggregation": "one line per input or claim stage that withheld a score.",
+    "unbounded_reason": "one line per pass, retry, composition or evaluated requirement that reaches the producer, so the count follows the passes and retries a turn runs, which the request does not fix.",
+    "fields": [
+      {
+        "key": "org_id",
+        "type": "string",
+        "presence": "required"
+      },
+      {
+        "key": "stage",
+        "type": "string",
+        "presence": "required",
+        "closed_vocabulary": [
+          "input",
+          "claim"
+        ]
+      },
+      {
+        "key": "withheld",
+        "type": "int",
+        "presence": "required"
+      },
+      {
+        "key": "reason",
+        "type": "string",
+        "presence": "required",
+        "closed_vocabulary": [
+          "drivers_not_served"
+        ]
+      },
+      {
+        "key": "field_0",
+        "type": "string",
+        "presence": "conditional",
+        "applicability": "written when the line withholds more than 0 score fields"
+      },
+      {
+        "key": "drivers_table_0",
+        "type": "string",
+        "presence": "conditional",
+        "applicability": "written when the line withholds more than 0 score fields"
+      },
+      {
+        "key": "field_1",
+        "type": "string",
+        "presence": "conditional",
+        "applicability": "written when the line withholds more than 1 score fields"
+      },
+      {
+        "key": "drivers_table_1",
+        "type": "string",
+        "presence": "conditional",
+        "applicability": "written when the line withholds more than 1 score fields"
+      },
+      {
+        "key": "field_2",
+        "type": "string",
+        "presence": "conditional",
+        "applicability": "written when the line withholds more than 2 score fields"
+      },
+      {
+        "key": "drivers_table_2",
+        "type": "string",
+        "presence": "conditional",
+        "applicability": "written when the line withholds more than 2 score fields"
+      },
+      {
+        "key": "field_3",
+        "type": "string",
+        "presence": "conditional",
+        "applicability": "written when the line withholds more than 3 score fields"
+      },
+      {
+        "key": "drivers_table_3",
+        "type": "string",
+        "presence": "conditional",
+        "applicability": "written when the line withholds more than 3 score fields"
+      },
+      {
+        "key": "field_4",
+        "type": "string",
+        "presence": "conditional",
+        "applicability": "written when the line withholds more than 4 score fields"
+      },
+      {
+        "key": "drivers_table_4",
+        "type": "string",
+        "presence": "conditional",
+        "applicability": "written when the line withholds more than 4 score fields"
+      },
+      {
+        "key": "field_5",
+        "type": "string",
+        "presence": "conditional",
+        "applicability": "written when the line withholds more than 5 score fields"
+      },
+      {
+        "key": "drivers_table_5",
+        "type": "string",
+        "presence": "conditional",
+        "applicability": "written when the line withholds more than 5 score fields"
+      },
+      {
+        "key": "field_6",
+        "type": "string",
+        "presence": "conditional",
+        "applicability": "written when the line withholds more than 6 score fields"
+      },
+      {
+        "key": "drivers_table_6",
+        "type": "string",
+        "presence": "conditional",
+        "applicability": "written when the line withholds more than 6 score fields"
+      },
+      {
+        "key": "field_7",
+        "type": "string",
+        "presence": "conditional",
+        "applicability": "written when the line withholds more than 7 score fields"
+      },
+      {
+        "key": "drivers_table_7",
+        "type": "string",
+        "presence": "conditional",
+        "applicability": "written when the line withholds more than 7 score fields"
+      }
+    ]
+  },
+  {
     "id": "contextfabric.team_anchor_walk",
     "msg": "context_fabric: team anchor walk",
     "level": "info",
@@ -14714,6 +16345,204 @@
           "skipped_payload_rejected",
           "unrecognised"
         ]
+      },
+      {
+        "key": "request_id",
+        "type": "string",
+        "presence": "conditional",
+        "applicability": "written when the request context carries a request ID"
+      }
+    ]
+  },
+  {
+    "id": "contextfabric.ungrounded_items_dropped",
+    "msg": "context fabric served answer left out items the stored facts do not support",
+    "level": "info",
+    "multiplicity": "zero_or_many_per_request",
+    "attribution": [
+      "request_id"
+    ],
+    "bounded_aggregation": "one line per served answer that dropped an ungrounded item.",
+    "unbounded_reason": "one line per pass, retry, composition or evaluated requirement that reaches the producer, so the count follows the passes and retries a turn runs, which the request does not fix.",
+    "fields": [
+      {
+        "key": "org_id",
+        "type": "string",
+        "presence": "required"
+      },
+      {
+        "key": "dropped_claim_derivation_input_unknown",
+        "type": "int",
+        "presence": "conditional",
+        "applicability": "written when the answer dropped an item for this reason"
+      },
+      {
+        "key": "dropped_claim_derivation_value_mismatch",
+        "type": "int",
+        "presence": "conditional",
+        "applicability": "written when the answer dropped an item for this reason"
+      },
+      {
+        "key": "dropped_claim_field_unobserved",
+        "type": "int",
+        "presence": "conditional",
+        "applicability": "written when the answer dropped an item for this reason"
+      },
+      {
+        "key": "dropped_claim_id_duplicate",
+        "type": "int",
+        "presence": "conditional",
+        "applicability": "written when the answer dropped an item for this reason"
+      },
+      {
+        "key": "dropped_claim_id_reserved_namespace",
+        "type": "int",
+        "presence": "conditional",
+        "applicability": "written when the answer dropped an item for this reason"
+      },
+      {
+        "key": "dropped_claim_invalid",
+        "type": "int",
+        "presence": "conditional",
+        "applicability": "written when the answer dropped an item for this reason"
+      },
+      {
+        "key": "dropped_claim_no_canonical_fact",
+        "type": "int",
+        "presence": "conditional",
+        "applicability": "written when the answer dropped an item for this reason"
+      },
+      {
+        "key": "dropped_claim_rows_model_authored",
+        "type": "int",
+        "presence": "conditional",
+        "applicability": "written when the answer dropped an item for this reason"
+      },
+      {
+        "key": "dropped_claim_subject_label_mismatch",
+        "type": "int",
+        "presence": "conditional",
+        "applicability": "written when the answer dropped an item for this reason"
+      },
+      {
+        "key": "dropped_claim_subject_out_of_scope",
+        "type": "int",
+        "presence": "conditional",
+        "applicability": "written when the answer dropped an item for this reason"
+      },
+      {
+        "key": "dropped_claim_time_series_rows_model_authored",
+        "type": "int",
+        "presence": "conditional",
+        "applicability": "written when the answer dropped an item for this reason"
+      },
+      {
+        "key": "dropped_claim_value_contradicts_canonical",
+        "type": "int",
+        "presence": "conditional",
+        "applicability": "written when the answer dropped an item for this reason"
+      },
+      {
+        "key": "dropped_driver_claim_ungrounded",
+        "type": "int",
+        "presence": "conditional",
+        "applicability": "written when the answer dropped an item for this reason"
+      },
+      {
+        "key": "dropped_driver_evidence_unknown",
+        "type": "int",
+        "presence": "conditional",
+        "applicability": "written when the answer dropped an item for this reason"
+      },
+      {
+        "key": "dropped_driver_group_member_foreign",
+        "type": "int",
+        "presence": "conditional",
+        "applicability": "written when the answer dropped an item for this reason"
+      },
+      {
+        "key": "dropped_driver_invalid",
+        "type": "int",
+        "presence": "conditional",
+        "applicability": "written when the answer dropped an item for this reason"
+      },
+      {
+        "key": "dropped_driver_path_unknown",
+        "type": "int",
+        "presence": "conditional",
+        "applicability": "written when the answer dropped an item for this reason"
+      },
+      {
+        "key": "dropped_driver_subject_label_mismatch",
+        "type": "int",
+        "presence": "conditional",
+        "applicability": "written when the answer dropped an item for this reason"
+      },
+      {
+        "key": "dropped_driver_subject_out_of_scope",
+        "type": "int",
+        "presence": "conditional",
+        "applicability": "written when the answer dropped an item for this reason"
+      },
+      {
+        "key": "dropped_evidence_unknown",
+        "type": "int",
+        "presence": "conditional",
+        "applicability": "written when the answer dropped an item for this reason"
+      },
+      {
+        "key": "dropped_finding_claim_ungrounded",
+        "type": "int",
+        "presence": "conditional",
+        "applicability": "written when the answer dropped an item for this reason"
+      },
+      {
+        "key": "dropped_finding_evidence_unknown",
+        "type": "int",
+        "presence": "conditional",
+        "applicability": "written when the answer dropped an item for this reason"
+      },
+      {
+        "key": "dropped_finding_invalid",
+        "type": "int",
+        "presence": "conditional",
+        "applicability": "written when the answer dropped an item for this reason"
+      },
+      {
+        "key": "dropped_finding_subject_label_mismatch",
+        "type": "int",
+        "presence": "conditional",
+        "applicability": "written when the answer dropped an item for this reason"
+      },
+      {
+        "key": "dropped_finding_subject_out_of_scope",
+        "type": "int",
+        "presence": "conditional",
+        "applicability": "written when the answer dropped an item for this reason"
+      },
+      {
+        "key": "dropped_free_text_instant_ungrounded",
+        "type": "int",
+        "presence": "conditional",
+        "applicability": "written when the answer dropped an item for this reason"
+      },
+      {
+        "key": "dropped_output_schema_mismatch",
+        "type": "int",
+        "presence": "conditional",
+        "applicability": "written when the answer dropped an item for this reason"
+      },
+      {
+        "key": "dropped_status_invalid",
+        "type": "int",
+        "presence": "conditional",
+        "applicability": "written when the answer dropped an item for this reason"
+      },
+      {
+        "key": "dropped_unclassified",
+        "type": "int",
+        "presence": "conditional",
+        "applicability": "written when the answer dropped an item for this reason"
       },
       {
         "key": "request_id",

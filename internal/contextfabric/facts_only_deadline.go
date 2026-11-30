@@ -93,6 +93,11 @@ func (e *Engine) logFactsOnlyFault(ctx context.Context, principal storage.Princi
 		"error_class", SanitizeLogAttr(factsOnlyErrorClass(err)))
 }
 
+// FactsOnlyErrorClassVocabulary is factsOnlyErrorClass's closed range.
+func FactsOnlyErrorClassVocabulary() []string {
+	return []string{"deadline_exceeded", "canceled", "invalid_result", "dependency_unavailable", "internal"}
+}
+
 // factsOnlyErrorClass names a fault without its text, which may carry query content.
 func factsOnlyErrorClass(err error) string {
 	switch {
