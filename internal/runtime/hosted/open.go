@@ -155,7 +155,7 @@ func open(ctx context.Context, request buildRequest) (*Runtime, error) {
 	// CHAOS-7118: concurrent guarded requests share one ClickHouse probe, and a
 	// result is reused for dataStoreCheckTTL, so a stop or recovery shows within it.
 	dataStoreChecks := []api.ReadinessCheck{
-		api.CheckFunc{CheckName: "clickhouse", Fn: clickhouse.check},
+		api.NewCachedCheck(api.CheckFunc{CheckName: "clickhouse", Fn: clickhouse.check}, dataStoreCheckTTL, request.options.Now),
 	}
 	// A ClickHouse outage at boot must not stop this pod from starting: the
 	// same incident class CHAOS-6745 fixes for a RUNNING pod also applies
