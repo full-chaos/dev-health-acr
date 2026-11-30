@@ -2149,10 +2149,17 @@ func (o *orgScope) run(op func(context.Context) error) error {
 func (o *orgScope) logCtx() context.Context { return o.parent }
 
 // done reports whether the tick's context is finished, for loop guards that
-// need to stop early. It does NOT observe: run() has already recorded the
-// truncation for whatever operation ended the tick, and observing again here
-// would be a second place that has to remember.
-func (o *orgScope) done() bool { return o.parent.Err() != nil }
+// stop early. It OBSERVES, like run(): a cancellation can land between two
+// operations, where no run() reads it, and a guard that stops the work on it
+// cut the evaluation short. Use it only where a true answer abandons work;
+// runOrg's tail runs after the work is done and reads the context itself.
+func (o *orgScope) done() bool {
+	if o.parent.Err() != nil {
+		o.truncated = true
+		return true
+	}
+	return false
+}
 
 // recordPair folds ONE (org, source) pair's outcome into the tick aggregate,
 // unless this organization's evaluation was truncated. A tick cut short
@@ -2646,7 +2653,7 @@ func (c *Coordinator) runOrg(ctx context.Context, orgID string, stats *tickFresh
 	} else {
 		c.runOrgLegacy(scope, orgID)
 	}
-	return !scope.done()
+	return ctx.Err() == nil
 }
 
 // runOrgLegacy is the pre-CHAOS-3898 per-org tick body, unchanged: marker-based
@@ -2713,7 +2720,7 @@ func (c *Coordinator) runOrgLegacy(scope *orgScope, orgID string) {
 		if scope.done() {
 			// No bookkeeping here on purpose: the org-scope finalizer
 			// commits the verdict for every exit, including this one, and
-			// run() has already observed the truncation.
+			// done() has observed the truncation.
 			return
 		}
 		// CHAOS-7171: each source gets its OWN drain budget. One budget shared
@@ -2831,7 +2838,7 @@ func (c *Coordinator) runOrgLifecycle(scope *orgScope, orgID string) {
 		if scope.done() {
 			// No bookkeeping here on purpose: the org-scope finalizer
 			// commits the verdict for every exit, including this one, and
-			// run() has already observed the truncation.
+			// done() has observed the truncation.
 			return
 		}
 		// CHAOS-7171: each source gets its OWN drain budget. One budget shared
