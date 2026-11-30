@@ -2,11 +2,13 @@ package devhealthsource
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"log/slog"
 	"sync"
 	"time"
 
+	clickhousedriver "github.com/ClickHouse/clickhouse-go/v2"
 	"github.com/full-chaos/dev-health-acr/internal/contextfabric"
 	"github.com/full-chaos/dev-health-acr/internal/contextpacket"
 )
@@ -28,13 +30,36 @@ WHERE database = currentDatabase() AND (
 
 const ingestColumnsWanted = 4
 
-// ingestProbe caches whether the ingest columns exist. A positive answer is
-// final for the process; a negative one is re-asked after ingestColumnsRecheck.
+// ClickHouse exception codes of a statement that names a column the table
+// does not have: what the v2 queries get after an in-place rollback of the
+// migrations that added the ingest columns.
+const (
+	clickHouseNoSuchColumnInTable = 16
+	clickHouseUnknownIdentifier   = 47
+)
+
+// ingestProbe caches whether the ingest columns exist. A positive answer
+// stands until a read fails on an unknown column (forgetOn); a negative one is
+// re-asked after ingestColumnsRecheck.
 type ingestProbe struct {
 	mu        sync.Mutex
 	known     bool
 	available bool
+	stale     bool
 	checkedAt time.Time
+}
+
+// forgetOn marks the cached answer stale when err is an unknown-column
+// failure, so the next call asks ClickHouse again. The stale answer is kept:
+// a failed re-probe still answers with it.
+func (p *ingestProbe) forgetOn(err error) {
+	var exception *clickhousedriver.Exception
+	if !errors.As(err, &exception) || (exception.Code != clickHouseUnknownIdentifier && exception.Code != clickHouseNoSuchColumnInTable) {
+		return
+	}
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	p.stale = p.known
 }
 
 // availableAt reports whether the teams/projects producers can page on their
@@ -44,7 +69,7 @@ type ingestProbe struct {
 func (p *ingestProbe) availableAt(ctx context.Context, client contextpacket.ClickHouseQueryClient, logger *slog.Logger, now time.Time) (bool, error) {
 	p.mu.Lock()
 	defer p.mu.Unlock()
-	if p.known && (p.available || now.Sub(p.checkedAt) < ingestColumnsRecheck) {
+	if p.known && !p.stale && (p.available || now.Sub(p.checkedAt) < ingestColumnsRecheck) {
 		return p.available, nil
 	}
 	rows, err := client.Query(ctx, ingestColumnsStatement, nil)
@@ -70,7 +95,7 @@ func (p *ingestProbe) availableAt(ctx context.Context, client contextpacket.Clic
 		}
 		return p.available, nil
 	}
-	p.known, p.available, p.checkedAt = true, count == ingestColumnsWanted, now
+	p.known, p.available, p.stale, p.checkedAt = true, count == ingestColumnsWanted, false, now
 	if !p.available && logger != nil {
 		logger.WarnContext(ctx, "ingest_cursor_unavailable: team_project_ownership and project_membership_presence keep paging on provider/event time until the ingest columns exist",
 			"columns_found", count, "columns_wanted", ingestColumnsWanted, "source", contextfabric.SanitizeLogAttr(TeamsProjectsSourceName))

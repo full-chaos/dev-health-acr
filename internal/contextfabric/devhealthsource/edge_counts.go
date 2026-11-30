@@ -61,13 +61,14 @@ SETTINGS max_threads = 1`
 
 // ProjectionSourceEdgeCounts implements contextfabric.ProjectionSourceEdgeCounts.
 // A disabled source projects nothing, so it reports no edge populations.
-func (s *TeamsProjectsSource) ProjectionSourceEdgeCounts(ctx context.Context, orgID string) (map[contextfabric.EdgeCountKey]int64, error) {
+func (s *TeamsProjectsSource) ProjectionSourceEdgeCounts(ctx context.Context, orgID string) (_ map[contextfabric.EdgeCountKey]int64, err error) {
 	if !s.enabled {
 		return map[contextfabric.EdgeCountKey]int64{}, nil
 	}
 	if strings.TrimSpace(orgID) == "" {
 		return nil, fmt.Errorf("devhealthsource: organization is required")
 	}
+	defer func() { s.ingest.forgetOn(err) }()
 	ingest, _ := s.ingest.availableAt(ctx, s.client, s.logger, sourcePlan{now: s.now}.clock())
 	rows, err := s.client.Query(ctx, membershipEdgeCountSQL(ingest), []contextpacket.ClickHouseBinding{{Name: "org_id", Value: orgID}})
 	if err != nil {
