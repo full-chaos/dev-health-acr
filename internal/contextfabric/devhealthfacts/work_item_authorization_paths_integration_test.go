@@ -8,6 +8,7 @@ import (
 	"github.com/full-chaos/dev-health-acr/internal/chfixture/startterm"
 	"log/slog"
 	"net"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -21,7 +22,11 @@ import (
 	"github.com/full-chaos/dev-health-acr/internal/chfixture"
 	"github.com/full-chaos/dev-health-acr/internal/contextfabric"
 	"github.com/full-chaos/dev-health-acr/internal/contextfabric/devhealthschema"
+	"github.com/full-chaos/dev-health-acr/internal/contextfabric/graphrank"
 	"github.com/full-chaos/dev-health-acr/internal/contextfabric/identity"
+	"github.com/full-chaos/dev-health-acr/internal/contextfabric/memoryinvestigation"
+	"github.com/full-chaos/dev-health-acr/internal/contextpacket"
+	contractsv1 "github.com/full-chaos/dev-health-acr/internal/contracts/v1"
 	"github.com/full-chaos/dev-health-acr/internal/storage"
 	runtimeclickhouse "github.com/full-chaos/dev-health-go/clickhouse"
 	"github.com/full-chaos/dev-health-go/readers"
@@ -644,4 +649,225 @@ func TestWorkItemAuthorizationPathsThroughEverySQLReader(t *testing.T) {
 			t.Fatalf("project roll-up counted_work_items = %+v, want 3 (direct-granted, p-project, p-both)", counted)
 		}
 	})
+
+	// The identity reader reads work_items by organization only and serves
+	// each item's title. A work item reaches it through the engine as a
+	// committed root (decided by the fact-root re-check) or as a target the
+	// scope expander derived from a project (decided by its second gate).
+	// Neither may hand it an item the principal cannot see.
+	t.Run("identity serves a work item title only to a principal who may see it, through the engine", func(t *testing.T) {
+		workItem := func(repo, item string) contextfabric.SubjectRef {
+			canonicalID, omitted, err := identity.Derive(identity.KindWorkItem, []string{repo, item}, nil)
+			if err != nil || omitted {
+				t.Fatalf("derive %s: %v", item, err)
+			}
+			return contextfabric.SubjectRef{Kind: contextfabric.SubjectWorkItem, CanonicalID: canonicalID, Label: authzIdentityTerm}
+		}
+		granted := workItem(authzPathsRepoG, "linear:direct-granted")
+		denied := workItem(authzPathsRepoN, "linear:direct-denied")
+		project := workItemMembershipTestAnchor(t, "linear", authzPathsProjectP).Subject
+		project.Label = authzIdentityTerm
+		nodes := map[string][]graphrank.CandidateNode{
+			graphrank.SubjectKey(granted): {authzIdentityNode(granted, authzPathsSlugG)},
+			graphrank.SubjectKey(denied):  {authzIdentityNode(denied, authzPathsSlugN)},
+			// A project's node is decided by the repositories its owning
+			// teams reach: team-g owns P and the granted repository.
+			graphrank.SubjectKey(project): {authzIdentityNode(project, authzPathsSlugG)},
+		}
+		for _, tc := range []struct {
+			name      string
+			principal storage.Principal
+			root      contextfabric.SubjectRef
+			want      string
+			refused   bool
+		}{
+			{"granted work item root", scoped, granted, "linear:direct-granted", false},
+			{"denied work item root", scoped, denied, "", true},
+			{"project root expands to the admitted members", scoped, project, "linear:direct-granted,linear:p-both,linear:p-project", false},
+			{"unrestricted control reads every member", authzPathsPrincipal(), project, "linear:direct-denied,linear:direct-granted,linear:p-both,linear:p-project", false},
+		} {
+			run := runAuthzIdentityEngine(t, fixture.query, tc.principal, tc.root, nodes)
+			if run.err != nil {
+				t.Fatalf("%s: Investigate: %v", tc.name, run.err)
+			}
+			if run.model.interpreted == 0 || run.graph.resolved == 0 {
+				t.Fatalf("%s: the turn never reached resolution (interpreted=%d resolved=%d)", tc.name, run.model.interpreted, run.graph.resolved)
+			}
+			if got := authzIdentityTitled(run.facts.read); got != tc.want {
+				t.Fatalf("%s: identity titles read for the engine = %q, want %q", tc.name, got, tc.want)
+			}
+			if tc.refused && run.facts.calls != 0 {
+				t.Fatalf("%s: %d fact reads ran, want none after the re-check refused the root", tc.name, run.facts.calls)
+			}
+			if !slices.Contains(tc.principal.RepositoryScopes, authzPathsSlugG) {
+				continue
+			}
+			served, _ := json.Marshal(run.result)
+			synthesis, _ := json.Marshal(run.model.facts)
+			for _, hidden := range []string{"linear:direct-denied", "linear:q-none", "linear:secret"} {
+				for surface, payload := range map[string][]byte{"served result": served, "synthesis input": synthesis, "stored result": run.stored} {
+					if bytes.Contains(payload, []byte("title "+hidden)) {
+						t.Fatalf("%s: %s carries the title of %s", tc.name, surface, hidden)
+					}
+				}
+			}
+		}
+	})
+}
+
+const authzIdentityTerm = "Payments"
+
+// authzIdentityNode is a graph node as the projection writes it: a work item
+// carries its own repository, a project the repositories it reaches.
+func authzIdentityNode(subject contextfabric.SubjectRef, repository string) graphrank.CandidateNode {
+	return graphrank.CandidateNode{UUID: subject.CanonicalID, Name: authzIdentityTerm, Attributes: map[string]interface{}{
+		"subject_kind": string(subject.Kind), "canonical_id": subject.CanonicalID, "label": authzIdentityTerm,
+		"authorization_repositories": []string{repository}, "authorization_projects": "*", "authorization_teams": "*",
+	}}
+}
+
+// authzIdentityTitled names the work items whose identity title the facts
+// carry, sorted and comma-joined.
+func authzIdentityTitled(facts []contextfabric.CanonicalFact) string {
+	var items []string
+	for _, fact := range facts {
+		if fact.Kind != contextfabric.FactIdentity || fact.Subject.Kind != contextfabric.SubjectWorkItem {
+			continue
+		}
+		if title := fact.Fields["title"].String; title != nil {
+			items = append(items, strings.TrimPrefix(*title, "title "))
+		}
+	}
+	sort.Strings(items)
+	return strings.Join(slices.Compact(items), ",")
+}
+
+// authzIdentityGraph commits one root whatever the caller's grant, so the
+// fact-root re-check is what decides it, by the production node predicate.
+type authzIdentityGraph struct {
+	root     contextfabric.SubjectRef
+	nodes    map[string][]graphrank.CandidateNode
+	resolved int
+}
+
+func (*authzIdentityGraph) ResolveInvestigationBinding(context.Context, storage.Principal) (contextfabric.ResolvedGraphBinding, error) {
+	return contextfabric.ResolvedGraphBinding{GraphKey: "authz-identity", Epoch: 1}, nil
+}
+
+func (g *authzIdentityGraph) AuthorizeStoredSubjects(_ context.Context, p storage.Principal, _ contextfabric.ResolvedGraphBinding, subjects []contextfabric.SubjectRef) ([]contextfabric.StoredSubjectOutcome, error) {
+	return graphrank.AuthorizeStoredSubjectNodes(p, subjects, g.nodes), nil
+}
+
+func (g *authzIdentityGraph) ResolveSubjects(_ context.Context, p storage.Principal, r contextfabric.InvestigationRequest, _ contextfabric.InterpretedQuestion, _ contextfabric.ResolvedGraphBinding, _ *contextfabric.ConfirmedExpectedKind, _ *contextfabric.ConfirmedAnchorSelection, _ *contextfabric.QuestionFrame, _ contextfabric.SubjectKind) (contextfabric.SubjectResolution, contextfabric.StructureOfferMaterial, contextfabric.CommitBasisSet, contextfabric.CommitDecisionDigestSet, error) {
+	g.resolved++
+	node := g.nodes[graphrank.SubjectKey(g.root)][0]
+	candidate, ok := graphrank.NodeCandidate(storage.Principal{OrgID: p.OrgID}, r.RequestedScope, authzIdentityTerm, node, func(contextfabric.SubjectRef) bool { return false }, true, nil, r.RequestID)
+	if !ok {
+		return contextfabric.SubjectResolution{}, contextfabric.StructureOfferMaterial{}, nil, nil, errors.New("fixture node rejected")
+	}
+	candidate.State = contextfabric.ResolutionCommitted
+	candidate.ReceiptID = "receipt_authz_identity"
+	return contextfabric.SubjectResolution{Candidates: []contextfabric.SubjectCandidate{candidate}, Committed: []contextfabric.SubjectRef{candidate.Subject}}, contextfabric.StructureOfferMaterial{}, nil, nil, nil
+}
+
+func (*authzIdentityGraph) DiscoverContext(context.Context, storage.Principal, contextfabric.GraphDiscoveryRequest) (contextfabric.GraphContext, error) {
+	return contextfabric.GraphContext{
+		Paths: []contextfabric.RelationshipPath{}, DriverCandidates: []contextfabric.DriverJudgment{},
+		FactRequirements: []contextfabric.FactRequirement{}, EvidenceRefIDs: []string{},
+		Coverage: contextfabric.Coverage{Sources: []contextfabric.SourceObservation{}, DegradedReasons: []string{}},
+	}, nil
+}
+
+// authzIdentityModel asks for the identity of the one named subject and
+// keeps what synthesis was given.
+type authzIdentityModel struct {
+	facts       contextfabric.CanonicalFactBundle
+	interpreted int
+}
+
+func authzIdentityReceipt(operation contextfabric.ModelOperation) contextfabric.ModelExecutionReceipt {
+	at := time.Date(2026, 9, 1, 10, 0, 0, 0, time.UTC)
+	return contextfabric.ModelExecutionReceipt{Operation: operation, Provider: "test-provider", Model: "test-model", ModelVersion: "v1", PromptVersion: "v1", SchemaVersion: "v1", EvaluatorVersion: "v1", StartedAt: at, CompletedAt: at.Add(time.Second), Attempts: 1, InputDigest: contextfabric.DigestModelValue([]byte("authz-identity")), Outcome: "success"}
+}
+
+func (m *authzIdentityModel) InterpretQuestion(context.Context, storage.Principal, contextfabric.InvestigationRequest) (contextfabric.InterpretedQuestion, contextfabric.ModelExecutionReceipt, error) {
+	m.interpreted++
+	receipt := authzIdentityReceipt(contextfabric.ModelOperationInterpret)
+	receipt.QuestionFamily = contextfabric.QuestionFamilySubjectInvestigation
+	receipt.QuestionFrame = &contextfabric.QuestionFrame{
+		Goals:             []contextfabric.InvestigationGoal{contextfabric.GoalAssessState},
+		SubjectExpression: contextfabric.SubjectExpression{Kind: contextfabric.SubjectExpressionNamed, Named: &contextfabric.NamedSubjectExpression{Terms: []string{authzIdentityTerm}}},
+		Temporal:          contextfabric.TemporalIntentCurrent,
+	}
+	return contextfabric.InterpretedQuestion{Shape: contextfabric.ShapeSingleSubject, RequestedJudgment: "status", TimeContext: contextfabric.TimeContext{Axis: contextfabric.TemporalCurrent}, SubjectTerms: []string{authzIdentityTerm}, FactRequirements: []contextfabric.FactRequirement{{Kind: contextfabric.FactIdentity}}}, receipt, nil
+}
+
+func (m *authzIdentityModel) SynthesizeAnswer(_ context.Context, _ storage.Principal, input contextfabric.SynthesisInput) (contextfabric.SynthesisDraft, contextfabric.ModelExecutionReceipt, error) {
+	m.facts = input.Facts
+	return contextfabric.SynthesisDraft{Status: contextfabric.InvestigationComplete, DirectJudgment: "Read.", CurrentState: "Read.", DeterministicAnswer: "Read.", StrongestPressures: []string{}, RemainingWork: []contextfabric.Finding{}, ReadinessGaps: []contextfabric.Finding{}, Conflicts: []contextfabric.Finding{}, Limitations: []string{}, EvidenceRefIDs: []string{}, Warnings: []string{}, Drivers: []contextfabric.DriverJudgment{}, ClaimedFacts: []contextfabric.ClaimedFact{}}, authzIdentityReceipt(contextfabric.ModelOperationSynthesize), nil
+}
+
+// authzIdentityFacts is the production registry, recording every fact its
+// reads return to the engine.
+type authzIdentityFacts struct {
+	*contextfabric.FactCapabilityRegistry
+	calls int
+	read  []contextfabric.CanonicalFact
+}
+
+func (r *authzIdentityFacts) ReadFacts(ctx context.Context, principal storage.Principal, request contextfabric.CanonicalFactRequest) (contextfabric.CanonicalFactBundle, error) {
+	r.calls++
+	bundle, err := r.FactCapabilityRegistry.ReadFacts(ctx, principal, request)
+	r.read = append(r.read, bundle.Facts...)
+	return bundle, err
+}
+
+type authzIdentityRun struct {
+	result contextfabric.InvestigationResult
+	err    error
+	stored []byte
+	facts  *authzIdentityFacts
+	graph  *authzIdentityGraph
+	model  *authzIdentityModel
+}
+
+// runAuthzIdentityEngine is one real Engine.Investigate over the production
+// registry, providers and scope expander on the fixture's ClickHouse. Only the
+// graph and the model are controlled.
+func runAuthzIdentityEngine(t *testing.T, client contextpacket.ClickHouseQueryClient, principal storage.Principal, root contextfabric.SubjectRef, nodes map[string][]graphrank.CandidateNode) authzIdentityRun {
+	t.Helper()
+	logger := slog.New(slog.DiscardHandler)
+	registry, err := contextfabric.NewFactCapabilityRegistry(NewProviders(client), contextfabric.FactRegistryOptions{ScopeExpander: NewScopeExpander(client), Logger: logger})
+	if err != nil {
+		t.Fatal(err)
+	}
+	facts := &authzIdentityFacts{FactCapabilityRegistry: registry}
+	graph := &authzIdentityGraph{root: root, nodes: nodes}
+	model := &authzIdentityModel{}
+	results := memoryinvestigation.NewStore()
+	at := time.Date(2026, 9, 1, 12, 0, 0, 0, time.UTC)
+	engine, err := contextfabric.NewEngine(contextfabric.EngineDependencies{
+		Interpreter:  contextfabric.RuntimeQuestionInterpreter{Runtime: model, Requirements: registry},
+		Graph:        graph,
+		Facts:        facts,
+		Requirements: registry,
+		Telemetry:    contextfabric.NewSlogEngineTelemetry(logger),
+		Synthesizer:  contextfabric.RuntimeAnswerSynthesizer{Runtime: model, Options: contextfabric.RuntimeAnswerSynthesizerOptions{ServiceVersion: "authz-identity", Backend: "graph"}},
+		Results:      results,
+		CandidateVerifier: func(context.Context, storage.Principal, contextfabric.RequestedScope, contextfabric.ResolvedGraphBinding, contextfabric.SubjectKind, string) (bool, contextfabric.CandidateVerificationReason) {
+			return true, contextfabric.CandidateVerificationValid
+		},
+	}, contextfabric.EngineOptions{ServiceVersion: "authz-identity", Now: func() time.Time { return at }, NewResultID: func() string { return "result_authz_identity" }})
+	if err != nil {
+		t.Fatal(err)
+	}
+	request := contextfabric.InvestigationRequest{SchemaVersion: contractsv1.ContextFabricInvestigationRequestSchema, RequestID: "request_authz_identity", Question: "What is Payments?", TimeContext: contextfabric.TimeContext{Axis: contextfabric.TemporalCurrent, EvidenceWindow: &contextfabric.RequestedEvidenceWindow{RelativeID: contextfabric.RelativeWindowTrailing90D}}, Options: contractsv1.ContextFabricInvestigationOptions{MaxSubjectCandidates: 10, MaxCohortMembers: 50, MaxRelationshipPaths: 50, MaxDrivers: 10, MaxEvidenceRefs: 100, MaxSerializedBytes: 1048576, AllowClarification: true}, Consumer: contractsv1.ContextFabricConsumerInfo{Name: "authz-identity", Version: "1.0.0", Surface: "workbench"}}
+	result, investigateErr := engine.Investigate(context.Background(), principal, request)
+	var stored []byte
+	if investigateErr == nil && result.ResultID != "" {
+		if snapshot, err := results.Get(context.Background(), principal, result.ResultID); err == nil {
+			stored, _ = json.Marshal(snapshot)
+		}
+	}
+	return authzIdentityRun{result: result, err: investigateErr, stored: stored, facts: facts, graph: graph, model: model}
 }
