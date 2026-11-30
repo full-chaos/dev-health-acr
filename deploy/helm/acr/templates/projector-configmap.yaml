@@ -41,6 +41,7 @@ data:
   {{- end }}
   ACR_CONTEXT_FABRIC_PROJECTION_POLL_INTERVAL: {{ .Values.contextFabric.projector.pollInterval | quote }}
   ACR_CONTEXT_FABRIC_PROJECTION_CONCURRENCY: {{ .Values.contextFabric.projector.concurrency | quote }}
+  ACR_CONTEXT_FABRIC_PROJECTION_MAX_REFUSED_BUILDS: {{ .Values.contextFabric.projector.maxRefusedBuilds | default 3 | quote }}
   ACR_CONTEXT_FABRIC_PROJECT_TEAMS_PROJECTS_ENABLED: {{ .Values.contextFabric.projector.teamsProjectsEnabled | quote }}
   ACR_CONTEXT_FABRIC_PROJECT_WORK_ITEM_PROJECT_MEMBERSHIP_ENABLED: {{ .Values.contextFabric.projector.workItemProjectMembershipEnabled | default false | quote }}
   ACR_ENABLE_EPISODE_WRITEBACK: {{ .Values.config.enableEpisodeWriteback | quote }}

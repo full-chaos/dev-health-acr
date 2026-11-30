@@ -527,3 +527,45 @@ func TestLoadProjectorUnknownProbeInterval(t *testing.T) {
 		}
 	}
 }
+
+func TestLoadProjectorMaxRefusedBuilds(t *testing.T) {
+	base := map[string]string{"ACR_LOCAL_COMPOSITION_READY": "true"}
+	attribute := func(cfg ProjectorConfig) any {
+		attrs := cfg.SafeAttributes()
+		for i := 0; i+1 < len(attrs); i += 2 {
+			if attrs[i] == "max_refused_builds" {
+				return attrs[i+1]
+			}
+		}
+		return nil
+	}
+	with := func(value string) map[string]string {
+		env := map[string]string{"ACR_CONTEXT_FABRIC_PROJECTION_MAX_REFUSED_BUILDS": value}
+		for key, v := range base {
+			env[key] = v
+		}
+		return env
+	}
+
+	cfg, err := loadProjector(mapLookup(base), requiredStoresAll)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := attribute(cfg); got != 3 {
+		t.Fatalf("default max_refused_builds = %v, want 3", got)
+	}
+
+	cfg, err = loadProjector(mapLookup(with("7")), requiredStoresAll)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := attribute(cfg); got != 7 {
+		t.Fatalf("max_refused_builds = %v, want 7", got)
+	}
+
+	for _, bad := range []string{"0", "-1", "101", "three"} {
+		if _, err := loadProjector(mapLookup(with(bad)), requiredStoresAll); err == nil || !strings.Contains(err.Error(), "ACR_CONTEXT_FABRIC_PROJECTION_MAX_REFUSED_BUILDS") {
+			t.Fatalf("value %q: err = %v, want a refusal naming the variable", bad, err)
+		}
+	}
+}

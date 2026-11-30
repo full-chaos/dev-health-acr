@@ -697,6 +697,39 @@ func (c *Coordinator) clearRefusedBuilds(orgID string) {
 	c.refusedMu.Unlock()
 }
 
+// ResetRefusedBuilds is the operator's reset of a capped organization's
+// refused build count: the durable count is cleared in the store's own
+// transaction, this process's count with it, and the reset is audited with
+// the count it cleared. The next divergence recovery opens a build again.
+func (c *Coordinator) ResetRefusedBuilds(ctx context.Context, orgID, actor string) (int, error) {
+	if strings.TrimSpace(orgID) == "" {
+		return 0, errors.New("projectionrun: organization is required")
+	}
+	if c.lifecycle == nil {
+		return 0, errors.New("projectionrun: refused build reset requires a configured graph lifecycle store")
+	}
+	resetter, ok := c.lifecycle.(contextfabric.RefusedBuildResetter)
+	if !ok {
+		return 0, errors.New("projectionrun: the graph lifecycle store keeps no durable refused build count to reset")
+	}
+	if !c.allowsOrg(orgID) {
+		return 0, fmt.Errorf("projectionrun: organization %s is not in the configured allowlist", contextfabric.SanitizeLogAttr(orgID))
+	}
+	previous, err := resetter.ResetRefusedBuilds(ctx, orgID)
+	if err != nil {
+		return 0, fmt.Errorf("projectionrun: reset refused builds: %w", err)
+	}
+	c.clearRefusedBuilds(orgID)
+	actor = strings.TrimSpace(actor)
+	if actor == "" {
+		actor = "unknown"
+	}
+	c.logger.InfoContext(ctx, "context_fabric: refused build count reset by operator",
+		"org_id_hash", contextfabric.SanitizeLogAttr(orgIDHash(orgID)), "previous_refused_builds", previous,
+		"max_refused_builds", c.maxRefusedBuilds, "actor", contextfabric.SanitizeLogAttr(actor))
+	return previous, nil
+}
+
 // claimRefusedCapWarn reports whether this refused build is the first to find
 // the cap reached under this version set and active epoch. A count below the
 // cap drops the claim, so the next time the cap is reached warns again.

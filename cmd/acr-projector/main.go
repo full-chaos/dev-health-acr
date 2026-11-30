@@ -22,7 +22,7 @@ import (
 	"github.com/full-chaos/dev-health-acr/internal/version"
 )
 
-const rootUsage = `Usage: acr-projector [serve|rebuild|rollback|purge|priors|version]
+const rootUsage = `Usage: acr-projector [serve|rebuild|rollback|reset-refused-builds|purge|priors|version]
 
 Commands:
   serve             run the Context Fabric projection worker and readiness server
@@ -37,6 +37,12 @@ Commands:
                      ACR_CONTEXT_FABRIC_GRAPH_LIFECYCLE_ENABLED) -- the
                      disaster-recovery lever for a flip that should not have
                      happened. Refused outside the grace window.
+  reset-refused-builds --org ID [--actor NAME]
+                     clear an organization's refused build count (the cap
+                     ACR_CONTEXT_FABRIC_PROJECTION_MAX_REFUSED_BUILDS) so
+                     divergence recovery opens builds again; logs an audit
+                     line with the cleared count and the actor. Requires
+                     ACR_CONTEXT_FABRIC_GRAPH_LIFECYCLE_ENABLED.
   purge --org ID    remove every graph and Postgres trace of an organization that
                      left Dev Health (--dry-run counts first; needs
                      --confirm-hash from the dry run and a positive
@@ -78,12 +84,14 @@ func run(args []string) error {
 		return rebuild(args)
 	case "rollback":
 		return rollback(args)
+	case "reset-refused-builds":
+		return resetRefusedBuilds(args)
 	case "purge":
 		return purge(args)
 	case "priors":
 		return priorsCommand(args)
 	default:
-		return fmt.Errorf("unknown command %q; use serve, rebuild, rollback, purge, priors, or version", command)
+		return fmt.Errorf("unknown command %q; use serve, rebuild, rollback, reset-refused-builds, purge, priors, or version", command)
 	}
 }
 
@@ -200,6 +208,58 @@ func rollback(args []string) error {
 		return fmt.Errorf("rollback organization %s: %w", *org, err)
 	}
 	_, err = fmt.Printf("rolled back organization %s\n", *org)
+	return err
+}
+
+// resetRefusedBuilds is the operator's lever for an organization whose
+// refused build cap is reached: the durable count survives a restart, so a
+// restart no longer reopens recovery.
+func resetRefusedBuilds(args []string) error {
+	flags := flag.NewFlagSet("acr-projector reset-refused-builds", flag.ContinueOnError)
+	flags.SetOutput(os.Stderr)
+	org := flags.String("org", "", "organization ID whose refused build count to clear (required)")
+	actor := flags.String("actor", "", "who runs the reset, for the audit line")
+	if err := flags.Parse(args); err != nil {
+		return err
+	}
+	if strings.TrimSpace(*org) == "" {
+		return errors.New("acr-projector reset-refused-builds requires --org")
+	}
+	cfg, err := config.LoadProjector()
+	if err != nil {
+		return fmt.Errorf("configuration: %w", err)
+	}
+	cfg.ProjectionEnabled = true
+	if err := cfg.Validate(); err != nil {
+		return fmt.Errorf("configuration: %w", err)
+	}
+
+	logger := slog.New(telemetryscrub.Handler(slog.NewJSONHandler(os.Stdout, &slog.HandlerOptions{Level: cfg.LogLevel})))
+
+	telemetryscrub.InstallDefault(os.Stdout, cfg.LogLevel)
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+
+	runtime, err := openRuntime(ctx, cfg, logger, nil)
+	if err != nil {
+		return fmt.Errorf("open runtime: %w", err)
+	}
+	defer func() {
+		if closeErr := runtime.Close(); closeErr != nil {
+			logger.Error("error closing runtime", "failure_class", projectionrun.ClassifyFailure(closeErr))
+		}
+	}()
+	if runtime.Coordinator == nil {
+		return errors.New("acr-projector reset-refused-builds requires Postgres, ClickHouse, and a configured Zep graph backend")
+	}
+	if err := runtime.Coordinator.RefreshOrgs(ctx); err != nil {
+		logger.WarnContext(ctx, "organization discovery failed before refused build reset; falling back to the static allowlist", "failure_class", projectionrun.ClassifyFailure(err))
+	}
+	previous, err := runtime.Coordinator.ResetRefusedBuilds(ctx, *org, *actor)
+	if err != nil {
+		return fmt.Errorf("reset refused builds for organization %s: %w", *org, err)
+	}
+	_, err = fmt.Printf("reset refused build count for organization %s (was %d)\n", *org, previous)
 	return err
 }
 

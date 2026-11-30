@@ -437,6 +437,25 @@ build aborted` signal. Nothing rebuilds on its own: run
 running binary. A guard that could not read the epoch's checkpoint rows does
 not abort; that build stays open and is retried on the next tick.
 
+**The refused build cap.** Divergence recovery stops opening builds for an
+organization after `ACR_CONTEXT_FABRIC_PROJECTION_MAX_REFUSED_BUILDS`
+consecutive refused builds under one source version set and active epoch
+(1..100, default 3; chart value `contextFabric.projector.maxRefusedBuilds`;
+the projector's startup line reports it as `max_refused_builds`). The Warn
+`context_fabric: refused build cap reached` is written once per organization,
+version set and active epoch. The count is durable, so a projector restart
+does not clear it; a new source version or a flip does. To reopen recovery
+by hand:
+
+```bash
+acr-projector reset-refused-builds --org <organization-id> --actor <name>
+```
+
+It clears the count in one transaction (safe while `serve` runs) and logs
+the Info `context_fabric: refused build count reset by operator` with
+`org_id_hash`, `previous_refused_builds`, `max_refused_builds` and `actor`
+(`unknown` when `--actor` is not given).
+
 **A rebuild is REQUIRED after deploying the historical-time-axis work** (`devhealthsource`
 `ClickHouseSourceVersion` v3 → v4). Every producer now emits a valid-time
 window (`valid_from` / `valid_to`) derived from its source row's own
