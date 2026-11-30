@@ -334,3 +334,17 @@ func TestEveryGenkitruntimeDecisionLineIsADeclaredEvent(t *testing.T) {
 		t.Fatal("the inventory has no declared genkitruntime row; the guard cannot see the package")
 	}
 }
+
+// TestEveryEngineDecisionLineIsADeclaredEvent requires every engine decision
+// line of the contextfabric package to be a declared event: no inventory row
+// the package owns stays uncertified.
+func TestEveryEngineDecisionLineIsADeclaredEvent(t *testing.T) {
+	t.Parallel()
+	uncertified, declared := uncertifiedDecisionRows(t, "contextfabric")
+	for _, row := range uncertified {
+		t.Errorf("contextfabric decision line is not a declared event: %s %s %s %q", row.Path, row.Func, row.Method, row.Message)
+	}
+	if declared == 0 {
+		t.Fatal("the inventory has no declared contextfabric row; the guard cannot see the package")
+	}
+}
