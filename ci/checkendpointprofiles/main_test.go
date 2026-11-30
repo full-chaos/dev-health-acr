@@ -848,6 +848,31 @@ func TestDiscoveryReportsAMultilineRegistrationRatherThanDroppingIt(t *testing.T
 	mustContain(t, errs, "UNRESOLVED REGISTRATION", "but only 0 could be parsed")
 }
 
+// A registration whose selector parts are split by a comment or whitespace
+// matches neither discovery regex; it must still be reported, not dropped.
+func TestReviewUnrecognizedMuxRegistration(t *testing.T) {
+	root := t.TempDir()
+	writeFile(t, filepath.Join(root, fixtureAppFile),
+		"package api\n"+
+			"\n"+
+			"import \"net/http\"\n"+
+			"\n"+
+			"func (a *App) Handler() http.Handler {\n"+
+			"\tmux := http.NewServeMux()\n"+
+			"\tmux. /* c */ HandleFunc(\"GET /hidden\", healthzHandler)\n"+
+			"\treturn mux\n"+
+			"}\n"+
+			"\n"+
+			"func healthzHandler(w http.ResponseWriter, r *http.Request) {}\n")
+	schemaPath, credentialClassesPath, credentialClassesSchemaPath := seedFixtureSchemaAndCredentialClasses(t, root)
+	inventoryPath := writeInventory(t, root, nil)
+	errs, err := check(root, inventoryPath, schemaPath, credentialClassesPath, credentialClassesSchemaPath, realDiscovererPath(t), guardTablePath(root))
+	if err != nil {
+		t.Fatal(err)
+	}
+	mustContain(t, errs, "UNRESOLVED REGISTRATION", "but only 0 could be parsed")
+}
+
 func TestDiscoveryReportsBothRegistrationsWrittenOnOneLine(t *testing.T) {
 	// Merge-gate round 3 (EXECUTED): discovery used FindStringSubmatch, one
 	// match per line, so the SECOND registration on a line was silently
