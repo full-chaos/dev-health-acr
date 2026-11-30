@@ -93,7 +93,7 @@ func TestARootIsSkippedOnlyWhenEveryOperationIsAdvanced(t *testing.T) {
 	policy := mustPolicy(t)
 	// The roots of the operations advanced past the capture are skipped: capacityForecast too, since its
 	// window probe runs on an advanced operation.
-	if roots := advancedRoots(policy, advancedPastCapture); !slices.Equal(roots, []string{"capacityForecast", "capacityForecasts", "throughputForecast"}) {
+	if roots := advancedRoots(policy, advancedPastCapture); !slices.Equal(roots, []string{"capacityForecast", "capacityForecasts", "cognitiveLoad", "throughputForecast"}) {
 		t.Fatalf("the current capture skips roots %v", roots)
 	}
 	// A root whose only operation is advanced is skipped by name.

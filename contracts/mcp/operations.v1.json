@@ -3,10 +3,10 @@
   "generator": "cmd/operationpolicy",
   "source": {
     "repository": "full-chaos/dev-health-ops",
-    "commit": "d37727251ee50c48b2833d20ec71abd356f24ddb",
+    "commit": "8f69ec74436db2e15b1602e4906b4d6d43229328",
     "tool": "go run ./cmd/registrydump -file internal/queryapi/server/query_route.go",
-    "schema_digest": "sha256:89d6994d1bc637fabfa6ea56a499d3bf6b896584a686856851e25a7b73d8753c",
-    "registry_sha256": "84e2adf2e845b18f3608c7a4fb76087936664ea6f87d2b313953296270420ece",
+    "schema_digest": "sha256:ec82d672ec74bdcf6a105fba75f1a2fa6a9f51249bb76063b31c69ea2c34d369",
+    "registry_sha256": "c11ff3034f4b86d89cf5b2f261b4240bb234232be787c1d1189c5c16cacef114",
     "registry_rows": 67
   },
   "person_name_tokens": [
@@ -976,8 +976,8 @@
       "name": "cognitiveLoad",
       "document_operation_name": "CognitiveLoad",
       "kind": "query",
-      "digest": "dcdfb2692addf52ed6117162963c698b628af37d01d08e4a8724f90388d8427d",
-      "document_text": "query CognitiveLoad($input: CognitiveLoadInput!) {\n  cognitiveLoad(input: $input) {\n    orgId\n    teamId\n    totalDays\n    signals {\n      day\n      prInterruptionLoad\n      contextSpreadCount\n      reviewRequestLoad\n      afterHoursCommitRatio\n      weekendCommitRatio\n      __typename\n    }\n    __typename\n  }\n}",
+      "digest": "d16e00aeeae95af56d88173fb817892002471985a4f11ae5f760e57fab79ed9c",
+      "document_text": "query CognitiveLoad($input: CognitiveLoadInput!) {\n  cognitiveLoad(input: $input) {\n    orgId\n    teamId\n    totalDays\n    signals {\n      day\n      prInterruptionLoad\n      contextSpreadCount\n      reviewRequestLoad\n      developerState\n      afterHoursCommitRatio\n      weekendCommitRatio\n      __typename\n    }\n    __typename\n  }\n}",
       "cost_class": "series",
       "deadline_seconds": 30,
       "variables": [
@@ -1103,6 +1103,12 @@
           "path": "cognitiveLoad.signals[*].reviewRequestLoad",
           "type": "Float!",
           "leaf": "scalar"
+        },
+        {
+          "path": "cognitiveLoad.signals[*].developerState",
+          "type": "NewestDayState!",
+          "leaf": "scalar",
+          "exception": "false positive: the token developer matches inside developerState; the field is the NewestDayState read state of the day (MEASURED or NO_ROWS), not a person"
         },
         {
           "path": "cognitiveLoad.signals[*].afterHoursCommitRatio",
@@ -8193,8 +8199,8 @@
       "name": "throughputForecast",
       "document_operation_name": "ThroughputForecast",
       "kind": "query",
-      "digest": "9ace3bd179910a7c79ec8dade33c8f93c7244fc45fe455d4f844a5838eb6a18f",
-      "document_text": "query ThroughputForecast($orgId: String!, $input: ThroughputForecastInput!) {\n  throughputForecast(orgId: $orgId, input: $input) {\n    forecastId\n    computedAt\n    teamId\n    workScopeId\n    backlogSize\n    backlogState\n    backlogAsOfDay\n    degradedReason\n    historyWeeks\n    p50Weeks\n    p75Weeks\n    p90Weeks\n    insufficientHistory\n    rollingWindows {\n      windowWeeks\n      meanWeeklyThroughput\n      sampleCount\n      insufficientHistory\n      __typename\n    }\n    primaryRisk {\n      kind\n      score\n      label\n      value\n      threshold\n      active\n      __typename\n    }\n    wipCongestion {\n      kind\n      score\n      label\n      value\n      threshold\n      active\n      __typename\n    }\n    wipCongestionState\n    wipCongestionAsOfDay\n    wipCongestionGrainCount\n    staleWip {\n      p50AgeHours\n      p90AgeHours\n      state\n      asOfDay\n      grainCount\n      __typename\n    }\n    estimateCoverage {\n      ratio\n      estimatedCount\n      unestimatedCount\n      backlogSize\n      grainCount\n      state\n      asOfDay\n      __typename\n    }\n    reviewBottleneck {\n      kind\n      score\n      label\n      value\n      threshold\n      active\n      __typename\n    }\n    incidentLoad {\n      kind\n      score\n      label\n      value\n      threshold\n      active\n      __typename\n    }\n    __typename\n  }\n}",
+      "digest": "ebb9f0f86922d5aab9e9ae182cbd633b495f8037d46a69f0f7ed7c7ea7324dd0",
+      "document_text": "query ThroughputForecast($orgId: String!, $input: ThroughputForecastInput!) {\n  throughputForecast(orgId: $orgId, input: $input) {\n    forecastId\n    computedAt\n    teamId\n    workScopeId\n    backlogSize\n    backlogState\n    backlogAsOfDay\n    degradedReason\n    historyWeeks\n    p50Weeks\n    p75Weeks\n    p90Weeks\n    insufficientHistory\n    rollingWindows {\n      windowWeeks\n      meanWeeklyThroughput\n      sampleCount\n      insufficientHistory\n      __typename\n    }\n    primaryRisk {\n      kind\n      score\n      label\n      value\n      threshold\n      active\n      __typename\n    }\n    wipCongestion {\n      kind\n      score\n      label\n      value\n      threshold\n      active\n      __typename\n    }\n    wipCongestionState\n    wipCongestionAsOfDay\n    wipCongestionGrainCount\n    staleWip {\n      p50AgeHours\n      p90AgeHours\n      state\n      asOfDay\n      grainCount\n      __typename\n    }\n    estimateCoverage {\n      ratio\n      estimatedCount\n      unestimatedCount\n      backlogSize\n      grainCount\n      state\n      asOfDay\n      __typename\n    }\n    reviewBottleneck {\n      kind\n      score\n      label\n      value\n      threshold\n      active\n      __typename\n    }\n    reviewBottleneckState\n    incidentLoad {\n      kind\n      score\n      label\n      value\n      threshold\n      active\n      __typename\n    }\n    incidentLoadState\n    __typename\n  }\n}",
       "cost_class": "series",
       "deadline_seconds": 30,
       "variables": [
@@ -8559,6 +8565,11 @@
           "leaf": "typename"
         },
         {
+          "path": "throughputForecast.reviewBottleneckState",
+          "type": "NewestDayState!",
+          "leaf": "scalar"
+        },
+        {
           "path": "throughputForecast.incidentLoad.kind",
           "type": "String!",
           "leaf": "scalar"
@@ -8592,6 +8603,11 @@
           "path": "throughputForecast.incidentLoad.__typename",
           "type": "String",
           "leaf": "typename"
+        },
+        {
+          "path": "throughputForecast.incidentLoadState",
+          "type": "NewestDayState!",
+          "leaf": "scalar"
         },
         {
           "path": "throughputForecast.__typename",
@@ -9743,7 +9759,7 @@
     {
       "name": "aiReviewLoad",
       "kind": "query",
-      "digest": "4a160089d82bb30f486e81dcc4fb0ef20b97efac29166f0d04e8b03cf06a1697",
+      "digest": "3c0b56d86d8d3fe263849885ef5a652aba7948e2fc5fb1bba22b6f9bc95eca41",
       "code": "unknown_operation",
       "reason": "AI analytics: later slice (design D.3)"
     },
@@ -9778,7 +9794,7 @@
     {
       "name": "connectorsDataHealth",
       "kind": "query",
-      "digest": "0e43d67d571539081b2006ae8b2148dd4ea31c959be22be1db9e927083060baa",
+      "digest": "d2a289f6419d0f6f9826ca978ce37d6f90e629934d2f49782d4a1ce2c874a136",
       "code": "unknown_operation",
       "reason": "operator or superuser view (design D.3)"
     },
@@ -9806,7 +9822,7 @@
     {
       "name": "dataHealthIdentity",
       "kind": "query",
-      "digest": "3a6f9e0676663b447d633872098e14e387f07b95b90b88d6255263d3a339362d",
+      "digest": "04a822b0357f0a0195867c8eb5343d9bf878d26b674d8bbd849ef9c6d1d6c2b5",
       "code": "unknown_operation",
       "reason": "operator or superuser view (design D.3)"
     },
@@ -9869,14 +9885,14 @@
     {
       "name": "mappingCoverageHealth",
       "kind": "query",
-      "digest": "f87ebae2df502280d389cfd3bf6452e2e1ef8ed6965280f5ba809350ac6a0d01",
+      "digest": "08ddf1a9d01ae058ddb7ab25052aadccfe2bf9bc3424bdb0bdb4da9f77207dcc",
       "code": "unknown_operation",
       "reason": "operator or superuser view (design D.3)"
     },
     {
       "name": "metricLineage",
       "kind": "query",
-      "digest": "4d93b59c335d6b8e5709f60bf4186030aa1b6b454c438e73c9177c675ccd705d",
+      "digest": "717b35c73431903150f79b061642065b33191d8a9472bf76b17f3d4e325b4f95",
       "code": "unknown_operation",
       "reason": "operator or superuser view (design D.3)"
     },

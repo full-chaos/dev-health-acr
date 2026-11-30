@@ -144,6 +144,8 @@ var valuePaths = map[string][]pathRule{
 		{Path: "throughputForecast.staleWip", Reason: "derived risk signal; no acr fact"},
 		{Path: "throughputForecast.reviewBottleneck", Reason: "derived risk signal; no acr fact"},
 		{Path: "throughputForecast.incidentLoad", Reason: "derived risk signal; no acr fact"},
+		{Path: "throughputForecast.reviewBottleneckState", Reason: "how ops read the review latency of reviewBottleneck (MEASURED, NO_ROWS); no acr fact"},
+		{Path: "throughputForecast.incidentLoadState", Reason: "how ops read the incident rate of incidentLoad (MEASURED, NO_ROWS); no acr fact"},
 	},
 }
 
@@ -618,7 +620,7 @@ var temporaryAllowances = map[string]temporaryAllowance{
 	"throughputForecast": {
 		Operation: "throughputForecast", Window: "input.historyWeeks", Narrow: 4, Echo: "throughputForecast.historyWeeks",
 		Paths:    []string{"throughputForecast.staleWip", "throughputForecast.estimateCoverage"},
-		Contract: "sha256:c9c45a72abd77249cc96e5d5277ee56b5c8dab15b4b50c02d47f415417cf44fd",
+		Contract: "sha256:c55cc3da9de54a6a658c95f618c2abe0eaae47cc0cb0fec266f018e2719e152c",
 	},
 	"capacityForecast": {
 		Operation: "capacityForecast", Window: "input.historyDays", Narrow: 30, Echo: "capacityForecast.historyDays", WideStated: 91, NarrowStated: 31,
