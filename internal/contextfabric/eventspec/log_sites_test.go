@@ -222,3 +222,32 @@ func TestTheLogSiteScanFindsTheDeclaredGraphrankLines(t *testing.T) {
 		t.Fatalf("the scan found no graphrank line with the message %q; the guard cannot see the package", AnchorSlotDisplaced.Msg)
 	}
 }
+
+// TestEveryModelRuntimeResolverLogLineIsADeclaredEvent requires every log call
+// in the model runtime resolver to write the message of a declared event.
+func TestEveryModelRuntimeResolverLogLineIsADeclaredEvent(t *testing.T) {
+	t.Parallel()
+	for _, site := range undeclaredSitesUnder(t, "modelruntimeresolver") {
+		t.Errorf("modelruntimeresolver log line is not a declared event: %s", site)
+	}
+}
+
+// TestTheRejectedInterpretDrawLineIsADeclaredEvent requires the per-draw
+// interpretation rejection line of the model runtime to be a declared event.
+func TestTheRejectedInterpretDrawLineIsADeclaredEvent(t *testing.T) {
+	t.Parallel()
+	const msg = "context fabric interpret draw rejected"
+	declared := declaredMessages()
+	found := 0
+	for _, site := range scanLogSites(t, contextFabricRoot) {
+		if strings.HasPrefix(site.Path, "genkitruntime/") && site.Msg == msg {
+			found++
+			if !declared[site.Msg] {
+				t.Errorf("genkitruntime log line is not a declared event: %s", site)
+			}
+		}
+	}
+	if found == 0 {
+		t.Fatalf("the scan found no genkitruntime line with the message %q", msg)
+	}
+}
