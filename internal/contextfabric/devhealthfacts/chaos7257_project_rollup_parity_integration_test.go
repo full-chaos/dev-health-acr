@@ -41,6 +41,7 @@ import (
 	"github.com/full-chaos/dev-health-acr/internal/contextfabric/devhealthfacts"
 	"github.com/full-chaos/dev-health-acr/internal/contextpacket"
 	"github.com/full-chaos/dev-health-acr/internal/storage"
+	"github.com/full-chaos/dev-health-acr/internal/testsupport/statementthreads"
 	runtimeclickhouse "github.com/full-chaos/dev-health-go/clickhouse"
 	"github.com/full-chaos/dev-health-go/readers"
 )
@@ -58,7 +59,7 @@ type rollupRow struct {
 func runRollupStatement(t *testing.T, ctx context.Context, query *runtimeclickhouse.Client, name, statement, orgID string, ids []string, w devhealthfacts.ProjectMixWindow) []rollupRow {
 	t.Helper()
 	var out []rollupRow
-	err := readers.QueryOrgScopedNamed(ctx, query, name, statement, orgID, ids, func(row contextpacket.ClickHouseRowScanner) error {
+	err := readers.QueryOrgScopedNamed(ctx, statementthreads.Capped(query, rollupStatementMemoryCap), name, statement, orgID, ids, func(row contextpacket.ClickHouseRowScanner) error {
 		var r rollupRow
 		if err := row.Scan(&r.Key, &r.Themes[0], &r.Themes[1], &r.Themes[2], &r.Themes[3], &r.Themes[4], &r.Bugfix, &r.WorkUnits, &r.Repos, &r.Teams, &r.Excluded); err != nil {
 			return err
