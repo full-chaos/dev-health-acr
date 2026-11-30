@@ -194,10 +194,23 @@ var ByID = map[string]Event{
 	"falkorgraph.unknown_relationship_types_dropped":                   UnknownRelationshipTypesDropped,
 	"falkorgraph.vector_retrieval_suppressed":                          VectorRetrievalSuppressed,
 	"genkitruntime.interpret_draw_rejected":                            InterpretDrawRejected,
+	"genkitruntime.llm_call":                                           LLMCall,
+	"genkitruntime.model_answer_format_path":                           ModelAnswerFormatPath,
+	"genkitruntime.model_answer_format_path_debug":                     ModelAnswerFormatPathDebug,
+	"genkitruntime.model_attempt_started":                              ModelAttemptStarted,
+	"genkitruntime.model_call_failed":                                  ModelCallFailed,
+	"genkitruntime.model_call_retry_decision":                          ModelCallRetryDecision,
+	"genkitruntime.model_call_seed_dropped":                            ModelCallSeedDropped,
 	"genkitruntime.model_interpret_decision":                           ModelInterpretDecision,
 	"genkitruntime.model_phrase_decision":                              ModelPhraseDecision,
 	"genkitruntime.model_plan_reads_decision":                          ModelPlanReadsDecision,
+	"genkitruntime.model_refused":                                      ModelRefused,
+	"genkitruntime.model_reply_output_cap":                             ModelReplyOutputCap,
+	"genkitruntime.model_reply_schema_failed":                          ModelReplySchemaFailed,
+	"genkitruntime.model_reply_tool_input_lifted":                      ModelReplyToolInputLifted,
+	"genkitruntime.model_reply_undeclared_dropped":                     ModelReplyUndeclaredDropped,
 	"genkitruntime.model_synthesize_decision":                          ModelSynthesizeDecision,
+	"genkitruntime.unknown_window_pick_dropped":                        UnknownWindowPickDropped,
 	"graphrank.alias_lookup":                                           AliasLookup,
 	"graphrank.anchor_kind_withheld":                                   AnchorKindWithheld,
 	"graphrank.anchor_kind_withheld_summary":                           AnchorKindWithheldSummary,
@@ -12144,6 +12157,362 @@ func (f InterpretDrawRejectedFields) SlogArgs() []any {
 	}
 }
 
+// LLMCallFields is genkitruntime.llm_call's generated typed construction interface
+// (CHAOS-5516): one Go field per Field LLMCall.Fields declares in spec.go.
+type LLMCallFields struct {
+	Operation                string
+	LlmKind                  string
+	Model                    string
+	InputTokens              int
+	OutputTokens             int
+	FormatPath               string
+	FormatReason             string
+	CacheCreationInputTokens int
+	CachedInputTokens        int
+	// constructed (CHAOS-5516 r1 fix): an UNEXPORTED marker, generated on
+	// every LLMCallFields uniformly, set ONLY by NewLLMCallFields below. A caller
+	// outside this package cannot set an unexported field via a composite
+	// literal -- not partially (one exported field set, the rest at their
+	// Go zero value) and not even by hand-setting every EXPORTED field --
+	// so this is the class fix for "a caller still assembles that event's
+	// field list": no composite literal built outside eventspec, complete or
+	// partial, can ever read as constructed.
+	constructed bool
+}
+
+// NewLLMCallFields is the generated constructor for LLMCallFields -- every
+// field LLMCall.Fields declares is a required parameter.
+func NewLLMCallFields(operation string, llmKind string, model string, inputTokens int, outputTokens int, formatPath string, formatReason string, cacheCreationInputTokens int, cachedInputTokens int) LLMCallFields {
+	return LLMCallFields{
+		Operation:                operation,
+		LlmKind:                  llmKind,
+		Model:                    model,
+		InputTokens:              inputTokens,
+		OutputTokens:             outputTokens,
+		FormatPath:               formatPath,
+		FormatReason:             formatReason,
+		CacheCreationInputTokens: cacheCreationInputTokens,
+		CachedInputTokens:        cachedInputTokens,
+		constructed:              true,
+	}
+}
+
+// IsConstructed reports whether f was built by NewLLMCallFields -- the ONE
+// exported way to read the unexported "constructed" marker from outside
+// this package. false for the Go zero value and for ANY composite literal
+// assembled elsewhere, complete or partial.
+func (f LLMCallFields) IsConstructed() bool { return f.constructed }
+
+// SlogArgs returns LLMCall's own declared fields as alternating slog
+// key/value pairs, in the SAME order spec.go declares them. Every
+// free-text string/[]string value is sanitized HERE, at its own
+// construction site inside this function's body -- the shape CHAOS-5544's
+// own instrument (TestNoUnsanitizedLogAttributeInContextFabric) requires.
+func (f LLMCallFields) SlogArgs() []any {
+	return []any{
+		"operation", contextfabric.SanitizeLogAttr(f.Operation),
+		"llm_kind", contextfabric.SanitizeLogAttr(f.LlmKind),
+		"model", contextfabric.SanitizeLogAttr(f.Model),
+		"input_tokens", f.InputTokens,
+		"output_tokens", f.OutputTokens,
+		"format_path", contextfabric.SanitizeLogAttr(f.FormatPath),
+		"format_reason", contextfabric.SanitizeLogAttr(f.FormatReason),
+		"cache_creation_input_tokens", f.CacheCreationInputTokens,
+		"cached_input_tokens", f.CachedInputTokens,
+	}
+}
+
+// ModelAnswerFormatPathFields is genkitruntime.model_answer_format_path's generated typed construction interface
+// (CHAOS-5516): one Go field per Field ModelAnswerFormatPath.Fields declares in spec.go.
+type ModelAnswerFormatPathFields struct {
+	Operation    string
+	LlmKind      string
+	FormatPath   string
+	FormatReason string
+	// constructed (CHAOS-5516 r1 fix): an UNEXPORTED marker, generated on
+	// every ModelAnswerFormatPathFields uniformly, set ONLY by NewModelAnswerFormatPathFields below. A caller
+	// outside this package cannot set an unexported field via a composite
+	// literal -- not partially (one exported field set, the rest at their
+	// Go zero value) and not even by hand-setting every EXPORTED field --
+	// so this is the class fix for "a caller still assembles that event's
+	// field list": no composite literal built outside eventspec, complete or
+	// partial, can ever read as constructed.
+	constructed bool
+}
+
+// NewModelAnswerFormatPathFields is the generated constructor for ModelAnswerFormatPathFields -- every
+// field ModelAnswerFormatPath.Fields declares is a required parameter.
+func NewModelAnswerFormatPathFields(operation string, llmKind string, formatPath string, formatReason string) ModelAnswerFormatPathFields {
+	return ModelAnswerFormatPathFields{
+		Operation:    operation,
+		LlmKind:      llmKind,
+		FormatPath:   formatPath,
+		FormatReason: formatReason,
+		constructed:  true,
+	}
+}
+
+// IsConstructed reports whether f was built by NewModelAnswerFormatPathFields -- the ONE
+// exported way to read the unexported "constructed" marker from outside
+// this package. false for the Go zero value and for ANY composite literal
+// assembled elsewhere, complete or partial.
+func (f ModelAnswerFormatPathFields) IsConstructed() bool { return f.constructed }
+
+// SlogArgs returns ModelAnswerFormatPath's own declared fields as alternating slog
+// key/value pairs, in the SAME order spec.go declares them. Every
+// free-text string/[]string value is sanitized HERE, at its own
+// construction site inside this function's body -- the shape CHAOS-5544's
+// own instrument (TestNoUnsanitizedLogAttributeInContextFabric) requires.
+func (f ModelAnswerFormatPathFields) SlogArgs() []any {
+	return []any{
+		"operation", contextfabric.SanitizeLogAttr(f.Operation),
+		"llm_kind", contextfabric.SanitizeLogAttr(f.LlmKind),
+		"format_path", contextfabric.SanitizeLogAttr(f.FormatPath),
+		"format_reason", contextfabric.SanitizeLogAttr(f.FormatReason),
+	}
+}
+
+// ModelAnswerFormatPathDebugFields is genkitruntime.model_answer_format_path_debug's generated typed construction interface
+// (CHAOS-5516): one Go field per Field ModelAnswerFormatPathDebug.Fields declares in spec.go.
+type ModelAnswerFormatPathDebugFields struct {
+	Operation    string
+	LlmKind      string
+	FormatPath   string
+	FormatReason string
+	// constructed (CHAOS-5516 r1 fix): an UNEXPORTED marker, generated on
+	// every ModelAnswerFormatPathDebugFields uniformly, set ONLY by NewModelAnswerFormatPathDebugFields below. A caller
+	// outside this package cannot set an unexported field via a composite
+	// literal -- not partially (one exported field set, the rest at their
+	// Go zero value) and not even by hand-setting every EXPORTED field --
+	// so this is the class fix for "a caller still assembles that event's
+	// field list": no composite literal built outside eventspec, complete or
+	// partial, can ever read as constructed.
+	constructed bool
+}
+
+// NewModelAnswerFormatPathDebugFields is the generated constructor for ModelAnswerFormatPathDebugFields -- every
+// field ModelAnswerFormatPathDebug.Fields declares is a required parameter.
+func NewModelAnswerFormatPathDebugFields(operation string, llmKind string, formatPath string, formatReason string) ModelAnswerFormatPathDebugFields {
+	return ModelAnswerFormatPathDebugFields{
+		Operation:    operation,
+		LlmKind:      llmKind,
+		FormatPath:   formatPath,
+		FormatReason: formatReason,
+		constructed:  true,
+	}
+}
+
+// IsConstructed reports whether f was built by NewModelAnswerFormatPathDebugFields -- the ONE
+// exported way to read the unexported "constructed" marker from outside
+// this package. false for the Go zero value and for ANY composite literal
+// assembled elsewhere, complete or partial.
+func (f ModelAnswerFormatPathDebugFields) IsConstructed() bool { return f.constructed }
+
+// SlogArgs returns ModelAnswerFormatPathDebug's own declared fields as alternating slog
+// key/value pairs, in the SAME order spec.go declares them. Every
+// free-text string/[]string value is sanitized HERE, at its own
+// construction site inside this function's body -- the shape CHAOS-5544's
+// own instrument (TestNoUnsanitizedLogAttributeInContextFabric) requires.
+func (f ModelAnswerFormatPathDebugFields) SlogArgs() []any {
+	return []any{
+		"operation", contextfabric.SanitizeLogAttr(f.Operation),
+		"llm_kind", contextfabric.SanitizeLogAttr(f.LlmKind),
+		"format_path", contextfabric.SanitizeLogAttr(f.FormatPath),
+		"format_reason", contextfabric.SanitizeLogAttr(f.FormatReason),
+	}
+}
+
+// ModelAttemptStartedFields is genkitruntime.model_attempt_started's generated typed construction interface
+// (CHAOS-5516): one Go field per Field ModelAttemptStarted.Fields declares in spec.go.
+type ModelAttemptStartedFields struct {
+	RequestID string
+	Attempt   int
+	StartedAt string
+	// constructed (CHAOS-5516 r1 fix): an UNEXPORTED marker, generated on
+	// every ModelAttemptStartedFields uniformly, set ONLY by NewModelAttemptStartedFields below. A caller
+	// outside this package cannot set an unexported field via a composite
+	// literal -- not partially (one exported field set, the rest at their
+	// Go zero value) and not even by hand-setting every EXPORTED field --
+	// so this is the class fix for "a caller still assembles that event's
+	// field list": no composite literal built outside eventspec, complete or
+	// partial, can ever read as constructed.
+	constructed bool
+}
+
+// NewModelAttemptStartedFields is the generated constructor for ModelAttemptStartedFields -- every
+// field ModelAttemptStarted.Fields declares is a required parameter.
+func NewModelAttemptStartedFields(requestID string, attempt int, startedAt string) ModelAttemptStartedFields {
+	return ModelAttemptStartedFields{
+		RequestID:   requestID,
+		Attempt:     attempt,
+		StartedAt:   startedAt,
+		constructed: true,
+	}
+}
+
+// IsConstructed reports whether f was built by NewModelAttemptStartedFields -- the ONE
+// exported way to read the unexported "constructed" marker from outside
+// this package. false for the Go zero value and for ANY composite literal
+// assembled elsewhere, complete or partial.
+func (f ModelAttemptStartedFields) IsConstructed() bool { return f.constructed }
+
+// SlogArgs returns ModelAttemptStarted's own declared fields as alternating slog
+// key/value pairs, in the SAME order spec.go declares them. Every
+// free-text string/[]string value is sanitized HERE, at its own
+// construction site inside this function's body -- the shape CHAOS-5544's
+// own instrument (TestNoUnsanitizedLogAttributeInContextFabric) requires.
+func (f ModelAttemptStartedFields) SlogArgs() []any {
+	return []any{
+		"request_id", contextfabric.SanitizeLogAttr(f.RequestID),
+		"attempt", f.Attempt,
+		"started_at", contextfabric.SanitizeLogAttr(f.StartedAt),
+	}
+}
+
+// ModelCallFailedFields is genkitruntime.model_call_failed's generated typed construction interface
+// (CHAOS-5516): one Go field per Field ModelCallFailed.Fields declares in spec.go.
+type ModelCallFailedFields struct {
+	Operation  string
+	LlmKind    string
+	ErrorClass string
+	// constructed (CHAOS-5516 r1 fix): an UNEXPORTED marker, generated on
+	// every ModelCallFailedFields uniformly, set ONLY by NewModelCallFailedFields below. A caller
+	// outside this package cannot set an unexported field via a composite
+	// literal -- not partially (one exported field set, the rest at their
+	// Go zero value) and not even by hand-setting every EXPORTED field --
+	// so this is the class fix for "a caller still assembles that event's
+	// field list": no composite literal built outside eventspec, complete or
+	// partial, can ever read as constructed.
+	constructed bool
+}
+
+// NewModelCallFailedFields is the generated constructor for ModelCallFailedFields -- every
+// field ModelCallFailed.Fields declares is a required parameter.
+func NewModelCallFailedFields(operation string, llmKind string, errorClass string) ModelCallFailedFields {
+	return ModelCallFailedFields{
+		Operation:   operation,
+		LlmKind:     llmKind,
+		ErrorClass:  errorClass,
+		constructed: true,
+	}
+}
+
+// IsConstructed reports whether f was built by NewModelCallFailedFields -- the ONE
+// exported way to read the unexported "constructed" marker from outside
+// this package. false for the Go zero value and for ANY composite literal
+// assembled elsewhere, complete or partial.
+func (f ModelCallFailedFields) IsConstructed() bool { return f.constructed }
+
+// SlogArgs returns ModelCallFailed's own declared fields as alternating slog
+// key/value pairs, in the SAME order spec.go declares them. Every
+// free-text string/[]string value is sanitized HERE, at its own
+// construction site inside this function's body -- the shape CHAOS-5544's
+// own instrument (TestNoUnsanitizedLogAttributeInContextFabric) requires.
+func (f ModelCallFailedFields) SlogArgs() []any {
+	return []any{
+		"operation", contextfabric.SanitizeLogAttr(f.Operation),
+		"llm_kind", contextfabric.SanitizeLogAttr(f.LlmKind),
+		"error_class", contextfabric.SanitizeLogAttr(f.ErrorClass),
+	}
+}
+
+// ModelCallRetryDecisionFields is genkitruntime.model_call_retry_decision's generated typed construction interface
+// (CHAOS-5516): one Go field per Field ModelCallRetryDecision.Fields declares in spec.go.
+type ModelCallRetryDecisionFields struct {
+	ErrorClass string
+	Attempt    int
+	WaitMs     int
+	Retrying   bool
+	Reason     string
+	// constructed (CHAOS-5516 r1 fix): an UNEXPORTED marker, generated on
+	// every ModelCallRetryDecisionFields uniformly, set ONLY by NewModelCallRetryDecisionFields below. A caller
+	// outside this package cannot set an unexported field via a composite
+	// literal -- not partially (one exported field set, the rest at their
+	// Go zero value) and not even by hand-setting every EXPORTED field --
+	// so this is the class fix for "a caller still assembles that event's
+	// field list": no composite literal built outside eventspec, complete or
+	// partial, can ever read as constructed.
+	constructed bool
+}
+
+// NewModelCallRetryDecisionFields is the generated constructor for ModelCallRetryDecisionFields -- every
+// field ModelCallRetryDecision.Fields declares is a required parameter.
+func NewModelCallRetryDecisionFields(errorClass string, attempt int, waitMs int, retrying bool, reason string) ModelCallRetryDecisionFields {
+	return ModelCallRetryDecisionFields{
+		ErrorClass:  errorClass,
+		Attempt:     attempt,
+		WaitMs:      waitMs,
+		Retrying:    retrying,
+		Reason:      reason,
+		constructed: true,
+	}
+}
+
+// IsConstructed reports whether f was built by NewModelCallRetryDecisionFields -- the ONE
+// exported way to read the unexported "constructed" marker from outside
+// this package. false for the Go zero value and for ANY composite literal
+// assembled elsewhere, complete or partial.
+func (f ModelCallRetryDecisionFields) IsConstructed() bool { return f.constructed }
+
+// SlogArgs returns ModelCallRetryDecision's own declared fields as alternating slog
+// key/value pairs, in the SAME order spec.go declares them. Every
+// free-text string/[]string value is sanitized HERE, at its own
+// construction site inside this function's body -- the shape CHAOS-5544's
+// own instrument (TestNoUnsanitizedLogAttributeInContextFabric) requires.
+func (f ModelCallRetryDecisionFields) SlogArgs() []any {
+	return []any{
+		"error_class", contextfabric.SanitizeLogAttr(f.ErrorClass),
+		"attempt", f.Attempt,
+		"wait_ms", f.WaitMs,
+		"retrying", f.Retrying,
+		"reason", contextfabric.SanitizeLogAttr(f.Reason),
+	}
+}
+
+// ModelCallSeedDroppedFields is genkitruntime.model_call_seed_dropped's generated typed construction interface
+// (CHAOS-5516): one Go field per Field ModelCallSeedDropped.Fields declares in spec.go.
+type ModelCallSeedDroppedFields struct {
+	Operation string
+	LlmKind   string
+	// constructed (CHAOS-5516 r1 fix): an UNEXPORTED marker, generated on
+	// every ModelCallSeedDroppedFields uniformly, set ONLY by NewModelCallSeedDroppedFields below. A caller
+	// outside this package cannot set an unexported field via a composite
+	// literal -- not partially (one exported field set, the rest at their
+	// Go zero value) and not even by hand-setting every EXPORTED field --
+	// so this is the class fix for "a caller still assembles that event's
+	// field list": no composite literal built outside eventspec, complete or
+	// partial, can ever read as constructed.
+	constructed bool
+}
+
+// NewModelCallSeedDroppedFields is the generated constructor for ModelCallSeedDroppedFields -- every
+// field ModelCallSeedDropped.Fields declares is a required parameter.
+func NewModelCallSeedDroppedFields(operation string, llmKind string) ModelCallSeedDroppedFields {
+	return ModelCallSeedDroppedFields{
+		Operation:   operation,
+		LlmKind:     llmKind,
+		constructed: true,
+	}
+}
+
+// IsConstructed reports whether f was built by NewModelCallSeedDroppedFields -- the ONE
+// exported way to read the unexported "constructed" marker from outside
+// this package. false for the Go zero value and for ANY composite literal
+// assembled elsewhere, complete or partial.
+func (f ModelCallSeedDroppedFields) IsConstructed() bool { return f.constructed }
+
+// SlogArgs returns ModelCallSeedDropped's own declared fields as alternating slog
+// key/value pairs, in the SAME order spec.go declares them. Every
+// free-text string/[]string value is sanitized HERE, at its own
+// construction site inside this function's body -- the shape CHAOS-5544's
+// own instrument (TestNoUnsanitizedLogAttributeInContextFabric) requires.
+func (f ModelCallSeedDroppedFields) SlogArgs() []any {
+	return []any{
+		"operation", contextfabric.SanitizeLogAttr(f.Operation),
+		"llm_kind", contextfabric.SanitizeLogAttr(f.LlmKind),
+	}
+}
+
 // ModelInterpretDecisionFields is genkitruntime.model_interpret_decision's generated typed construction interface
 // (CHAOS-5516): one Go field per Field ModelInterpretDecision.Fields declares in spec.go.
 type ModelInterpretDecisionFields struct {
@@ -12402,6 +12771,266 @@ func (f ModelPlanReadsDecisionFields) SlogArgs() []any {
 	}
 }
 
+// ModelRefusedFields is genkitruntime.model_refused's generated typed construction interface
+// (CHAOS-5516): one Go field per Field ModelRefused.Fields declares in spec.go.
+type ModelRefusedFields struct {
+	Operation    string
+	LlmKind      string
+	Outcome      string
+	InputTokens  int
+	OutputTokens int
+	// constructed (CHAOS-5516 r1 fix): an UNEXPORTED marker, generated on
+	// every ModelRefusedFields uniformly, set ONLY by NewModelRefusedFields below. A caller
+	// outside this package cannot set an unexported field via a composite
+	// literal -- not partially (one exported field set, the rest at their
+	// Go zero value) and not even by hand-setting every EXPORTED field --
+	// so this is the class fix for "a caller still assembles that event's
+	// field list": no composite literal built outside eventspec, complete or
+	// partial, can ever read as constructed.
+	constructed bool
+}
+
+// NewModelRefusedFields is the generated constructor for ModelRefusedFields -- every
+// field ModelRefused.Fields declares is a required parameter.
+func NewModelRefusedFields(operation string, llmKind string, outcome string, inputTokens int, outputTokens int) ModelRefusedFields {
+	return ModelRefusedFields{
+		Operation:    operation,
+		LlmKind:      llmKind,
+		Outcome:      outcome,
+		InputTokens:  inputTokens,
+		OutputTokens: outputTokens,
+		constructed:  true,
+	}
+}
+
+// IsConstructed reports whether f was built by NewModelRefusedFields -- the ONE
+// exported way to read the unexported "constructed" marker from outside
+// this package. false for the Go zero value and for ANY composite literal
+// assembled elsewhere, complete or partial.
+func (f ModelRefusedFields) IsConstructed() bool { return f.constructed }
+
+// SlogArgs returns ModelRefused's own declared fields as alternating slog
+// key/value pairs, in the SAME order spec.go declares them. Every
+// free-text string/[]string value is sanitized HERE, at its own
+// construction site inside this function's body -- the shape CHAOS-5544's
+// own instrument (TestNoUnsanitizedLogAttributeInContextFabric) requires.
+func (f ModelRefusedFields) SlogArgs() []any {
+	return []any{
+		"operation", contextfabric.SanitizeLogAttr(f.Operation),
+		"llm_kind", contextfabric.SanitizeLogAttr(f.LlmKind),
+		"outcome", contextfabric.SanitizeLogAttr(f.Outcome),
+		"input_tokens", f.InputTokens,
+		"output_tokens", f.OutputTokens,
+	}
+}
+
+// ModelReplyOutputCapFields is genkitruntime.model_reply_output_cap's generated typed construction interface
+// (CHAOS-5516): one Go field per Field ModelReplyOutputCap.Fields declares in spec.go.
+type ModelReplyOutputCapFields struct {
+	Operation       string
+	LlmKind         string
+	StopReason      string
+	OutputTokens    int
+	MaxOutputTokens int
+	// constructed (CHAOS-5516 r1 fix): an UNEXPORTED marker, generated on
+	// every ModelReplyOutputCapFields uniformly, set ONLY by NewModelReplyOutputCapFields below. A caller
+	// outside this package cannot set an unexported field via a composite
+	// literal -- not partially (one exported field set, the rest at their
+	// Go zero value) and not even by hand-setting every EXPORTED field --
+	// so this is the class fix for "a caller still assembles that event's
+	// field list": no composite literal built outside eventspec, complete or
+	// partial, can ever read as constructed.
+	constructed bool
+}
+
+// NewModelReplyOutputCapFields is the generated constructor for ModelReplyOutputCapFields -- every
+// field ModelReplyOutputCap.Fields declares is a required parameter.
+func NewModelReplyOutputCapFields(operation string, llmKind string, stopReason string, outputTokens int, maxOutputTokens int) ModelReplyOutputCapFields {
+	return ModelReplyOutputCapFields{
+		Operation:       operation,
+		LlmKind:         llmKind,
+		StopReason:      stopReason,
+		OutputTokens:    outputTokens,
+		MaxOutputTokens: maxOutputTokens,
+		constructed:     true,
+	}
+}
+
+// IsConstructed reports whether f was built by NewModelReplyOutputCapFields -- the ONE
+// exported way to read the unexported "constructed" marker from outside
+// this package. false for the Go zero value and for ANY composite literal
+// assembled elsewhere, complete or partial.
+func (f ModelReplyOutputCapFields) IsConstructed() bool { return f.constructed }
+
+// SlogArgs returns ModelReplyOutputCap's own declared fields as alternating slog
+// key/value pairs, in the SAME order spec.go declares them. Every
+// free-text string/[]string value is sanitized HERE, at its own
+// construction site inside this function's body -- the shape CHAOS-5544's
+// own instrument (TestNoUnsanitizedLogAttributeInContextFabric) requires.
+func (f ModelReplyOutputCapFields) SlogArgs() []any {
+	return []any{
+		"operation", contextfabric.SanitizeLogAttr(f.Operation),
+		"llm_kind", contextfabric.SanitizeLogAttr(f.LlmKind),
+		"stop_reason", contextfabric.SanitizeLogAttr(f.StopReason),
+		"output_tokens", f.OutputTokens,
+		"max_output_tokens", f.MaxOutputTokens,
+	}
+}
+
+// ModelReplySchemaFailedFields is genkitruntime.model_reply_schema_failed's generated typed construction interface
+// (CHAOS-5516): one Go field per Field ModelReplySchemaFailed.Fields declares in spec.go.
+type ModelReplySchemaFailedFields struct {
+	Operation  string
+	Reason     string
+	ReplyBytes int
+	Violations []string
+	// constructed (CHAOS-5516 r1 fix): an UNEXPORTED marker, generated on
+	// every ModelReplySchemaFailedFields uniformly, set ONLY by NewModelReplySchemaFailedFields below. A caller
+	// outside this package cannot set an unexported field via a composite
+	// literal -- not partially (one exported field set, the rest at their
+	// Go zero value) and not even by hand-setting every EXPORTED field --
+	// so this is the class fix for "a caller still assembles that event's
+	// field list": no composite literal built outside eventspec, complete or
+	// partial, can ever read as constructed.
+	constructed bool
+}
+
+// NewModelReplySchemaFailedFields is the generated constructor for ModelReplySchemaFailedFields -- every
+// field ModelReplySchemaFailed.Fields declares is a required parameter.
+func NewModelReplySchemaFailedFields(operation string, reason string, replyBytes int, violations []string) ModelReplySchemaFailedFields {
+	return ModelReplySchemaFailedFields{
+		Operation:   operation,
+		Reason:      reason,
+		ReplyBytes:  replyBytes,
+		Violations:  violations,
+		constructed: true,
+	}
+}
+
+// IsConstructed reports whether f was built by NewModelReplySchemaFailedFields -- the ONE
+// exported way to read the unexported "constructed" marker from outside
+// this package. false for the Go zero value and for ANY composite literal
+// assembled elsewhere, complete or partial.
+func (f ModelReplySchemaFailedFields) IsConstructed() bool { return f.constructed }
+
+// SlogArgs returns ModelReplySchemaFailed's own declared fields as alternating slog
+// key/value pairs, in the SAME order spec.go declares them. Every
+// free-text string/[]string value is sanitized HERE, at its own
+// construction site inside this function's body -- the shape CHAOS-5544's
+// own instrument (TestNoUnsanitizedLogAttributeInContextFabric) requires.
+func (f ModelReplySchemaFailedFields) SlogArgs() []any {
+	return []any{
+		"operation", contextfabric.SanitizeLogAttr(f.Operation),
+		"reason", contextfabric.SanitizeLogAttr(f.Reason),
+		"reply_bytes", f.ReplyBytes,
+		"violations", contextfabric.SanitizeLogStrings(f.Violations),
+	}
+}
+
+// ModelReplyToolInputLiftedFields is genkitruntime.model_reply_tool_input_lifted's generated typed construction interface
+// (CHAOS-5516): one Go field per Field ModelReplyToolInputLifted.Fields declares in spec.go.
+type ModelReplyToolInputLiftedFields struct {
+	Operation   string
+	LiftedKeys  int
+	ReplyBytes  int
+	ReplyDigest string
+	// constructed (CHAOS-5516 r1 fix): an UNEXPORTED marker, generated on
+	// every ModelReplyToolInputLiftedFields uniformly, set ONLY by NewModelReplyToolInputLiftedFields below. A caller
+	// outside this package cannot set an unexported field via a composite
+	// literal -- not partially (one exported field set, the rest at their
+	// Go zero value) and not even by hand-setting every EXPORTED field --
+	// so this is the class fix for "a caller still assembles that event's
+	// field list": no composite literal built outside eventspec, complete or
+	// partial, can ever read as constructed.
+	constructed bool
+}
+
+// NewModelReplyToolInputLiftedFields is the generated constructor for ModelReplyToolInputLiftedFields -- every
+// field ModelReplyToolInputLifted.Fields declares is a required parameter.
+func NewModelReplyToolInputLiftedFields(operation string, liftedKeys int, replyBytes int, replyDigest string) ModelReplyToolInputLiftedFields {
+	return ModelReplyToolInputLiftedFields{
+		Operation:   operation,
+		LiftedKeys:  liftedKeys,
+		ReplyBytes:  replyBytes,
+		ReplyDigest: replyDigest,
+		constructed: true,
+	}
+}
+
+// IsConstructed reports whether f was built by NewModelReplyToolInputLiftedFields -- the ONE
+// exported way to read the unexported "constructed" marker from outside
+// this package. false for the Go zero value and for ANY composite literal
+// assembled elsewhere, complete or partial.
+func (f ModelReplyToolInputLiftedFields) IsConstructed() bool { return f.constructed }
+
+// SlogArgs returns ModelReplyToolInputLifted's own declared fields as alternating slog
+// key/value pairs, in the SAME order spec.go declares them. Every
+// free-text string/[]string value is sanitized HERE, at its own
+// construction site inside this function's body -- the shape CHAOS-5544's
+// own instrument (TestNoUnsanitizedLogAttributeInContextFabric) requires.
+func (f ModelReplyToolInputLiftedFields) SlogArgs() []any {
+	return []any{
+		"operation", contextfabric.SanitizeLogAttr(f.Operation),
+		"lifted_keys", f.LiftedKeys,
+		"reply_bytes", f.ReplyBytes,
+		"reply_digest", contextfabric.SanitizeLogAttr(f.ReplyDigest),
+	}
+}
+
+// ModelReplyUndeclaredDroppedFields is genkitruntime.model_reply_undeclared_dropped's generated typed construction interface
+// (CHAOS-5516): one Go field per Field ModelReplyUndeclaredDropped.Fields declares in spec.go.
+type ModelReplyUndeclaredDroppedFields struct {
+	Operation    string
+	DroppedPaths int
+	Paths        []string
+	ReplyBytes   int
+	// constructed (CHAOS-5516 r1 fix): an UNEXPORTED marker, generated on
+	// every ModelReplyUndeclaredDroppedFields uniformly, set ONLY by NewModelReplyUndeclaredDroppedFields below. A caller
+	// outside this package cannot set an unexported field via a composite
+	// literal -- not partially (one exported field set, the rest at their
+	// Go zero value) and not even by hand-setting every EXPORTED field --
+	// so this is the class fix for "a caller still assembles that event's
+	// field list": no composite literal built outside eventspec, complete or
+	// partial, can ever read as constructed.
+	constructed bool
+}
+
+// NewModelReplyUndeclaredDroppedFields is the generated constructor for ModelReplyUndeclaredDroppedFields -- every
+// field ModelReplyUndeclaredDropped.Fields declares is a required parameter.
+func NewModelReplyUndeclaredDroppedFields(operation string, droppedPaths int, paths []string, replyBytes int) ModelReplyUndeclaredDroppedFields {
+	valid := true
+	if paths == nil {
+		valid = false
+	}
+	return ModelReplyUndeclaredDroppedFields{
+		Operation:    operation,
+		DroppedPaths: droppedPaths,
+		Paths:        paths,
+		ReplyBytes:   replyBytes,
+		constructed:  valid,
+	}
+}
+
+// IsConstructed reports whether f was built by NewModelReplyUndeclaredDroppedFields -- the ONE
+// exported way to read the unexported "constructed" marker from outside
+// this package. false for the Go zero value and for ANY composite literal
+// assembled elsewhere, complete or partial.
+func (f ModelReplyUndeclaredDroppedFields) IsConstructed() bool { return f.constructed }
+
+// SlogArgs returns ModelReplyUndeclaredDropped's own declared fields as alternating slog
+// key/value pairs, in the SAME order spec.go declares them. Every
+// free-text string/[]string value is sanitized HERE, at its own
+// construction site inside this function's body -- the shape CHAOS-5544's
+// own instrument (TestNoUnsanitizedLogAttributeInContextFabric) requires.
+func (f ModelReplyUndeclaredDroppedFields) SlogArgs() []any {
+	return []any{
+		"operation", contextfabric.SanitizeLogAttr(f.Operation),
+		"dropped_paths", f.DroppedPaths,
+		"paths", contextfabric.SanitizeLogStrings(f.Paths),
+		"reply_bytes", f.ReplyBytes,
+	}
+}
+
 // ModelSynthesizeDecisionFields is genkitruntime.model_synthesize_decision's generated typed construction interface
 // (CHAOS-5516): one Go field per Field ModelSynthesizeDecision.Fields declares in spec.go.
 type ModelSynthesizeDecisionFields struct {
@@ -12503,6 +13132,54 @@ func (f ModelSynthesizeDecisionFields) SlogArgs() []any {
 		"primary_provider", contextfabric.SanitizeLogAttr(f.PrimaryProvider),
 		"primary_model_id", contextfabric.SanitizeLogAttr(f.PrimaryModelID),
 		"primary_model_version", contextfabric.SanitizeLogAttr(f.PrimaryModelVersion),
+	}
+}
+
+// UnknownWindowPickDroppedFields is genkitruntime.unknown_window_pick_dropped's generated typed construction interface
+// (CHAOS-5516): one Go field per Field UnknownWindowPickDropped.Fields declares in spec.go.
+type UnknownWindowPickDroppedFields struct {
+	Operation string
+	Fields    []string
+	// constructed (CHAOS-5516 r1 fix): an UNEXPORTED marker, generated on
+	// every UnknownWindowPickDroppedFields uniformly, set ONLY by NewUnknownWindowPickDroppedFields below. A caller
+	// outside this package cannot set an unexported field via a composite
+	// literal -- not partially (one exported field set, the rest at their
+	// Go zero value) and not even by hand-setting every EXPORTED field --
+	// so this is the class fix for "a caller still assembles that event's
+	// field list": no composite literal built outside eventspec, complete or
+	// partial, can ever read as constructed.
+	constructed bool
+}
+
+// NewUnknownWindowPickDroppedFields is the generated constructor for UnknownWindowPickDroppedFields -- every
+// field UnknownWindowPickDropped.Fields declares is a required parameter.
+func NewUnknownWindowPickDroppedFields(operation string, fields []string) UnknownWindowPickDroppedFields {
+	valid := true
+	if fields == nil {
+		valid = false
+	}
+	return UnknownWindowPickDroppedFields{
+		Operation:   operation,
+		Fields:      fields,
+		constructed: valid,
+	}
+}
+
+// IsConstructed reports whether f was built by NewUnknownWindowPickDroppedFields -- the ONE
+// exported way to read the unexported "constructed" marker from outside
+// this package. false for the Go zero value and for ANY composite literal
+// assembled elsewhere, complete or partial.
+func (f UnknownWindowPickDroppedFields) IsConstructed() bool { return f.constructed }
+
+// SlogArgs returns UnknownWindowPickDropped's own declared fields as alternating slog
+// key/value pairs, in the SAME order spec.go declares them. Every
+// free-text string/[]string value is sanitized HERE, at its own
+// construction site inside this function's body -- the shape CHAOS-5544's
+// own instrument (TestNoUnsanitizedLogAttributeInContextFabric) requires.
+func (f UnknownWindowPickDroppedFields) SlogArgs() []any {
+	return []any{
+		"operation", contextfabric.SanitizeLogAttr(f.Operation),
+		"fields", contextfabric.SanitizeLogStrings(f.Fields),
 	}
 }
 

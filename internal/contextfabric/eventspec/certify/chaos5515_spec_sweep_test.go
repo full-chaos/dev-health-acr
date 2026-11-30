@@ -422,7 +422,7 @@ func runCell(t *testing.T, ev eventspec.Event, base map[string]any, attribution 
 		_, err := certifyRecovered(t, deleteField(), Assertion{Event: ev, Want: attribution})
 		row.gotAccept = err == nil
 	case "null":
-		row.applicable, row.wantAccept = true, f.Type == eventspec.FieldCountMap && f.Nullable
+		row.applicable, row.wantAccept = true, (f.Type == eventspec.FieldCountMap || f.Type == eventspec.FieldStringSlice) && f.Nullable
 		_, err := certifyRecovered(t, mutate(nil), Assertion{Event: ev, Want: wantFor(nil)})
 		row.gotAccept = err == nil
 	case "zero":
@@ -733,6 +733,17 @@ func TestCertifyInputDomainTable(t *testing.T) {
 					return f, true
 				}
 			}
+			// A closed string_slice with two or more members is perturbable
+			// the same way: the canonical one-member list takes the next
+			// member instead.
+			for _, f := range ev.Fields {
+				if f.Key == "pass" || f.Key == "index" || f.Key == "total" || isAttr(f.Key) {
+					continue
+				}
+				if f.Type == eventspec.FieldStringSlice && len(f.ClosedVocabulary) >= 2 {
+					return f, true
+				}
+			}
 			return eventspec.Field{}, false
 		}
 		// attributionOnly: an event whose every field is an Attribution key
@@ -770,6 +781,8 @@ func TestCertifyInputDomainTable(t *testing.T) {
 				// canonicalValueFor's own bool value is always true --
 				// "distinct content" is simply the other value.
 				m[f.Key] = false
+			case eventspec.FieldStringSlice:
+				m[f.Key] = []string{f.ClosedVocabulary[1]}
 			}
 			return m
 		}
@@ -798,6 +811,8 @@ func TestCertifyInputDomainTable(t *testing.T) {
 				m[f.Key] = 999
 			case eventspec.FieldBool:
 				m[f.Key] = "malformed-not-a-bool"
+			case eventspec.FieldStringSlice:
+				m[f.Key] = 999
 			}
 			return m
 		}

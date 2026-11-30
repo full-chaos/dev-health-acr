@@ -18237,6 +18237,356 @@
     ]
   },
   {
+    "id": "genkitruntime.llm_call",
+    "msg": "llm.call",
+    "level": "info",
+    "multiplicity": "zero_or_many_per_request",
+    "attribution": [],
+    "bounded_aggregation": "one line per answered call.",
+    "unbounded_reason": "one line per model call, so the count follows the draws, redraws, retries and ensemble samples a turn runs, which the request does not fix.",
+    "fields": [
+      {
+        "key": "operation",
+        "type": "string",
+        "presence": "required",
+        "closed_vocabulary": [
+          "interpret",
+          "synthesize",
+          "phrase",
+          "plan_reads"
+        ]
+      },
+      {
+        "key": "llm_kind",
+        "type": "string",
+        "presence": "required",
+        "closed_vocabulary": [
+          "anthropic",
+          "gemini",
+          "local",
+          "openai",
+          "qwen"
+        ]
+      },
+      {
+        "key": "model",
+        "type": "string",
+        "presence": "required"
+      },
+      {
+        "key": "input_tokens",
+        "type": "int",
+        "presence": "required"
+      },
+      {
+        "key": "output_tokens",
+        "type": "int",
+        "presence": "required"
+      },
+      {
+        "key": "format_path",
+        "type": "string",
+        "presence": "required",
+        "closed_vocabulary": [
+          "",
+          "schema",
+          "tool",
+          "object"
+        ]
+      },
+      {
+        "key": "format_reason",
+        "type": "string",
+        "presence": "required"
+      },
+      {
+        "key": "cache_creation_input_tokens",
+        "type": "int",
+        "presence": "conditional",
+        "applicability": "written when the provider reported a cache creation count"
+      },
+      {
+        "key": "cached_input_tokens",
+        "type": "int",
+        "presence": "conditional",
+        "applicability": "written when the provider reported a cached input count"
+      }
+    ]
+  },
+  {
+    "id": "genkitruntime.model_answer_format_path",
+    "msg": "context fabric model answer format path",
+    "level": "info",
+    "multiplicity": "zero_or_many_per_request",
+    "attribution": [],
+    "bounded_aggregation": "once per process per operation, client kind, format path and reason.",
+    "unbounded_reason": "one line per model call, so the count follows the draws, redraws, retries and ensemble samples a turn runs, which the request does not fix.",
+    "fields": [
+      {
+        "key": "operation",
+        "type": "string",
+        "presence": "required",
+        "closed_vocabulary": [
+          "interpret",
+          "synthesize",
+          "phrase",
+          "plan_reads"
+        ]
+      },
+      {
+        "key": "llm_kind",
+        "type": "string",
+        "presence": "required",
+        "closed_vocabulary": [
+          "anthropic",
+          "gemini",
+          "local",
+          "openai",
+          "qwen"
+        ]
+      },
+      {
+        "key": "format_path",
+        "type": "string",
+        "presence": "required",
+        "closed_vocabulary": [
+          "",
+          "schema",
+          "tool",
+          "object"
+        ]
+      },
+      {
+        "key": "format_reason",
+        "type": "string",
+        "presence": "required"
+      }
+    ]
+  },
+  {
+    "id": "genkitruntime.model_answer_format_path_debug",
+    "msg": "context fabric model answer format path",
+    "level": "debug",
+    "multiplicity": "zero_or_many_per_request",
+    "attribution": [],
+    "bounded_aggregation": "one line per answered call, at Debug.",
+    "unbounded_reason": "one line per model call, so the count follows the draws, redraws, retries and ensemble samples a turn runs, which the request does not fix.",
+    "fields": [
+      {
+        "key": "operation",
+        "type": "string",
+        "presence": "required",
+        "closed_vocabulary": [
+          "interpret",
+          "synthesize",
+          "phrase",
+          "plan_reads"
+        ]
+      },
+      {
+        "key": "llm_kind",
+        "type": "string",
+        "presence": "required",
+        "closed_vocabulary": [
+          "anthropic",
+          "gemini",
+          "local",
+          "openai",
+          "qwen"
+        ]
+      },
+      {
+        "key": "format_path",
+        "type": "string",
+        "presence": "required",
+        "closed_vocabulary": [
+          "",
+          "schema",
+          "tool",
+          "object"
+        ]
+      },
+      {
+        "key": "format_reason",
+        "type": "string",
+        "presence": "required"
+      }
+    ]
+  },
+  {
+    "id": "genkitruntime.model_attempt_started",
+    "msg": "context fabric model attempt started",
+    "level": "info",
+    "multiplicity": "zero_or_many_per_request",
+    "attribution": [
+      "request_id"
+    ],
+    "bounded_aggregation": "one line per started attempt.",
+    "unbounded_reason": "one line per model call, so the count follows the draws, redraws, retries and ensemble samples a turn runs, which the request does not fix.",
+    "fields": [
+      {
+        "key": "request_id",
+        "type": "string",
+        "presence": "required"
+      },
+      {
+        "key": "attempt",
+        "type": "int",
+        "presence": "required"
+      },
+      {
+        "key": "started_at",
+        "type": "string",
+        "presence": "required"
+      }
+    ]
+  },
+  {
+    "id": "genkitruntime.model_call_failed",
+    "msg": "context fabric model call failed",
+    "level": "debug",
+    "multiplicity": "zero_or_many_per_request",
+    "attribution": [],
+    "bounded_aggregation": "one line per failed call, at Debug.",
+    "unbounded_reason": "one line per model call, so the count follows the draws, redraws, retries and ensemble samples a turn runs, which the request does not fix.",
+    "fields": [
+      {
+        "key": "operation",
+        "type": "string",
+        "presence": "required",
+        "closed_vocabulary": [
+          "interpret",
+          "synthesize",
+          "phrase",
+          "plan_reads"
+        ]
+      },
+      {
+        "key": "llm_kind",
+        "type": "string",
+        "presence": "required",
+        "closed_vocabulary": [
+          "anthropic",
+          "gemini",
+          "local",
+          "openai",
+          "qwen"
+        ]
+      },
+      {
+        "key": "error_class",
+        "type": "string",
+        "presence": "required",
+        "closed_vocabulary": [
+          "",
+          "generic",
+          "auth",
+          "model_not_found",
+          "invalid_request",
+          "rate_limit",
+          "context_length",
+          "server",
+          "timeout",
+          "transport",
+          "output",
+          "batch_timeout"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "genkitruntime.model_call_retry_decision",
+    "msg": "context fabric model call retry decision",
+    "level": "info",
+    "multiplicity": "zero_or_many_per_request",
+    "attribution": [],
+    "bounded_aggregation": "one line per failed attempt the retry loop decides on.",
+    "unbounded_reason": "one line per model call, so the count follows the draws, redraws, retries and ensemble samples a turn runs, which the request does not fix.",
+    "fields": [
+      {
+        "key": "error_class",
+        "type": "string",
+        "presence": "required",
+        "closed_vocabulary": [
+          "",
+          "generic",
+          "auth",
+          "model_not_found",
+          "invalid_request",
+          "rate_limit",
+          "context_length",
+          "server",
+          "timeout",
+          "transport",
+          "output",
+          "batch_timeout"
+        ]
+      },
+      {
+        "key": "attempt",
+        "type": "int",
+        "presence": "required"
+      },
+      {
+        "key": "wait_ms",
+        "type": "int",
+        "presence": "required"
+      },
+      {
+        "key": "retrying",
+        "type": "bool",
+        "presence": "required"
+      },
+      {
+        "key": "reason",
+        "type": "string",
+        "presence": "required",
+        "closed_vocabulary": [
+          "wait_then_retry",
+          "client_retry_used",
+          "attempt_budget_used",
+          "class_not_retried",
+          "wait_over_bound",
+          "deadline_too_short"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "genkitruntime.model_call_seed_dropped",
+    "msg": "context fabric model call sent without its seed",
+    "level": "debug",
+    "multiplicity": "zero_or_many_per_request",
+    "attribution": [],
+    "bounded_aggregation": "one line per seeded call to a client that refuses a seed, at Debug.",
+    "unbounded_reason": "one line per model call, so the count follows the draws, redraws, retries and ensemble samples a turn runs, which the request does not fix.",
+    "fields": [
+      {
+        "key": "operation",
+        "type": "string",
+        "presence": "required",
+        "closed_vocabulary": [
+          "interpret",
+          "synthesize",
+          "phrase",
+          "plan_reads"
+        ]
+      },
+      {
+        "key": "llm_kind",
+        "type": "string",
+        "presence": "required",
+        "closed_vocabulary": [
+          "anthropic",
+          "gemini",
+          "local",
+          "openai",
+          "qwen"
+        ]
+      }
+    ]
+  },
+  {
     "id": "genkitruntime.model_interpret_decision",
     "msg": "context fabric model decision",
     "level": "info",
@@ -18593,6 +18943,229 @@
     ]
   },
   {
+    "id": "genkitruntime.model_refused",
+    "msg": "context fabric model refused the request",
+    "level": "info",
+    "multiplicity": "zero_or_many_per_request",
+    "attribution": [],
+    "bounded_aggregation": "one line per refused call.",
+    "unbounded_reason": "one line per model call, so the count follows the draws, redraws, retries and ensemble samples a turn runs, which the request does not fix.",
+    "fields": [
+      {
+        "key": "operation",
+        "type": "string",
+        "presence": "required",
+        "closed_vocabulary": [
+          "interpret",
+          "synthesize",
+          "phrase",
+          "plan_reads"
+        ]
+      },
+      {
+        "key": "llm_kind",
+        "type": "string",
+        "presence": "required",
+        "closed_vocabulary": [
+          "anthropic",
+          "gemini",
+          "local",
+          "openai",
+          "qwen"
+        ]
+      },
+      {
+        "key": "outcome",
+        "type": "string",
+        "presence": "required",
+        "closed_vocabulary": [
+          "model_refusal"
+        ]
+      },
+      {
+        "key": "input_tokens",
+        "type": "int",
+        "presence": "required"
+      },
+      {
+        "key": "output_tokens",
+        "type": "int",
+        "presence": "required"
+      }
+    ]
+  },
+  {
+    "id": "genkitruntime.model_reply_output_cap",
+    "msg": "context fabric model reply hit the output cap",
+    "level": "debug",
+    "multiplicity": "zero_or_many_per_request",
+    "attribution": [],
+    "bounded_aggregation": "one line per reply cut at its cap, at Debug.",
+    "unbounded_reason": "one line per model call, so the count follows the draws, redraws, retries and ensemble samples a turn runs, which the request does not fix.",
+    "fields": [
+      {
+        "key": "operation",
+        "type": "string",
+        "presence": "required",
+        "closed_vocabulary": [
+          "interpret",
+          "synthesize",
+          "phrase",
+          "plan_reads"
+        ]
+      },
+      {
+        "key": "llm_kind",
+        "type": "string",
+        "presence": "required",
+        "closed_vocabulary": [
+          "anthropic",
+          "gemini",
+          "local",
+          "openai",
+          "qwen"
+        ]
+      },
+      {
+        "key": "stop_reason",
+        "type": "string",
+        "presence": "required",
+        "closed_vocabulary": [
+          "length",
+          "max_output_tokens",
+          "max_tokens"
+        ]
+      },
+      {
+        "key": "output_tokens",
+        "type": "int",
+        "presence": "required"
+      },
+      {
+        "key": "max_output_tokens",
+        "type": "int",
+        "presence": "required"
+      }
+    ]
+  },
+  {
+    "id": "genkitruntime.model_reply_schema_failed",
+    "msg": "context fabric model reply failed the output schema",
+    "level": "info",
+    "multiplicity": "zero_or_many_per_request",
+    "attribution": [],
+    "bounded_aggregation": "one line per reply the output check refused.",
+    "unbounded_reason": "one line per model call, so the count follows the draws, redraws, retries and ensemble samples a turn runs, which the request does not fix.",
+    "fields": [
+      {
+        "key": "operation",
+        "type": "string",
+        "presence": "required",
+        "closed_vocabulary": [
+          "interpret",
+          "synthesize",
+          "phrase",
+          "plan_reads"
+        ]
+      },
+      {
+        "key": "reason",
+        "type": "string",
+        "presence": "required",
+        "closed_vocabulary": [
+          "empty",
+          "not_json",
+          "schema"
+        ]
+      },
+      {
+        "key": "reply_bytes",
+        "type": "int",
+        "presence": "required"
+      },
+      {
+        "key": "violations",
+        "type": "string_slice",
+        "presence": "required",
+        "nullable": true,
+        "max_items": 5
+      }
+    ]
+  },
+  {
+    "id": "genkitruntime.model_reply_tool_input_lifted",
+    "msg": "context fabric model reply had its tool input wrapper lifted",
+    "level": "info",
+    "multiplicity": "zero_or_many_per_request",
+    "attribution": [],
+    "bounded_aggregation": "one line per checked reply that carried the wrapper.",
+    "unbounded_reason": "one line per model call, so the count follows the draws, redraws, retries and ensemble samples a turn runs, which the request does not fix.",
+    "fields": [
+      {
+        "key": "operation",
+        "type": "string",
+        "presence": "required",
+        "closed_vocabulary": [
+          "interpret",
+          "synthesize",
+          "phrase",
+          "plan_reads"
+        ]
+      },
+      {
+        "key": "lifted_keys",
+        "type": "int",
+        "presence": "required"
+      },
+      {
+        "key": "reply_bytes",
+        "type": "int",
+        "presence": "required"
+      },
+      {
+        "key": "reply_digest",
+        "type": "string",
+        "presence": "required",
+        "pattern": "^[0-9a-f]{64}$"
+      }
+    ]
+  },
+  {
+    "id": "genkitruntime.model_reply_undeclared_dropped",
+    "msg": "context fabric model reply had undeclared properties dropped",
+    "level": "info",
+    "multiplicity": "zero_or_many_per_request",
+    "attribution": [],
+    "bounded_aggregation": "one line per checked synthesis reply that carried an undeclared property.",
+    "unbounded_reason": "one line per model call, so the count follows the draws, redraws, retries and ensemble samples a turn runs, which the request does not fix.",
+    "fields": [
+      {
+        "key": "operation",
+        "type": "string",
+        "presence": "required",
+        "closed_vocabulary": [
+          "synthesize"
+        ]
+      },
+      {
+        "key": "dropped_paths",
+        "type": "int",
+        "presence": "required"
+      },
+      {
+        "key": "paths",
+        "type": "string_slice",
+        "presence": "required",
+        "max_items": 5
+      },
+      {
+        "key": "reply_bytes",
+        "type": "int",
+        "presence": "required"
+      }
+    ]
+  },
+  {
     "id": "genkitruntime.model_synthesize_decision",
     "msg": "context fabric model decision",
     "level": "info",
@@ -18805,6 +19378,35 @@
         "type": "int",
         "presence": "conditional",
         "applicability": "written with fact_group_size, including a measured zero"
+      }
+    ]
+  },
+  {
+    "id": "genkitruntime.unknown_window_pick_dropped",
+    "msg": "context fabric interpretation reply had an unknown window pick dropped before the schema check",
+    "level": "info",
+    "multiplicity": "zero_or_many_per_request",
+    "attribution": [],
+    "bounded_aggregation": "one line per checked interpretation reply with an unknown pick.",
+    "unbounded_reason": "one line per model call, so the count follows the draws, redraws, retries and ensemble samples a turn runs, which the request does not fix.",
+    "fields": [
+      {
+        "key": "operation",
+        "type": "string",
+        "presence": "required",
+        "closed_vocabulary": [
+          "interpret"
+        ]
+      },
+      {
+        "key": "fields",
+        "type": "string_slice",
+        "presence": "required",
+        "closed_vocabulary": [
+          "window_class",
+          "window_confidence"
+        ],
+        "max_items": 2
       }
     ]
   },

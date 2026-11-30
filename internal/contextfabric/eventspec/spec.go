@@ -244,8 +244,9 @@ type Field struct {
 	// the value must match; PatternExample is a value that matches it.
 	Pattern        string
 	PatternExample string
-	// Nullable (FieldCountMap only) says the field may carry JSON null: the
-	// producer leaves the map nil when nothing was counted.
+	// Nullable (FieldCountMap and FieldStringSlice only) says the field may
+	// carry JSON null: the producer leaves the map or slice nil when nothing
+	// was counted or listed.
 	Nullable bool
 	// RequiredWhen (CHAOS-12519), when set, makes a PresenceConditional field
 	// required on every line where the sibling field named by Key carries one
@@ -6383,6 +6384,19 @@ var All = []Event{
 	UnknownRelationshipTypesDropped,
 	SharedEdgeBudget,
 	RemovedTeamLookup,
+	ModelReplySchemaFailed,
+	ModelReplyToolInputLifted,
+	ModelReplyUndeclaredDropped,
+	ModelAnswerFormatPathDebug,
+	ModelAnswerFormatPath,
+	ModelCallFailed,
+	ModelCallSeedDropped,
+	ModelReplyOutputCap,
+	ModelRefused,
+	LLMCall,
+	ModelAttemptStarted,
+	ModelCallRetryDecision,
+	UnknownWindowPickDropped,
 }
 
 // CountPopulationScope (CHAOS-5775) is the Info line for whether a served
