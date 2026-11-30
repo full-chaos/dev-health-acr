@@ -44,6 +44,16 @@ var scopeLiteralBounds = map[string]scopeLiteralBound{
 
 const scopeLiteralRepoUnits = 500
 
+// scopeLiteralStatementCapMiB is the max_memory_usage one reader runs under:
+// the API cap, except org_units, which is built with its own 512 MiB setting
+// (investmentSplitMaxMemoryUsage). Every frozen bound is stricter than both.
+func scopeLiteralStatementCapMiB(name string) uint64 {
+	if name == "org_units" {
+		return 512
+	}
+	return contextpacket.APIStatementMaxMemoryUsage >> 20
+}
+
 // seedRepositoryUnits adds wide-id units that carry an owned repository id and
 // sit in the membership run: the shape's own units carry none, so the owned
 // unit count and the project roll-up's repository arm would otherwise return
@@ -146,7 +156,7 @@ WHERE `+queryLogSinceMark+` AND type IN ('QueryFinish', 'ExceptionBeforeStart', 
 // The scope-literal readers at the largest prod organization's shape with
 // unit ids as wide as prod's: the scope literal is then about a megabyte, the
 // dimension CHAOS-9664 showed sets the peak. Each reader runs once cold and
-// linkedShapeRuns times warm under the API's cap and readonly=2; the highest
+// linkedShapeRuns times warm under each statement's own memory cap (the API cap, or 512 MiB for org_units) and readonly=2; the highest
 // peak of the cold and warm reads must stay under the reader's frozen bound, and the rows read
 // under theirs. Every reader must return rows, or the row measured nothing.
 func TestScopeLiteralReadersMemoryWithProdWidthUnitIDs(t *testing.T) {
@@ -182,7 +192,7 @@ func TestScopeLiteralReadersMemoryWithProdWidthUnitIDs(t *testing.T) {
 	}
 
 	var report strings.Builder
-	fmt.Fprintf(&report, "prod-width unit ids, API cap %d MiB, %d warm runs after one cold run:\n", contextpacket.APIStatementMaxMemoryUsage>>20, linkedShapeRuns)
+	fmt.Fprintf(&report, "prod-width unit ids, API cap %d MiB (org_units: 512 MiB own cap), %d warm runs after one cold run:\n", contextpacket.APIStatementMaxMemoryUsage>>20, linkedShapeRuns)
 	for _, c := range cases {
 		bound, ok := scopeLiteralBounds[c.Name]
 		if !ok {
@@ -201,7 +211,7 @@ func TestScopeLiteralReadersMemoryWithProdWidthUnitIDs(t *testing.T) {
 			var exception *clickhousedriver.Exception
 			if r.err != nil {
 				if errors.As(r.err, &exception) && exception.Code == 241 {
-					t.Errorf("%s run %d (0 is the cold run): refused with code 241 at the %d MiB API cap (peak %.2f MiB): a finding, not a bound to raise", c.Name, i, contextpacket.APIStatementMaxMemoryUsage>>20, r.mib)
+					t.Errorf("%s run %d (0 is the cold run): refused with code 241 at the %d MiB statement cap (peak %.2f MiB): a finding, not a bound to raise", c.Name, i, scopeLiteralStatementCapMiB(c.Name), r.mib)
 				} else {
 					t.Errorf("%s run %d (0 is the cold run): %v", c.Name, i, r.err)
 				}

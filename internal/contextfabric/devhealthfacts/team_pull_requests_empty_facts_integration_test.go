@@ -152,6 +152,10 @@ func TestTeamPullRequestsByStateSeparatesMeasuredZeroFromNoData(t *testing.T) {
 	}
 	exec(`INSERT INTO git_pull_requests (repo_id, org_id, number, title, state, last_synced, created_at, merged_at, closed_at, head_branch, body) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 		repoUUID("zero-"+oldTeam), orgID, uint32(1), "old", "merged", at, old, old.Add(time.Hour), old.Add(time.Hour), "feat/x", "")
+	// A pull request whose stored state is empty is counted beside the table,
+	// never as a state row.
+	exec(`INSERT INTO git_pull_requests (repo_id, org_id, number, title, state, last_synced, created_at, merged_at, closed_at, head_branch, body) VALUES (?, ?, ?, ?, ?, ?, ?, NULL, NULL, ?, ?)`,
+		repoUUID("zero-"+oldTeam), orgID, uint32(2), "old stateless", "", at, old, "feat/y", "")
 
 	registry, err := contextfabric.NewFactCapabilityRegistry(devhealthfacts.NewProviders(query), contextfabric.FactRegistryOptions{ScopeExpander: devhealthfacts.NewScopeExpander(query)})
 	if err != nil {
@@ -180,13 +184,18 @@ func TestTeamPullRequestsByStateSeparatesMeasuredZeroFromNoData(t *testing.T) {
 	if table.Table == nil || len(table.Rows) != 1 || table.Rows[0].Fields["state"].String == nil || *table.Rows[0].Fields["state"].String != "merged" {
 		t.Fatalf("counts by state = %+v, want one merged row", table)
 	}
-	if emptyFact, served := facts[teamSubject(emptyTeam).CanonicalID]; served {
-		if _, has := emptyFact.Fields["pull_requests_by_state"]; has {
-			t.Fatalf("a team with no pull request row has a by-state table: %+v", emptyFact.Fields)
-		}
-		if v := emptyFact.Fields["repositories_without_data_count"]; v.Integer == nil || *v.Integer != 1 {
-			t.Fatalf("no-data repository not counted as without data: %+v", emptyFact.Fields)
-		}
+	if v := oldFact.Fields["pull_requests_without_state_count"]; v.Integer == nil || *v.Integer != 1 {
+		t.Fatalf("the empty stored state is not counted beside the table: %+v", oldFact.Fields)
+	}
+	emptyFact, served := facts[teamSubject(emptyTeam).CanonicalID]
+	if !served {
+		t.Fatalf("the team whose owned repository holds no pull request row has no fact: %+v", bundle.Facts)
+	}
+	if _, has := emptyFact.Fields["pull_requests_by_state"]; has {
+		t.Fatalf("a team with no pull request row has a by-state table: %+v", emptyFact.Fields)
+	}
+	if v := emptyFact.Fields["repositories_without_data_count"]; v.Integer == nil || *v.Integer != 1 {
+		t.Fatalf("no-data repository not counted as without data: %+v", emptyFact.Fields)
 	}
 }
 
