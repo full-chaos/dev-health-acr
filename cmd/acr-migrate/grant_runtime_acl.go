@@ -172,7 +172,7 @@ func dsnRoles(dsn string) ([]string, error) {
 // role the purge DSN runs as. It refuses when any of them is a role the runtime
 // DSN runs as, so the purge's DELETE grants never reach the role the API and the
 // projector connect as, however either DSN names its roles.
-func purgeGrantTargets(purgeDSN, runtimeDSN string) ([]string, error) {
+func purgeGrantTargets(purgeDSN, runtimeDSN, migrationDSN string) ([]string, error) {
 	purge, err := dsnRoles(purgeDSN)
 	if err != nil {
 		return nil, fmt.Errorf("purge DSN: %w", err)
@@ -193,8 +193,8 @@ func purgeGrantTargets(purgeDSN, runtimeDSN string) ([]string, error) {
 
 // grantPurgeACL gives the org purge's own role exactly the privileges the purge
 // statements need (internal/dbacl PurgeGrants), as bare idempotent GRANTs.
-func grantPurgeACL(ctx context.Context, db *sql.DB, purgeDSN, runtimeDSN string, output io.Writer) error {
-	roles, err := purgeGrantTargets(purgeDSN, runtimeDSN)
+func grantPurgeACL(ctx context.Context, db *sql.DB, purgeDSN, runtimeDSN, migrationDSN string, output io.Writer) error {
+	roles, err := purgeGrantTargets(purgeDSN, runtimeDSN, migrationDSN)
 	if err != nil {
 		return err
 	}
