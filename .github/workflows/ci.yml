@@ -3052,13 +3052,21 @@ jobs:
       - name: Install checksum-verified Docker Buildx
         env:
           BUILDX_VERSION: v0.35.0
-          BUILDX_SHA256: >-
+          BUILDX_SHA256_AMD64: >-
             d41ece72044243b4f58b343441ae37446d9c29a7d6b5e11c61847bbcf8f7dfda
+          BUILDX_SHA256_ARM64: >-
+            c4248d6cbc4a619a7e0b4609c11e509ad4ac0b475e1c64817c0ac20c5d90c766
           GH_TOKEN: ${{ github.token }}
         run: |
+          case "$(dpkg --print-architecture)" in
+            amd64) buildx_arch=amd64 BUILDX_SHA256="$BUILDX_SHA256_AMD64" ;;
+            arm64) buildx_arch=arm64 BUILDX_SHA256="$BUILDX_SHA256_ARM64" ;;
+            *) echo "no pinned Buildx for $(dpkg --print-architecture)" >&2
+               exit 1 ;;
+          esac
           mkdir -p "$RUNNER_TEMP/buildx" "$HOME/.docker/cli-plugins"
           scripts/ci/fetch-pinned-release.sh docker/buildx "$BUILDX_VERSION" \
-            "buildx-$BUILDX_VERSION.linux-amd64" "$BUILDX_SHA256" \
+            "buildx-$BUILDX_VERSION.linux-$buildx_arch" "$BUILDX_SHA256" \
             "$RUNNER_TEMP/buildx/docker-buildx"
           printf '%s  %s\n' \
             "$BUILDX_SHA256" "$RUNNER_TEMP/buildx/docker-buildx" \
@@ -3135,13 +3143,21 @@ jobs:
       - name: Install checksum-verified Docker Buildx
         env:
           BUILDX_VERSION: v0.35.0
-          BUILDX_SHA256: >-
+          BUILDX_SHA256_AMD64: >-
             d41ece72044243b4f58b343441ae37446d9c29a7d6b5e11c61847bbcf8f7dfda
+          BUILDX_SHA256_ARM64: >-
+            c4248d6cbc4a619a7e0b4609c11e509ad4ac0b475e1c64817c0ac20c5d90c766
           GH_TOKEN: ${{ github.token }}
         run: |
+          case "$(dpkg --print-architecture)" in
+            amd64) buildx_arch=amd64 BUILDX_SHA256="$BUILDX_SHA256_AMD64" ;;
+            arm64) buildx_arch=arm64 BUILDX_SHA256="$BUILDX_SHA256_ARM64" ;;
+            *) echo "no pinned Buildx for $(dpkg --print-architecture)" >&2
+               exit 1 ;;
+          esac
           mkdir -p "$RUNNER_TEMP/buildx" "$HOME/.docker/cli-plugins"
           scripts/ci/fetch-pinned-release.sh docker/buildx "$BUILDX_VERSION" \
-            "buildx-$BUILDX_VERSION.linux-amd64" "$BUILDX_SHA256" \
+            "buildx-$BUILDX_VERSION.linux-$buildx_arch" "$BUILDX_SHA256" \
             "$RUNNER_TEMP/buildx/docker-buildx"
           printf '%s  %s\n' \
             "$BUILDX_SHA256" "$RUNNER_TEMP/buildx/docker-buildx" \
@@ -3208,13 +3224,21 @@ jobs:
       - name: Install checksum-verified Docker Buildx
         env:
           BUILDX_VERSION: v0.35.0
-          BUILDX_SHA256: >-
+          BUILDX_SHA256_AMD64: >-
             d41ece72044243b4f58b343441ae37446d9c29a7d6b5e11c61847bbcf8f7dfda
+          BUILDX_SHA256_ARM64: >-
+            c4248d6cbc4a619a7e0b4609c11e509ad4ac0b475e1c64817c0ac20c5d90c766
           GH_TOKEN: ${{ github.token }}
         run: |
+          case "$(dpkg --print-architecture)" in
+            amd64) buildx_arch=amd64 BUILDX_SHA256="$BUILDX_SHA256_AMD64" ;;
+            arm64) buildx_arch=arm64 BUILDX_SHA256="$BUILDX_SHA256_ARM64" ;;
+            *) echo "no pinned Buildx for $(dpkg --print-architecture)" >&2
+               exit 1 ;;
+          esac
           mkdir -p "$RUNNER_TEMP/buildx" "$HOME/.docker/cli-plugins"
           scripts/ci/fetch-pinned-release.sh docker/buildx "$BUILDX_VERSION" \
-            "buildx-$BUILDX_VERSION.linux-amd64" "$BUILDX_SHA256" \
+            "buildx-$BUILDX_VERSION.linux-$buildx_arch" "$BUILDX_SHA256" \
             "$RUNNER_TEMP/buildx/docker-buildx"
           printf '%s  %s\n' \
             "$BUILDX_SHA256" "$RUNNER_TEMP/buildx/docker-buildx" \
