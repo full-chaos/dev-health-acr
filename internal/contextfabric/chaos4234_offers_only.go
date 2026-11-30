@@ -229,7 +229,7 @@ func (e *Engine) gatedOfferMaterial(ctx context.Context, principal storage.Princ
 	// resolving it with a different (or absent) frame would offer the user
 	// candidates from a pool the real resolution never searched.
 	// The commit-bearing outputs are discarded for serving; only the shadow
-	// anchor binding reads them, as pending proof.
+	// anchor binding reads them, as a contest of a carried binding.
 	gatedResolution, resolved, gatedBases, _, err := e.graph.ResolveSubjects(WithOffersOnlyResolution(ctx), principal, graphRequest, interpretation, binding, effectiveConfirmedKind(structureCanon.Confirmed, kindCarry), confirmedAnchorSelection(structureCanon.Confirmed, appliedNeeds), familyOutcome.Frame, ScopeAnchorRetrievalKind(familyOutcome.Frame, familyOutcome.WinningSample.ScopeAnchorKind))
 	if err != nil && !errors.Is(err, ErrGraphNotProjected) {
 		record(GatedOfferResolutionFailed)

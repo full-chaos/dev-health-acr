@@ -370,12 +370,12 @@ func TestShadowBindingNeverBindsAnAliasThatWinsOnAFollowUp(t *testing.T) {
 	}
 }
 
-// TestShadowBindingKeepsWindowGatedProofAsPending is the shadow counterpart of the design-review probe
+// TestShadowBindingDiscardsWindowGatedProof is the shadow counterpart of the design-review probe
 // TestAnchorDesignReviewWindowDiscard. Turn one ends on the
 // class-default window gate after its offers-only resolution proved alpha.
-// Served: the proof is discarded. Shadow: alpha is pending, and the
-// confirmation turn binds it.
-func TestShadowBindingKeepsWindowGatedProofAsPending(t *testing.T) {
+// Served and shadow agree: the proof is discarded, and the confirmation
+// turn binds nothing from it.
+func TestShadowBindingDiscardsWindowGatedProof(t *testing.T) {
 	turns := runAnchorProbe(t, []anchorProbeStep{
 		{request: firstTurnRequest("request_probe_gate_one", false), windowed: true, response: gatedBeyondWindow(identityProvenResponse(probeAlpha))},
 		{request: followUp("request_probe_gate_two", "", func(r *InvestigationRequest) {
@@ -389,19 +389,17 @@ func TestShadowBindingKeepsWindowGatedProofAsPending(t *testing.T) {
 	if got := servedLedgerAnchor(one); !got.none() {
 		t.Fatalf("premise: the gated turn's served ledger holds %+v; the reproduced seam discards it", got)
 	}
-	pending := *bindingMember(one.saved)
-	if pending.State != AnchorBindingPendingWindowConfirmation || pending.CanonicalID != probeAlpha.CanonicalID || pending.Proof != AnchorBindingProofIdentityProven {
-		t.Fatalf("gated binding = %+v, want alpha pending on identity proof", pending)
+	if gated := *bindingMember(one.saved); gated.active() {
+		t.Fatalf("gated binding = %+v, want one that holds nothing", gated)
 	}
-	if line := one.transitions[0]; line.Evaluation != AnchorBindingEvaluationWindowGated || line.DisagreementField != AnchorBindingFieldPendingProof {
-		t.Fatalf("gated line = %+v, want window_gated with a pending_proof disagreement", line)
+	if line := one.transitions[0]; line.Evaluation != AnchorBindingEvaluationWindowGated || line.Agreement != AnchorBindingAgree || line.DisagreementField != AnchorBindingFieldNone {
+		t.Fatalf("gated line = %+v, want window_gated in agreement", line)
 	}
 	if got := servedLedgerAnchor(two); !got.none() {
 		t.Fatalf("premise: the confirmation turn's served ledger holds %+v", got)
 	}
-	bound := *bindingMember(two.saved)
-	if bound.State != AnchorBindingBound || bound.CanonicalID != probeAlpha.CanonicalID || bound.Reason != AnchorBindingReasonWindowConfirmed || bound.OriginResultID != one.result.ResultID {
-		t.Fatalf("confirmation binding = %+v, want alpha bound on window_confirmed from %s", bound, one.result.ResultID)
+	if confirmed := *bindingMember(two.saved); confirmed.active() {
+		t.Fatalf("confirmation binding = %+v, want one that holds nothing", confirmed)
 	}
 }
 
@@ -666,7 +664,7 @@ func anchorSiteScenarios() []anchorSiteScenario {
 					t.Fatalf("the veto Save's binding = %+v, want unbound after the public veto", on.transitions[1].To)
 				}
 			}},
-		{name: "window_confirmation_required_class_default", site: BudgetAssertWindowConfirmationRequired, reach: AnchorBindingEvaluationWindowGated, zero: heldZero,
+		{name: "window_confirmation_required_class_default", site: BudgetAssertWindowConfirmationRequired, reach: AnchorBindingEvaluationWindowGated, zero: unboundZero,
 			run: anchorProbeScenario(anchorProbeStep{request: firstTurnRequest("request_site_gate", false), windowed: true, response: gatedBeyondWindow(identityProvenResponse(probeAlpha))})},
 		{name: "interpreted_time_bound", site: BudgetAssertInterpretedTimeBound, reach: AnchorBindingEvaluationNotResolved, zero: unboundZero,
 			run: func(t *testing.T, sink EngineTelemetry, _ *recordingTelemetry, off bool) InvestigationResult {

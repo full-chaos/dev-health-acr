@@ -110,8 +110,8 @@ func TestAnchorBindingDecideReadsTheSavedDocumentAndTheReading(t *testing.T) {
 	}
 
 	tracker.observeResolution(AnchorBindingEvaluationWindowGated, resolution, bases)
-	if binding, _ := tracker.decide(BudgetAssertWindowConfirmationRequired, dropped, nil); binding.State != AnchorBindingPendingWindowConfirmation {
-		t.Fatalf("gated: the offers-only proof must stand without a saved commit: %+v", binding)
+	if binding, _ := tracker.decide(BudgetAssertWindowConfirmationRequired, dropped, nil); binding.State != AnchorBindingUnbound || binding.Reason != AnchorBindingReasonNoProof {
+		t.Fatalf("gated: the offers-only proof must bind nothing: %+v", binding)
 	}
 
 	receipt := confirmedStructureMember{Member: contractsv1.ContextFabricStructureNeedExpectedKind, AppliedValue: string(SubjectTeam)}

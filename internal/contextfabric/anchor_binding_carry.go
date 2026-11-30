@@ -251,17 +251,6 @@ func (t *anchorBindingTracker) carryDecision() BoundAnchorCarry {
 	return t.carry
 }
 
-// holdsPendingProof reports whether the binding a window-gated turn will
-// persist is pending window confirmation, which the binder decides only on
-// an identity the offers-only pass proved (a held binding always names it).
-func (t *anchorBindingTracker) holdsPendingProof() bool {
-	if t == nil || t.evaluation != AnchorBindingEvaluationWindowGated {
-		return false
-	}
-	to, _ := bindAnchor(t.bindingInput(InvestigationResult{}))
-	return to.State == AnchorBindingPendingWindowConfirmation
-}
-
 // withheldForUnevaluatedExit is the outgoing ledger and carried-entry
 // disclosure of an exit that ends before resolution, once the binding
 // withheld the ledger's anchor: the anchor entry reads its withheld

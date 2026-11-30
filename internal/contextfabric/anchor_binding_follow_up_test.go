@@ -216,18 +216,14 @@ func TestAFollowUpOfferNeedsTheParentToHaveServedTheIdentity(t *testing.T) {
 	}
 }
 
-// TestAFollowUpIsNotAdmittedFromAPendingOrExpiredBinding: a pending binding
-// is not admitted for a changed question, and a follow-up still ages out.
-func TestAFollowUpIsNotAdmittedFromAPendingOrExpiredBinding(t *testing.T) {
-	toPending := mutateStoredBindings(func(s *PersistedSemanticState) {
-		editBindingMember(s, func(b *AnchorBinding) { b.State = AnchorBindingPendingWindowConfirmation })
-	})
+// TestAFollowUpIsNotAdmittedFromAnExpiredBinding: a follow-up still ages
+// out.
+func TestAFollowUpIsNotAdmittedFromAnExpiredBinding(t *testing.T) {
 	for _, tc := range []struct {
 		name string
 		edit func(*staticResultStore)
 		want AnchorBindingAdmission
 	}{
-		{"pending", toPending, AnchorBindingAdmissionRefusedQuestionChanged},
 		{"expired", expiredBinding, AnchorBindingAdmissionRefusedExpired},
 	} {
 		t.Run(tc.name, func(t *testing.T) {

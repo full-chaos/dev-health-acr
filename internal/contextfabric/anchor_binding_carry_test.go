@@ -503,10 +503,9 @@ func TestACarryAtTheHintCapIsRecordedAsCapFull(t *testing.T) {
 	}
 }
 
-// TestAContestedOrPendingBindingCarry: a contested binding carries nothing;
-// a binding pending window confirmation is admitted and carries its held
-// identity. Whatever carries nothing withholds the ledger's alpha too.
-func TestAContestedOrPendingBindingCarry(t *testing.T) {
+// TestAContestedBindingCarriesNothing: a contested binding carries nothing,
+// and withholds the ledger's alpha too.
+func TestAContestedBindingCarriesNothing(t *testing.T) {
 	for _, tc := range []struct {
 		name      string
 		state     AnchorBindingState
@@ -514,7 +513,6 @@ func TestAContestedOrPendingBindingCarry(t *testing.T) {
 		wantHints int
 	}{
 		{"contested", AnchorBindingContested, BoundAnchorCarryNotAdmitted, 0},
-		{"pending", AnchorBindingPendingWindowConfirmation, BoundAnchorCarryInjected, 1},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			set := mutateStoredBindings(func(s *PersistedSemanticState) {

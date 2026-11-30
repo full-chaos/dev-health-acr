@@ -42,7 +42,6 @@ func TestAdmitAnchorBindingDecisionTable(t *testing.T) {
 		wantReReads int
 	}{
 		{"every check passes", with(func(*anchorBindingAdmissionInput) {}), &readable, AnchorBindingAdmissionAdmitted, 1},
-		{"a pending binding passes the same checks", with(held(func(b *AnchorBinding) { b.State = AnchorBindingPendingWindowConfirmation })), &readable, AnchorBindingAdmissionAdmitted, 1},
 		{"a contested binding passes the same checks", with(held(func(b *AnchorBinding) {
 			b.State, b.ContenderKind, b.ContenderID = AnchorBindingContested, bindBeta.Kind, bindBeta.ID
 		})), &readable, AnchorBindingAdmissionAdmitted, 1},
@@ -71,9 +70,6 @@ func TestAdmitAnchorBindingDecisionTable(t *testing.T) {
 		// The follow-up switch: a changed question onto a bound binding.
 		{"a follow-up onto a bound binding", with(func(in *anchorBindingAdmissionInput) { in.Question, in.FollowUp = carryOriginDrifted, true }), &readable, AnchorBindingAdmissionAdmittedFollowUp, 1},
 		{"the follow-up switch leaves the same question admitted", with(func(in *anchorBindingAdmissionInput) { in.FollowUp = true }), &readable, AnchorBindingAdmissionAdmitted, 1},
-		{"a follow-up onto a pending binding", with(func(in *anchorBindingAdmissionInput) {
-			in.Question, in.FollowUp, in.Held.State = carryOriginDrifted, true, AnchorBindingPendingWindowConfirmation
-		}), &readable, AnchorBindingAdmissionRefusedQuestionChanged, 0},
 		{"a follow-up onto a contested binding", with(func(in *anchorBindingAdmissionInput) {
 			in.Question, in.FollowUp = carryOriginDrifted, true
 			in.Held.State, in.Held.ContenderKind, in.Held.ContenderID = AnchorBindingContested, bindBeta.Kind, bindBeta.ID
@@ -214,16 +210,16 @@ func TestAnAgedProofIsRefusedAtTheBoundAndAdmittedWithinIt(t *testing.T) {
 
 // TestAProvenBindingCarriesItsPolicyProofTimeAndWitness: an identity a turn
 // proves is stamped with the policy, the turn's clock and every identity the
-// turn proved; two gated runs that differ only in the identity they proved
-// hold bindings whose witnesses say so.
+// turn proved; two runs that differ only in the identity they proved hold
+// bindings whose witnesses say so.
 func TestAProvenBindingCarriesItsPolicyProofTimeAndWitness(t *testing.T) {
 	for _, subject := range []SubjectRef{probeAlpha, probeBeta} {
-		turns := runAnchorProbe(t, []anchorProbeStep{{request: firstTurnRequest("request_witness_one", false), windowed: true, response: gatedBeyondWindow(identityProvenResponse(subject))}})
+		turns := runAnchorProbe(t, []anchorProbeStep{{request: firstTurnRequest("request_witness_one", true), response: identityProvenResponse(subject)}})
 		binding := *bindingMember(turns[0].saved)
 		want := []string{string(subject.Kind) + ":" + subject.CanonicalID}
-		if binding.State != AnchorBindingPendingWindowConfirmation || binding.PolicyVersion != AnchorBindingPolicyVersion ||
+		if binding.State != AnchorBindingBound || binding.PolicyVersion != AnchorBindingPolicyVersion ||
 			!binding.ProvenAt.Equal(time.Unix(500, 0)) || !reflect.DeepEqual(binding.Witness, want) {
-			t.Fatalf("gated binding = %+v, want pending under %s at the rig clock with witness %v", binding, AnchorBindingPolicyVersion, want)
+			t.Fatalf("gated binding = %+v, want bound under %s at the rig clock with witness %v", binding, AnchorBindingPolicyVersion, want)
 		}
 	}
 	witnessless := admittableBinding()

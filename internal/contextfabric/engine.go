@@ -3172,12 +3172,6 @@ func (e *Engine) Investigate(ctx context.Context, principal storage.Principal, r
 			e.telemetry.RecordInferredWindowGate(ctx, principal, gateDecision, gateBasis)
 		}
 		if gateDecision == InferredWindowGateGated {
-			if e.anchorBindingCarryEnabled && anchorShadow.holdsPendingProof() {
-				// The proof is not discarded: the binding holds it pending, and
-				// the confirming turn may carry it (anchor_binding_carry.go).
-				// Nothing on this turn's served result changes.
-				captureSkipReasonForTelemetry = CaptureSkipReasonWindowConfirmationGatedPending
-			}
 			// CHAOS-3478/CHAOS-4234: priorOutcomes was already computed above
 			// (resolvePriorSubjectHints runs before Interpret, this gate fires
 			// after) but this gate's own resolution is offers-only and
