@@ -68,6 +68,11 @@ var (
 	// ErrModelReceiptUnrecorded identifies a model call whose execution
 	// receipt was refused by its own validation or by the receipt sink.
 	ErrModelReceiptUnrecorded = errors.New("context fabric model receipt not recorded")
+	// ErrModelReceiptSinkUnavailable narrows ErrModelReceiptUnrecorded to a
+	// receipt that passed validation and whose sink write failed. The write
+	// can fail transiently, so a retry may succeed; a receipt that fails its
+	// own validation is a deterministic ACR defect and never carries it.
+	ErrModelReceiptSinkUnavailable = errors.New("context fabric model receipt sink unavailable")
 	// ErrModelRetriesExhausted marks a call failure the runtime ended because
 	// its own attempt budget was used on a retryable class. It is the
 	// runtime's own terminal fact: a transient failure without it ended before
@@ -3738,7 +3743,7 @@ func recordModelReceipt(ctx context.Context, principal storage.Principal, sink M
 	sinkCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), receiptRecordTimeout)
 	defer cancel()
 	if err := sink.RecordModelExecution(sinkCtx, principal, receipt); err != nil {
-		return fmt.Errorf("%w: record model receipt: %w", ErrModelReceiptUnrecorded, err)
+		return fmt.Errorf("%w: %w: record model receipt: %w", ErrModelReceiptUnrecorded, ErrModelReceiptSinkUnavailable, err)
 	}
 	return nil
 }

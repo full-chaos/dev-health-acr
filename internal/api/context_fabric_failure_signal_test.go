@@ -109,6 +109,11 @@ func TestContextFabricInvestigationFailuresCarryStageAndClassification(t *testin
 			wantStage: "interpretation", wantClassified: "model_receipt_unrecorded", wantLevel: "ERROR",
 		},
 		{
+			name: "a model receipt the sink could not record at interpretation is retryable", wantStatus: http.StatusServiceUnavailable,
+			err:       staged(contextfabric.StageInterpretation, fmt.Errorf("%w: %w: record model receipt: %w", contextfabric.ErrModelReceiptUnrecorded, contextfabric.ErrModelReceiptSinkUnavailable, errors.New("connection reset"))),
+			wantStage: "interpretation", wantClassified: "model_receipt_sink_unavailable", wantLevel: "ERROR",
+		},
+		{
 			name: "invalid result at validation", wantStatus: http.StatusInternalServerError,
 			err:       staged(contextfabric.StageValidation, fmt.Errorf("%w: paths", contextfabric.ErrInvalidResult)),
 			wantStage: "validation", wantClassified: "invalid_result", wantLevel: "ERROR",
@@ -404,5 +409,50 @@ func TestContextFabricWorkItemPayloadRuleFailureNamesTheRule(t *testing.T) {
 	}
 	if _, present := entry["failure_error_type"]; present {
 		t.Fatalf("a classified failure carries failure_error_type")
+	}
+}
+
+func TestContextFabricReceiptSinkFailureIsServedRetryableAndValidateFailureIsNot(t *testing.T) {
+	cases := []struct {
+		name          string
+		err           error
+		wantStatus    int
+		wantCode      string
+		wantRetryable bool
+	}{
+		{
+			name:       "the sink could not record the receipt",
+			err:        fmt.Errorf("interpret question: %w: %w: record model receipt: %w", contextfabric.ErrModelReceiptUnrecorded, contextfabric.ErrModelReceiptSinkUnavailable, errors.New("connection reset")),
+			wantStatus: http.StatusServiceUnavailable, wantCode: "upstream_unavailable", wantRetryable: true,
+		},
+		{
+			name:       "the receipt failed its own validation",
+			err:        fmt.Errorf("interpret question: %w: model receipt: %w", contextfabric.ErrModelReceiptUnrecorded, errors.New("provider is required")),
+			wantStatus: http.StatusInternalServerError, wantCode: "internal_error", wantRetryable: false,
+		},
+	}
+	for _, testCase := range cases {
+		t.Run(testCase.name, func(t *testing.T) {
+			app, token, _ := newContextFabricTestAppWithLogs(t, investigatorFunc(func(context.Context, storage.Principal, contextfabric.InvestigationRequest) (contextfabric.InvestigationResult, error) {
+				return contextfabric.InvestigationResult{}, testCase.err
+			}))
+			response := httptest.NewRecorder()
+			app.Handler().ServeHTTP(response, investigationRequest(t, token))
+			if response.Code != testCase.wantStatus {
+				t.Fatalf("status = %d, want %d body=%s", response.Code, testCase.wantStatus, response.Body.String())
+			}
+			var envelope struct {
+				Error struct {
+					Code      string `json:"code"`
+					Retryable bool   `json:"retryable"`
+				} `json:"error"`
+			}
+			if err := json.Unmarshal(response.Body.Bytes(), &envelope); err != nil {
+				t.Fatalf("decode: %v", err)
+			}
+			if envelope.Error.Code != testCase.wantCode || envelope.Error.Retryable != testCase.wantRetryable {
+				t.Fatalf("error = %+v, want code %q retryable %v", envelope.Error, testCase.wantCode, testCase.wantRetryable)
+			}
+		})
 	}
 }
