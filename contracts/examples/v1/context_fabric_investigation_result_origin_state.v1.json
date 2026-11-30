@@ -766,10 +766,11 @@
         "source": "context-fabric:synthesis",
         "code": "synthesis_model_failed",
         "degrading": false,
-        "failure_class": "model_output_invalid",
-        "retry_hint": "retry_may_succeed",
-        "label": "The model call that writes the answer failed (model output invalid); retry may succeed",
-        "raw": "synthesis_model_failed:model_output_invalid"
+        "failure_class": "synthesis_rejected",
+        "retry_hint": "retry_unlikely_to_help",
+        "rejection_class": "grounding",
+        "label": "The model call that writes the answer failed (synthesis rejected); retry unlikely to help",
+        "raw": "synthesis_model_failed:synthesis_rejected"
       }
     ]
   },

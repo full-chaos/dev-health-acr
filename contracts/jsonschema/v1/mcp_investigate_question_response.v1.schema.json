@@ -797,6 +797,15 @@
                 "retry_may_succeed",
                 "retry_unlikely_to_help"
               ]
+            },
+            "rejection_class": {
+              "type": "string",
+              "description": "Open vocabulary; documented values: grounding, format, citation. The coarse class of the rule that rejected the last draft; present only on a synthesis_model_failed detail whose failure_class is synthesis_rejected. A client must tolerate values it does not know.",
+              "x-documented-values": [
+                "grounding",
+                "format",
+                "citation"
+              ]
             }
           },
           "required": [
@@ -7482,6 +7491,15 @@
               "x-documented-values": [
                 "retry_may_succeed",
                 "retry_unlikely_to_help"
+              ]
+            },
+            "rejection_class": {
+              "type": "string",
+              "description": "Open vocabulary; documented values: grounding, format, citation. The coarse class of the rule that rejected the last draft; present only on a synthesis_model_failed detail whose failure_class is synthesis_rejected. A client must tolerate values it does not know.",
+              "x-documented-values": [
+                "grounding",
+                "format",
+                "citation"
               ]
             }
           },

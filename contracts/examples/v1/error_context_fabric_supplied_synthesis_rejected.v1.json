@@ -1,0 +1,14 @@
+{
+  "schema_version": "error.v1",
+  "request_id": "req_01J0ACR007",
+  "error": {
+    "code": "synthesis_rejected",
+    "message": "The supplied synthesis was rejected",
+    "http_status": 422,
+    "retryable": false,
+    "details": {
+      "rejection_reason": "claim_value_contradicts_canonical",
+      "rejection_class": "grounding"
+    }
+  }
+}

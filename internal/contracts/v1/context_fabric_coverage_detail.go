@@ -667,6 +667,12 @@ type ContextFabricCoverageDetail struct {
 	FailureClass ContextFabricSynthesisFailureClass `json:"failure_class,omitempty"`
 	RetryHint    ContextFabricRetryHint             `json:"retry_hint,omitempty"`
 
+	// RejectionClass is additive and optional on
+	// ContextFabricCoverageDetailSynthesisModelFailed with failure_class
+	// synthesis_rejected: the coarse class of the rule that rejected the last
+	// draft.
+	RejectionClass ContextFabricRejectionClass `json:"rejection_class,omitempty"`
+
 	// Label is REQUIRED: the server-composed terse plain-language phrase
 	// (ComposeCoverageDetailLabel) — what renders when no Phrasing exists.
 	Label string `json:"label"`
@@ -984,6 +990,9 @@ func (d ContextFabricCoverageDetail) Validate() error {
 	if d.RetryHint != "" && !validRetryHint(d.RetryHint) {
 		return fmt.Errorf("coverage detail retry hint %q is invalid", d.RetryHint)
 	}
+	if d.RejectionClass != "" && !ValidContextFabricRejectionClass(d.RejectionClass) {
+		return fmt.Errorf("coverage detail rejection class %q is invalid", d.RejectionClass)
+	}
 	if d.Declared != nil && *d.Declared < 0 {
 		return fmt.Errorf("coverage detail declared must be non-negative")
 	}
@@ -1086,6 +1095,9 @@ func (d ContextFabricCoverageDetail) Validate() error {
 	}
 	if !rule.requireFailure && (d.FailureClass != "" || d.RetryHint != "") {
 		return fmt.Errorf("coverage detail code %q forbids failure_class/retry_hint", d.Code)
+	}
+	if d.RejectionClass != "" && (d.Code != ContextFabricCoverageDetailSynthesisModelFailed || d.FailureClass != ContextFabricSynthesisFailureRejected) {
+		return fmt.Errorf("coverage detail code %q forbids rejection_class outside failure_class %q", d.Code, ContextFabricSynthesisFailureRejected)
 	}
 	return nil
 }

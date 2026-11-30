@@ -3962,7 +3962,7 @@
         }
       },
       "ContextFabricInvestigationUnprocessable": {
-        "description": "Structured safe error. A supplied synthesis the service rejected carries code synthesis_rejected and details.rejection_reason, a closed token.",
+        "description": "Structured safe error. A supplied synthesis the service rejected carries code synthesis_rejected and details.rejection_reason, a closed token, with the coarse details.rejection_class (grounding, format or citation); a client must tolerate a class it does not know.",
         "content": {
           "application/json": {
             "schema": {
@@ -3981,6 +3981,15 @@
                           "properties": {
                             "rejection_reason": {
                               "type": "string"
+                            },
+                            "rejection_class": {
+                              "type": "string",
+                              "description": "Open vocabulary; documented values: grounding, format, citation. The coarse class of the rule that rejected the draft.",
+                              "x-documented-values": [
+                                "grounding",
+                                "format",
+                                "citation"
+                              ]
                             }
                           }
                         }

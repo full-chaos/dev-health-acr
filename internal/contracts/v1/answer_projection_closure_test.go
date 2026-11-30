@@ -371,7 +371,7 @@ func TestEveryProjectionStringFieldIsClassified(t *testing.T) {
 		// strings, as on the result. CHAOS-12639: 273 -> 277 --
 		// column_vocabularies{} (a closed vocabulary) and word_columns{}
 		// (untrusted like key[]), on both table and time_series_table.
-		{name: "answer_projection", root: "answer", prefix: "structured", untrusted: MCPInvestigateQuestionUntrustedFields, expectedPaths: 277},
+		{name: "answer_projection", root: "answer", prefix: "structured", untrusted: MCPInvestigateQuestionUntrustedFields, expectedPaths: 278},
 		// CHAOS-4087: 213 -> 217 -- CommitDecisionDigest contributed four
 		// new string leaves (commit_gate, subject.kind, subject.canonical_id,
 		// subject.label).
@@ -467,7 +467,9 @@ func TestEveryProjectionStringFieldIsClassified(t *testing.T) {
 		// column word leaves as the projection. CHAOS-13002: 398 -> 401 --
 		// answer_plan.fallback's reason, planned_kinds[] and outcome; the
 		// projection carries no plan.
-		{name: "investigation_result", root: "result", prefix: "structured", untrusted: MCPInvestigationResultUntrustedFields, expectedPaths: 401},
+		// 401 -> 402 -- the synthesis_model_failed detail's rejection_class,
+		// and 277 -> 278 on the projection.
+		{name: "investigation_result", root: "result", prefix: "structured", untrusted: MCPInvestigationResultUntrustedFields, expectedPaths: 402},
 	} {
 		t.Run(surface.name, func(t *testing.T) {
 			paths := stringPathsIn(t, documents, surface.root, surface.prefix)
@@ -772,6 +774,9 @@ func trustedBecauseClosed(path string) bool {
 		// "failure_class" and "retry_hint" (closed enums on the synthesis_model_failed
 		// detail, minted by the service from its own failure class).
 		"failure_class", "retry_hint",
+		// "rejection_class": the closed coarse class of the rule that rejected
+		// the last draft, validated by ContextFabricCoverageDetail.Validate.
+		"rejection_class",
 		// CHAOS-5405 D-d: the fact-scope census row's own leaves. Five of
 		// its six -- origin_kind, policy, basis, axis, outcome -- are
 		// ALREADY trusted above, drawn from the very same closed
