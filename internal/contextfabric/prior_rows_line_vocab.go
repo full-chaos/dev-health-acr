@@ -35,6 +35,12 @@ func ProjectedRowsFactKindLogVocabulary() []string {
 	return append(out, string(contractsv1.ContextFabricFactCardinality), structureLineUnrecognised)
 }
 
+// FactKindLogValue logs a fact kind when it is a contract kind and the class
+// otherwise, so a kind a model proposed never reaches a log line as text.
+func FactKindLogValue(kind string) string {
+	return projectedRowsFactKindLogValue(FactKind(kind))
+}
+
 // projectedRowsFactKindLogValue logs a fact kind when it is a contract kind and the class otherwise.
 func projectedRowsFactKindLogValue(kind FactKind) string {
 	if kind == contractsv1.ContextFabricFactCardinality {
