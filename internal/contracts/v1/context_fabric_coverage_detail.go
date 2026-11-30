@@ -667,12 +667,11 @@ type ContextFabricCoverageDetail struct {
 	FailureClass ContextFabricSynthesisFailureClass `json:"failure_class,omitempty"`
 	RetryHint    ContextFabricRetryHint             `json:"retry_hint,omitempty"`
 
-	// RejectionClass and Retryable are additive and optional on
+	// RejectionClass is additive and optional on
 	// ContextFabricCoverageDetailSynthesisModelFailed with failure_class
 	// synthesis_rejected: the coarse class of the rule that rejected the last
-	// draft, and whether a fresh model draw may pass. Both or neither.
+	// draft.
 	RejectionClass ContextFabricRejectionClass `json:"rejection_class,omitempty"`
-	Retryable      *bool                       `json:"retryable,omitempty"`
 
 	// Label is REQUIRED: the server-composed terse plain-language phrase
 	// (ComposeCoverageDetailLabel) — what renders when no Phrasing exists.
@@ -991,8 +990,8 @@ func (d ContextFabricCoverageDetail) Validate() error {
 	if d.RetryHint != "" && !validRetryHint(d.RetryHint) {
 		return fmt.Errorf("coverage detail retry hint %q is invalid", d.RetryHint)
 	}
-	if err := validateRejectionClassPair(d.RejectionClass, d.Retryable); err != nil {
-		return fmt.Errorf("coverage detail: %w", err)
+	if d.RejectionClass != "" && !ValidContextFabricRejectionClass(d.RejectionClass) {
+		return fmt.Errorf("coverage detail rejection class %q is invalid", d.RejectionClass)
 	}
 	if d.Declared != nil && *d.Declared < 0 {
 		return fmt.Errorf("coverage detail declared must be non-negative")
@@ -1098,7 +1097,7 @@ func (d ContextFabricCoverageDetail) Validate() error {
 		return fmt.Errorf("coverage detail code %q forbids failure_class/retry_hint", d.Code)
 	}
 	if d.RejectionClass != "" && (d.Code != ContextFabricCoverageDetailSynthesisModelFailed || d.FailureClass != ContextFabricSynthesisFailureRejected) {
-		return fmt.Errorf("coverage detail code %q forbids rejection_class/retryable outside failure_class %q", d.Code, ContextFabricSynthesisFailureRejected)
+		return fmt.Errorf("coverage detail code %q forbids rejection_class outside failure_class %q", d.Code, ContextFabricSynthesisFailureRejected)
 	}
 	return nil
 }

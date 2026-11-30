@@ -8,8 +8,7 @@
     "retryable": false,
     "details": {
       "rejection_reason": "claim_value_contradicts_canonical",
-      "rejection_class": "grounding",
-      "retryable": true
+      "rejection_class": "grounding"
     }
   }
 }

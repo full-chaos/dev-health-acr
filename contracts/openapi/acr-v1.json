@@ -3962,7 +3962,7 @@
         }
       },
       "ContextFabricInvestigationUnprocessable": {
-        "description": "Structured safe error. A supplied synthesis the service rejected carries code synthesis_rejected and details.rejection_reason, a closed token, with the coarse details.rejection_class (grounding, format or citation) and details.retryable, whether a fresh model draw may pass. rejection_class and retryable are sent together or not at all; a client must tolerate a class it does not know.",
+        "description": "Structured safe error. A supplied synthesis the service rejected carries code synthesis_rejected and details.rejection_reason, a closed token, with the coarse details.rejection_class (grounding, format or citation); a client must tolerate a class it does not know.",
         "content": {
           "application/json": {
             "schema": {
@@ -3990,10 +3990,6 @@
                                 "format",
                                 "citation"
                               ]
-                            },
-                            "retryable": {
-                              "type": "boolean",
-                              "description": "Whether a fresh model draw may pass the rule that rejected the draft. Sent together with rejection_class."
                             }
                           }
                         }

@@ -44,8 +44,8 @@ func TestADegradedAnswerForARejectedSynthesisCarriesItsRejectionClass(t *testing
 			if failure == nil || failure.FailureClass != contractsv1.ContextFabricSynthesisFailureRejected {
 				t.Fatalf("coverage.details = %+v, want one synthesis_model_failed with failure_class synthesis_rejected", result.Coverage.Details)
 			}
-			if failure.RejectionClass != testCase.wantClass || failure.Retryable == nil || !*failure.Retryable {
-				t.Fatalf("rejection_class = %q retryable = %v, want %q and true", failure.RejectionClass, failure.Retryable, testCase.wantClass)
+			if failure.RejectionClass != testCase.wantClass {
+				t.Fatalf("rejection_class = %q, want %q", failure.RejectionClass, testCase.wantClass)
 			}
 			body := response.Body.String()
 			if !strings.Contains(body, `"rejection_class":"`+string(testCase.wantClass)+`"`) {
@@ -86,7 +86,7 @@ func TestADegradedAnswerForARejectedSynthesisCarriesItsRejectionClass(t *testing
 
 // A rejected client-written draft is answered 422 synthesis_rejected with a
 // typed details shape: the rejection_reason that shipped before, and the
-// additive coarse class and retryable.
+// additive coarse class.
 func TestASuppliedSynthesisRejectionCarriesItsRejectionClass(t *testing.T) {
 	project := writeBackProject()
 	cases := []struct {
@@ -135,8 +135,8 @@ func TestASuppliedSynthesisRejectionCarriesItsRejectionClass(t *testing.T) {
 			if err := details.Validate(); err != nil {
 				t.Fatalf("details are not the typed shape: %v", err)
 			}
-			if details.RejectionClass != testCase.wantClass || details.Retryable == nil || !*details.Retryable {
-				t.Fatalf("details = %s, want rejection_class %q and retryable true", detailsRaw, testCase.wantClass)
+			if details.RejectionClass != testCase.wantClass {
+				t.Fatalf("details = %s, want rejection_class %q", detailsRaw, testCase.wantClass)
 			}
 		})
 	}

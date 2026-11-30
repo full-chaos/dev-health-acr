@@ -44,15 +44,15 @@ func TestSynthesisRejectionWireOfNamedExamples(t *testing.T) {
 		RejectionReasonFindingInvalid:        contractsv1.ContextFabricRejectionFormat,
 		RejectionReasonStatusInvalid:         contractsv1.ContextFabricRejectionFormat,
 	} {
-		wire, ok := SynthesisRejectionWireOf(fmt.Errorf("wrapped: %w", NewSynthesisRejection(reason, cause)))
-		if !ok || wire.Class != want || !wire.Retryable {
-			t.Errorf("%s: wire = %+v ok = %v, want class %s retryable", reason, wire, ok, want)
+		class, ok := SynthesisRejectionClassOf(fmt.Errorf("wrapped: %w", NewSynthesisRejection(reason, cause)))
+		if !ok || class != want {
+			t.Errorf("%s: class = %q ok = %v, want %s", reason, class, ok, want)
 		}
 	}
-	if _, ok := SynthesisRejectionWireOf(errors.New("no reason")); ok {
+	if _, ok := SynthesisRejectionClassOf(errors.New("no reason")); ok {
 		t.Error("an error with no named reason was given a class")
 	}
-	if _, ok := SynthesisRejectionWireOf(NewSynthesisRejection(RejectionReasonUnclassified, cause)); ok {
+	if _, ok := SynthesisRejectionClassOf(NewSynthesisRejection(RejectionReasonUnclassified, cause)); ok {
 		t.Error("the unclassified reason was given a class")
 	}
 }

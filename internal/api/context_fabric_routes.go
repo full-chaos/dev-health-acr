@@ -1283,9 +1283,8 @@ func contextFabricInnermostErrorType(err error) string {
 // is the engine's own token, never caller text.
 func (a *App) writeSuppliedSynthesisRejection(w http.ResponseWriter, r *http.Request, err error) {
 	rejection := contractsv1.ContextFabricSuppliedSynthesisRejection{RejectionReason: string(contextfabric.SynthesisRejectionReasonOf(err))}
-	if wire, ok := contextfabric.SynthesisRejectionWireOf(err); ok {
-		retryable := wire.Retryable
-		rejection.RejectionClass, rejection.Retryable = wire.Class, &retryable
+	if class, ok := contextfabric.SynthesisRejectionClassOf(err); ok {
+		rejection.RejectionClass = class
 	}
 	var details map[string]any
 	if raw, marshalErr := json.Marshal(rejection); marshalErr == nil {

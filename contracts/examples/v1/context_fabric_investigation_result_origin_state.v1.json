@@ -769,7 +769,6 @@
         "failure_class": "synthesis_rejected",
         "retry_hint": "retry_unlikely_to_help",
         "rejection_class": "grounding",
-        "retryable": true,
         "label": "The model call that writes the answer failed (synthesis rejected); retry unlikely to help",
         "raw": "synthesis_model_failed:synthesis_rejected"
       }

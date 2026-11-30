@@ -39,25 +39,13 @@ var synthesisRejectionClasses = map[SynthesisRejectionReason]contractsv1.Context
 	RejectionReasonFindingInvalid:                   contractsv1.ContextFabricRejectionFormat,
 }
 
-// SynthesisRejectionWire is the coarse, served form of a rejection: its class
-// and whether a fresh model draw may pass.
-type SynthesisRejectionWire struct {
-	Class     contractsv1.ContextFabricRejectionClass
-	Retryable bool
-}
-
-// SynthesisRejectionWireOf classifies the rejection err carries. It reports
+// SynthesisRejectionClassOf classifies the rejection err carries. It reports
 // false for an error with no named reason (or the unclassified one): a rejection
 // the vocabulary cannot place is not given a class.
-//
-// Retryable is true for every class. The runtime redraws after a rejected
-// draft whatever rule refused it (genkitruntime/runtime.go:2033, the draw loop
-// bounded by MaxSynthesisResynthesisAttempts): no code treats one reason as
-// final and another as retryable.
-func SynthesisRejectionWireOf(err error) (SynthesisRejectionWire, bool) {
+func SynthesisRejectionClassOf(err error) (contractsv1.ContextFabricRejectionClass, bool) {
 	class, ok := synthesisRejectionClasses[SynthesisRejectionReasonOf(err)]
 	if !ok {
-		return SynthesisRejectionWire{}, false
+		return "", false
 	}
-	return SynthesisRejectionWire{Class: class, Retryable: true}, true
+	return class, true
 }

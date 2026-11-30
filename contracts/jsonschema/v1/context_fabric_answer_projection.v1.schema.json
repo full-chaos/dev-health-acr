@@ -3286,16 +3286,12 @@
         },
         "rejection_class": {
           "type": "string",
-          "description": "Open vocabulary; documented values: grounding, format, citation. The coarse class of the rule that rejected the last draft; present only on a synthesis_model_failed detail whose failure_class is synthesis_rejected, together with retryable. A client must tolerate values it does not know.",
+          "description": "Open vocabulary; documented values: grounding, format, citation. The coarse class of the rule that rejected the last draft; present only on a synthesis_model_failed detail whose failure_class is synthesis_rejected. A client must tolerate values it does not know.",
           "x-documented-values": [
             "grounding",
             "format",
             "citation"
           ]
-        },
-        "retryable": {
-          "type": "boolean",
-          "description": "Whether a fresh model draw may pass the rule that rejected the last draft. Present only together with rejection_class."
         }
       },
       "required": [

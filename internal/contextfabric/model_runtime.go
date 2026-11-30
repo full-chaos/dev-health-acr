@@ -2978,9 +2978,8 @@ func (r RuntimeAnswerSynthesizer) composeSynthesisResult(ctx context.Context, pr
 			return InvestigationResult{}, err
 		}
 		if failure.Class == SynthesisFailureRejected {
-			if wire, ok := SynthesisRejectionWireOf(failure.cause); ok {
-				retryable := wire.Retryable
-				detail.RejectionClass, detail.Retryable = wire.Class, &retryable
+			if class, ok := SynthesisRejectionClassOf(failure.cause); ok {
+				detail.RejectionClass = class
 			}
 		}
 		serverDetails = append(serverDetails, detail)

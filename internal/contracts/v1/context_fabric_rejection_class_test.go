@@ -79,22 +79,10 @@ func TestRejectionClassEnumMatchesTheGoVocabularyInTheOpenAPI(t *testing.T) {
 }
 
 func TestACoverageDetailRejectionClassRidesOnlyOnARejectedSynthesisFailure(t *testing.T) {
-	yes := true
 	rejected := validDetailForCode(ContextFabricCoverageDetailSynthesisModelFailed)
-	rejected.RejectionClass, rejected.Retryable = ContextFabricRejectionGrounding, &yes
+	rejected.RejectionClass = ContextFabricRejectionGrounding
 	if err := rejected.Validate(); err != nil {
 		t.Fatalf("a rejected synthesis failure with a class: %v", err)
-	}
-
-	classOnly := rejected
-	classOnly.Retryable = nil
-	if classOnly.Validate() == nil {
-		t.Fatal("a class without retryable validated")
-	}
-	retryableOnly := rejected
-	retryableOnly.RejectionClass = ""
-	if retryableOnly.Validate() == nil {
-		t.Fatal("retryable without a class validated")
 	}
 	unknown := rejected
 	unknown.RejectionClass = "other"
@@ -108,15 +96,14 @@ func TestACoverageDetailRejectionClassRidesOnlyOnARejectedSynthesisFailure(t *te
 		t.Fatal("a class on a failure that is not a rejection validated")
 	}
 	otherCode := validDetailForCode(ContextFabricCoverageDetailSynthesisInputBounded)
-	otherCode.RejectionClass, otherCode.Retryable = ContextFabricRejectionFormat, &yes
+	otherCode.RejectionClass = ContextFabricRejectionFormat
 	if otherCode.Validate() == nil {
 		t.Fatal("a class on another coverage code validated")
 	}
 }
 
 func TestSuppliedSynthesisRejectionDetailsAreTyped(t *testing.T) {
-	yes := true
-	valid := ContextFabricSuppliedSynthesisRejection{RejectionReason: "claim_invalid", RejectionClass: ContextFabricRejectionFormat, Retryable: &yes}
+	valid := ContextFabricSuppliedSynthesisRejection{RejectionReason: "claim_invalid", RejectionClass: ContextFabricRejectionFormat}
 	if err := valid.Validate(); err != nil {
 		t.Fatal(err)
 	}
@@ -124,14 +111,12 @@ func TestSuppliedSynthesisRejectionDetailsAreTyped(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if string(raw) != `{"rejection_reason":"claim_invalid","rejection_class":"format","retryable":true}` {
+	if string(raw) != `{"rejection_reason":"claim_invalid","rejection_class":"format"}` {
 		t.Fatalf("wire shape = %s", raw)
 	}
 	for name, bad := range map[string]ContextFabricSuppliedSynthesisRejection{
-		"no reason":         {RejectionClass: ContextFabricRejectionFormat, Retryable: &yes},
-		"class only":        {RejectionReason: "claim_invalid", RejectionClass: ContextFabricRejectionFormat},
-		"retryable only":    {RejectionReason: "claim_invalid", Retryable: &yes},
-		"unknown the class": {RejectionReason: "claim_invalid", RejectionClass: "other", Retryable: &yes},
+		"no reason":         {RejectionClass: ContextFabricRejectionFormat},
+		"unknown the class": {RejectionReason: "claim_invalid", RejectionClass: "other"},
 	} {
 		if bad.Validate() == nil {
 			t.Errorf("%s validated", name)
