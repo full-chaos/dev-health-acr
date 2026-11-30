@@ -1,10 +1,14 @@
 package devhealthfacts_test
 
-// CHAOS-13758: the roll-up parity oracle (OracleProjectRollupStatement) runs
-// at the statement thread count and under a bounded memory setting, like every
-// statement acr sends. Sent with no max_threads it runs at the server default,
-// which follows the host's cores, and its peak follows the host, not the
-// fixture.
+// CHAOS-13758: the parity cells run each roll-up statement (the oracle
+// OracleProjectRollupStatement among them) at the statement thread count and
+// under a bounded memory setting, like every statement acr sends.
+//
+// The oracle's peak follows max_threads, not the fixture: the default join
+// algorithm (parallel_hash) builds one hash table per thread for each of its
+// joins. Measured on the parity fixture: 1988.6 MiB at 64 threads (2.0 to
+// 2.9 GB at the server default of a many-core host), 511.5 MiB at 16, 141.4 MiB
+// at 4, 46.0 MiB at 1; with join_algorithm = 'hash', 24.5 MiB at 64 threads.
 
 import (
 	"context"
@@ -12,17 +16,13 @@ import (
 	"testing"
 	"time"
 
-	clickhouse "github.com/ClickHouse/clickhouse-go/v2"
-
 	"github.com/full-chaos/dev-health-acr/internal/contextfabric/devhealthfacts"
-	"github.com/full-chaos/dev-health-acr/internal/contextpacket"
 	"github.com/full-chaos/dev-health-acr/internal/testsupport/statementthreads"
-	"github.com/full-chaos/dev-health-go/readers"
 )
 
-// rollupOracleMaxMemoryUsage is the memory cap of every roll-up statement the
-// parity cells run through runRollupStatement.
-const rollupOracleMaxMemoryUsage uint64 = 512 << 20
+// rollupStatementMaxMemoryUsage is the memory cap of every roll-up statement
+// runRollupStatement sends.
+const rollupStatementMaxMemoryUsage uint64 = 512 << 20
 
 // rollupOracleFragment is text only the oracle statement carries.
 const rollupOracleFragment = "project_evidence_attributed AS ("
@@ -45,36 +45,10 @@ func TestCHAOS13758RollupOracleRunsAtTheStatementThreadsUnderAMemoryCapAgainstRe
 		}
 	}
 
-	// Diagnostic (red leg only): the same statement at set thread counts and
-	// join algorithms, each tagged by log_comment.
-	arms := []struct {
-		tag      string
-		settings clickhouse.Settings
-	}{
-		{"t64", clickhouse.Settings{"max_threads": 64}},
-		{"t64-hash", clickhouse.Settings{"max_threads": 64, "join_algorithm": "hash"}},
-		{"t64-nostats", clickhouse.Settings{"max_threads": 64, "collect_hash_table_stats_during_joins": 0, "collect_hash_table_stats_during_aggregation": 0}},
-		{"t16", clickhouse.Settings{"max_threads": 16}},
-		{"t4", clickhouse.Settings{"max_threads": 4}},
-		{"t4-hash", clickhouse.Settings{"max_threads": 4, "join_algorithm": "hash"}},
-		{"t1", clickhouse.Settings{"max_threads": 1}},
-	}
-	for _, arm := range arms {
-		settings := clickhouse.Settings{"max_memory_usage": uint64(4 << 30), "log_comment": "chaos13758-" + arm.tag}
-		for k, v := range arm.settings {
-			settings[k] = v
-		}
-		armCtx := clickhouse.Context(ctx, clickhouse.WithSettings(settings))
-		err := readers.QueryOrgScopedNamed(armCtx, query, "OracleProjectRollup", devhealthfacts.OracleProjectRollupStatement(windows[0]), orgID, ids, func(contextpacket.ClickHouseRowScanner) error { return nil })
-		if err != nil {
-			t.Logf("diag arm %s: %v", arm.tag, err)
-		}
-	}
-
 	if err := direct.Exec(ctx, `SYSTEM FLUSH LOGS query_log`); err != nil {
 		t.Fatalf("flush logs (query_log unavailable, measurement did not happen): %v", err)
 	}
-	rows, err := direct.Query(ctx, `SELECT log_comment, toInt32(exception_code), memory_usage, Settings['max_threads'], Settings['max_memory_usage'], Settings['join_algorithm'], `+statementthreads.UnboundThreads+`
+	rows, err := direct.Query(ctx, `SELECT toInt32(exception_code), memory_usage, Settings['max_threads'], Settings['max_memory_usage'], `+statementthreads.UnboundThreads+`
 FROM system.query_log
 WHERE `+queryLogSinceMark+` AND type IN ('QueryFinish', 'ExceptionWhileProcessing') AND query_kind = 'Select'
   AND current_database = currentDatabase() AND position(query, ?) > 0
@@ -86,27 +60,20 @@ ORDER BY event_time_microseconds`, mark, rollupOracleFragment)
 	measured := 0
 	var unbound uint64
 	for rows.Next() {
-		var comment, threads, capSetting, join string
 		var code int32
 		var peak, threadless uint64
-		if err := rows.Scan(&comment, &code, &peak, &threads, &capSetting, &join, &threadless); err != nil {
+		var threads, capSetting string
+		if err := rows.Scan(&code, &peak, &threads, &capSetting, &threadless); err != nil {
 			t.Fatalf("scan query_log: %v", err)
-		}
-		if comment != "" {
-			t.Logf("diag %s: code %d, memory_usage %d bytes (%.1f MiB), max_threads %q, join_algorithm %q", comment, code, peak, float64(peak)/(1<<20), threads, join)
-			continue
 		}
 		measured++
 		unbound += threadless
-		t.Logf("oracle as the parity cells run it: code %d, memory_usage %d bytes (%.1f MiB), max_threads %q, max_memory_usage %q", code, peak, float64(peak)/(1<<20), threads, capSetting)
-		if threads != strconv.FormatUint(contextpacket.StatementMaxThreads, 10) {
-			t.Errorf("the oracle ran with max_threads %q, want %d sent with the statement: at the server default its peak follows the host's cores", threads, contextpacket.StatementMaxThreads)
+		t.Logf("oracle: code %d, memory_usage %d bytes (%.1f MiB), max_threads %q, max_memory_usage %q", code, peak, float64(peak)/(1<<20), threads, capSetting)
+		if capSetting != strconv.FormatUint(rollupStatementMaxMemoryUsage, 10) {
+			t.Errorf("the oracle ran with max_memory_usage %q, want %d: no bounded memory setting", capSetting, rollupStatementMaxMemoryUsage)
 		}
-		if capSetting != strconv.FormatUint(rollupOracleMaxMemoryUsage, 10) {
-			t.Errorf("the oracle ran with max_memory_usage %q, want %d: no bounded memory setting", capSetting, rollupOracleMaxMemoryUsage)
-		}
-		if peak >= rollupOracleMaxMemoryUsage {
-			t.Errorf("the oracle peaked at %d bytes, want under %d", peak, rollupOracleMaxMemoryUsage)
+		if peak >= rollupStatementMaxMemoryUsage {
+			t.Errorf("the oracle peaked at %d bytes, want under %d", peak, rollupStatementMaxMemoryUsage)
 		}
 	}
 	if err := rows.Err(); err != nil {

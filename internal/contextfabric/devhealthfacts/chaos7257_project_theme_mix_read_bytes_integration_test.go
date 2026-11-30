@@ -36,6 +36,7 @@ import (
 	"github.com/full-chaos/dev-health-acr/internal/contextfabric/devhealthschema"
 	"github.com/full-chaos/dev-health-acr/internal/contextpacket"
 	"github.com/full-chaos/dev-health-acr/internal/storage"
+	"github.com/full-chaos/dev-health-acr/internal/testsupport/statementthreads"
 	runtimeclickhouse "github.com/full-chaos/dev-health-go/clickhouse"
 	"github.com/full-chaos/dev-health-go/readers"
 )
@@ -601,12 +602,15 @@ WHERE `+queryLogSinceMark+` AND type = 'QueryFinish' AND query_kind = 'Select' A
 	}
 	noRows := func(contextpacket.ClickHouseRowScanner) error { return nil }
 	window := devhealthfacts.ProjectMixWindow{}
+	// The statement thread count keeps the oracles' peak off the host's cores
+	// (CHAOS-13758); the cap that must stop them is the byte cap.
+	oracleQuery := statementthreads.Unbounded(query)
 	for name, run := range map[string]func() error{
 		"roll-up": func() error {
-			return readers.QueryOrgScopedNamed(ctx, query, "OracleProjectRollup", devhealthfacts.OracleProjectRollupStatement(window), orgID, ids, noRows)
+			return readers.QueryOrgScopedNamed(ctx, oracleQuery, "OracleProjectRollup", devhealthfacts.OracleProjectRollupStatement(window), orgID, ids, noRows)
 		},
 		"native": func() error {
-			return readers.QueryOrgScopedNamed(ctx, query, "OracleProjectNative", devhealthfacts.OracleProjectNativeStatement(window, 201), orgID, ids, noRows,
+			return readers.QueryOrgScopedNamed(ctx, oracleQuery, "OracleProjectNative", devhealthfacts.OracleProjectNativeStatement(window, 201), orgID, ids, noRows,
 				readers.Binding{Name: "bugfix_key", Value: readers.BugfixSubcategoryKey})
 		},
 	} {
