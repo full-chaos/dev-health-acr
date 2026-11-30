@@ -58,15 +58,16 @@ spec:
         - protocol: TCP
           port: {{ .Values.networkPolicy.egress.postgresPort }}
     {{- end }}
-    {{- if .Values.networkPolicy.egress.clickhousePort }}
+    {{- if or .Values.networkPolicy.egress.clickhousePort .Values.networkPolicy.egress.clickhouseExtraPorts }}
     - ports:
+        {{- if .Values.networkPolicy.egress.clickhousePort }}
         - protocol: TCP
           port: {{ .Values.networkPolicy.egress.clickhousePort }}
-    {{- end }}
-    {{- range .Values.networkPolicy.egress.clickhouseExtraPorts }}
-    - ports:
+        {{- end }}
+        {{- range .Values.networkPolicy.egress.clickhouseExtraPorts }}
         - protocol: TCP
           port: {{ . }}
+        {{- end }}
     {{- end }}
     {{- /* S1a: acr-api calls the ops query service internal listener
          (POST <ACR_DATA_QUERY_URL><ACR_DATA_QUERY_PATH>, default /query). Port-only like the rules above;
