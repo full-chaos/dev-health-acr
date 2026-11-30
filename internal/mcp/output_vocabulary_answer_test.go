@@ -687,6 +687,15 @@ func init() {
 			exhaustive: true,
 		},
 		outputVocabulary{
+			name:  "threshold_labels.mix_shift_match",
+			kind:  vocabFrozen,
+			why:   "scoring",
+			sites: []string{"CohortMemberDriver.allOf.9.threshold_labels.contains"},
+			// schema: "investment_mix.mix_shift_toward_operational", "investment_mix.mix_shift_toward_feature", "investment_mix.mix_shift_other"
+			goSet:      []string{contextfabric.DriverMixShiftTowardOperational, contextfabric.DriverMixShiftTowardFeature, contextfabric.DriverMixShiftOther},
+			exhaustive: true,
+		},
+		outputVocabulary{
 			name:  "CohortMemberDriver.window",
 			kind:  vocabFrozen,
 			why:   "scoring",

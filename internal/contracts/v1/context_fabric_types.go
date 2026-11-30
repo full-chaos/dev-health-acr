@@ -1748,11 +1748,12 @@ const (
 // one driver per RankingBasis family with no duplicates, and a persisted
 // row's fields are never silently null/zero. The published JSON Schema is
 // a permissive STRUCTURAL SUPERSET: Draft 2020-12's declarative
-// constraints cannot express "no duplicate signal in this array" or
-// "these two fields must both be present, not just individually
-// null-safe" without contortions this repo's own contractcheck engine
-// doesn't support (e.g. no `contains`/`minContains`/`maxContains`, so
-// even "at most one mix_shift_* label" is Go-only, not schema-enforced).
+// constraints cannot express "these two fields must both be present,
+// not just individually null-safe". The schema does enforce, with
+// contains/maxContains, one driver per signal in a member and the
+// mix_shift_* rules (at most one label, and it requires window
+// current_vs_prior); "the driver signals match ranking_basis exactly"
+// stays Go-only.
 // A payload the schema accepts is not guaranteed valid; a payload Go's
 // write-path accepts always is. Tracked follow-up: CHAOS-4416.
 type ContextFabricCohortMemberDriver struct {

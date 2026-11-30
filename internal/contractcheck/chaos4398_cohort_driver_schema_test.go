@@ -3,6 +3,7 @@ package contractcheck
 import (
 	"bytes"
 	"encoding/json"
+	"fmt"
 	"strings"
 	"testing"
 )
@@ -127,5 +128,72 @@ func TestSchemaRejectsCohortMemberDriverForNonInvestmentMixSignal(t *testing.T) 
 	}
 	if !strings.Contains(err.Error(), "threshold_labels") {
 		t.Fatalf("error = %v, want it to name threshold_labels", err)
+	}
+}
+
+const (
+	mixShiftOperational = "investment_mix.mix_shift_toward_operational"
+	mixShiftFeature     = "investment_mix.mix_shift_toward_feature"
+)
+
+func cohortDriverJSON(signal string, weight int, window string, labels ...string) string {
+	body := fmt.Sprintf(`{"signal": %q, "value": 0.4, "weight": %d, "weight_contributed": 10, "window": %q`, signal, weight, window)
+	if len(labels) > 0 {
+		body += `, "threshold_labels": ["` + strings.Join(labels, `", "`) + `"]`
+	}
+	if signal == "investment_mix" {
+		body += `, "concentration": 0.5, "concentration_method": "max_share"`
+	}
+	return body + `}`
+}
+
+// The cells below mirror validateDrivers in
+// internal/contracts/v1/validate_context_fabric_result.go: a fixture Go
+// rejects the schema must reject, and one Go accepts it must accept.
+func TestSchemaCohortMemberDriverMixShiftRules(t *testing.T) {
+	t.Parallel()
+	registry, cohortMember := loadCohortMemberRegistry(t)
+
+	cases := []struct {
+		name    string
+		driver  string
+		wantErr bool
+	}{
+		{"two mix_shift labels", cohortDriverJSON("investment_mix", 30, "current_vs_prior", mixShiftOperational, mixShiftFeature), true},
+		{"mix_shift label with current window", cohortDriverJSON("investment_mix", 30, "current", mixShiftOperational), true},
+		{"one mix_shift label with current_vs_prior", cohortDriverJSON("investment_mix", 30, "current_vs_prior", mixShiftOperational), false},
+		{"mix_shift label plus other label", cohortDriverJSON("investment_mix", 30, "current_vs_prior", "investment_mix.mix_concentrated", mixShiftFeature), false},
+		{"current_vs_prior with no label", cohortDriverJSON("investment_mix", 30, "current_vs_prior"), false},
+		{"non-mix_shift label with current window", cohortDriverJSON("investment_mix", 30, "current", "investment_mix.mix_concentrated"), false},
+		{"no labels with current window", cohortDriverJSON("investment_mix", 30, "current"), false},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			instance := decodeJSONNumber(t, `{`+cohortMemberBaseFields+`, "data_completeness": "degraded", "drivers": [`+tc.driver+`]}`)
+			err := registry.validateAt("context_fabric_common.v1.schema.json", cohortMember, instance, "$", map[string]bool{})
+			if tc.wantErr && err == nil {
+				t.Fatal("schema accepted a fixture Go rejects")
+			}
+			if !tc.wantErr && err != nil {
+				t.Fatalf("schema rejected a fixture Go accepts: %v", err)
+			}
+		})
+	}
+}
+
+func TestSchemaCohortMemberRejectsDuplicateDriverSignal(t *testing.T) {
+	t.Parallel()
+	registry, cohortMember := loadCohortMemberRegistry(t)
+
+	dup := cohortDriverJSON("health.compounding_risk", 25, "current")
+	instance := decodeJSONNumber(t, `{`+cohortMemberBaseFields+`, "data_completeness": "partial", "drivers": [`+dup+`, `+dup+`, `+cohortDriverJSON("readiness.coverage_gap", 15, "current")+`]}`)
+	if err := registry.validateAt("context_fabric_common.v1.schema.json", cohortMember, instance, "$", map[string]bool{}); err == nil {
+		t.Fatal("schema accepted two drivers with the same signal, Go rejects it")
+	}
+
+	distinct := decodeJSONNumber(t, `{`+cohortMemberBaseFields+`, "data_completeness": "partial", "drivers": [`+dup+`, `+cohortDriverJSON("readiness.coverage_gap", 15, "current")+`, `+cohortDriverJSON("workload.forecast_pressure", 10, "current")+`]}`)
+	if err := registry.validateAt("context_fabric_common.v1.schema.json", cohortMember, distinct, "$", map[string]bool{}); err != nil {
+		t.Fatalf("schema rejected three distinct-signal drivers: %v", err)
 	}
 }

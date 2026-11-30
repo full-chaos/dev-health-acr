@@ -6271,6 +6271,96 @@
                   "missing_signals"
                 ]
               }
+            },
+            {
+              "properties": {
+                "drivers": {
+                  "contains": {
+                    "properties": {
+                      "signal": {
+                        "const": "investment_mix"
+                      }
+                    },
+                    "required": [
+                      "signal"
+                    ]
+                  },
+                  "minContains": 0,
+                  "maxContains": 1
+                }
+              }
+            },
+            {
+              "properties": {
+                "drivers": {
+                  "contains": {
+                    "properties": {
+                      "signal": {
+                        "const": "health.compounding_risk"
+                      }
+                    },
+                    "required": [
+                      "signal"
+                    ]
+                  },
+                  "minContains": 0,
+                  "maxContains": 1
+                }
+              }
+            },
+            {
+              "properties": {
+                "drivers": {
+                  "contains": {
+                    "properties": {
+                      "signal": {
+                        "const": "operational_deficiencies.severity"
+                      }
+                    },
+                    "required": [
+                      "signal"
+                    ]
+                  },
+                  "minContains": 0,
+                  "maxContains": 1
+                }
+              }
+            },
+            {
+              "properties": {
+                "drivers": {
+                  "contains": {
+                    "properties": {
+                      "signal": {
+                        "const": "readiness.coverage_gap"
+                      }
+                    },
+                    "required": [
+                      "signal"
+                    ]
+                  },
+                  "minContains": 0,
+                  "maxContains": 1
+                }
+              }
+            },
+            {
+              "properties": {
+                "drivers": {
+                  "contains": {
+                    "properties": {
+                      "signal": {
+                        "const": "workload.forecast_pressure"
+                      }
+                    },
+                    "required": [
+                      "signal"
+                    ]
+                  },
+                  "minContains": 0,
+                  "maxContains": 1
+                }
+              }
             }
           ],
           "properties": {
@@ -6568,6 +6658,49 @@
                     }
                   ]
                 }
+              }
+            },
+            {
+              "properties": {
+                "threshold_labels": {
+                  "contains": {
+                    "enum": [
+                      "investment_mix.mix_shift_toward_operational",
+                      "investment_mix.mix_shift_toward_feature",
+                      "investment_mix.mix_shift_other"
+                    ]
+                  },
+                  "minContains": 0,
+                  "maxContains": 1
+                }
+              }
+            },
+            {
+              "if": {
+                "properties": {
+                  "threshold_labels": {
+                    "contains": {
+                      "enum": [
+                        "investment_mix.mix_shift_toward_operational",
+                        "investment_mix.mix_shift_toward_feature",
+                        "investment_mix.mix_shift_other"
+                      ]
+                    }
+                  }
+                },
+                "required": [
+                  "threshold_labels"
+                ]
+              },
+              "then": {
+                "properties": {
+                  "window": {
+                    "const": "current_vs_prior"
+                  }
+                },
+                "required": [
+                  "window"
+                ]
               }
             }
           ],
