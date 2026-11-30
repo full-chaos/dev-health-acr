@@ -14,12 +14,12 @@ import (
 // ci/context-fabric-agents.pin names), the same bytes the Claude Code plugin
 // ships. Edit the source there, re-vendor, and move the pin, the rev and the
 // digests in one change; CI fails when they disagree.
-const vendoredSkillsRev = "7a7f17c05bf02d329b53ffb30a41b195a01b0ee3"
+const vendoredSkillsRev = "ec61ca95dd0cfe098078515bf64f3404cad9b8eb"
 
 // vendoredSkillDigests is the sha256 of every vendored file at the pinned
 // rev, keyed by its path under skills/.
 var vendoredSkillDigests = map[string]string{
-	"dev-health/SKILL.md": "sha256:99ed41d1c4b35b779f1b8acc3abf534313ff2e008e418b8942b2e698897c0d23",
+	"dev-health/SKILL.md": "sha256:c685d4d41bdcc52b0d4bc7832d2aa3a6a3d86f1057b729f650bb9a8b5c7fb17a",
 }
 
 //go:embed skills

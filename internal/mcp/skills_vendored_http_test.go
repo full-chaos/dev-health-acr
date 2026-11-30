@@ -16,8 +16,8 @@ const (
 	devHealthSkillURI  = "skill://dev-health/SKILL.md"
 	devHealthSkillPath = "skills/dev-health/SKILL.md"
 	// sha256 and size of skills/dev-health/SKILL.md at the pinned rev.
-	devHealthSkillDigest = "sha256:99ed41d1c4b35b779f1b8acc3abf534313ff2e008e418b8942b2e698897c0d23"
-	devHealthSkillSize   = 5580
+	devHealthSkillDigest = "sha256:c685d4d41bdcc52b0d4bc7832d2aa3a6a3d86f1057b729f650bb9a8b5c7fb17a"
+	devHealthSkillSize   = 7254
 )
 
 func TestHostedServesTheVendoredDevHealthSkill(t *testing.T) {
