@@ -129,11 +129,11 @@ jobs:
           EVENT: ${{ github.event_name }}
         run: scripts/ci/reached-shards.sh --event "$EVENT" >> "$GITHUB_OUTPUT"
       # Observed race dedup (scripts/ci/observed-race-dedup.sh). On a heavy pull
-      # request the dedicated unit legs 6-10 leave the `unit` matrix and run in
+      # request the dedicated unit legs 5-10 leave the `unit` matrix and run in
       # `unit-dedicated`, which waits for the race jobs of the same packages and
       # starts only the legs those jobs did not fully cover (unit-dedup-plan).
       # Everywhere else (push, workflow_dispatch, a draft pull request) nothing
-      # is deferred and `unit` runs all nine legs as before. This step also
+      # is deferred and `unit` runs all ten legs as before. This step also
       # names `unit` in skip_jobs when reach and defer together leave its matrix
       # empty. The raw reach list stays in unit_skip; the lists verify trusts
       # are re-derived there.
@@ -507,7 +507,7 @@ jobs:
     # On a pull request the plan job excludes every leg whose packages the
     # change does not reach (unit_skip), and skips the job when that is every
     # leg; push and workflow_dispatch exclude nothing.
-    # On a heavy pull request legs 6-10 (the dedicated devhealthfacts and
+    # On a heavy pull request legs 5-10 (the dedicated devhealthfacts and
     # devhealthsource halves, whose tests the race jobs also run) are excluded
     # here too (unit_exclude = unit_skip + unit_defer) and run in `unit-dedicated`
     # below, only for the legs the race jobs' observed results did not cover.
@@ -740,7 +740,7 @@ jobs:
 
   # Observed race dedup, step two. Runs after the race jobs of devhealthfacts
   # and devhealthsource (it needs all nine, whatever their result) and decides
-  # which of the deferred unit legs 6-10 `unit-dedicated` may leave out. A leg is
+  # which of the deferred unit legs 5-10 `unit-dedicated` may leave out. A leg is
   # dropped only when every test it would run shows a PASS, not a SKIP, in the
   # test2json output of the race jobs that cover it, and every covering job ran
   # and succeeded (scripts/ci/observed-race-dedup.sh, rules in its header and
@@ -792,7 +792,7 @@ jobs:
           pattern: race-json-*
           path: .tmp/race-json
       - name: List the tests of each deferred unit leg (compiled, non-race)
-        run: scripts/ci/observed-race-dedup.sh collect --out .tmp/dedup-lists --legs "6 7 8 9 10" || echo '::warning::collect failed; the legs without a list stay'
+        run: scripts/ci/observed-race-dedup.sh collect --out .tmp/dedup-lists --legs "5 6 7 8 9 10" || echo '::warning::collect failed; the legs without a list stay'
       # actions/upload-artifact v7.0.1
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
         if: ${{ !cancelled() }}
@@ -830,7 +830,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [6, 7, 8, 9, 10]
+        shard: [5, 6, 7, 8, 9, 10]
         exclude: ${{ fromJSON(needs.unit-dedup-plan.outputs.exclude || '[]') }}
     name: unit (shard ${{ matrix.shard }} of 10)
     runs-on: ubuntu-latest
