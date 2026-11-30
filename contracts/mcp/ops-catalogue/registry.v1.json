@@ -1,7 +1,7 @@
 {
   "source": {
     "repository": "full-chaos/dev-health-ops",
-    "commit": "d37727251ee50c48b2833d20ec71abd356f24ddb",
+    "commit": "8f69ec74436db2e15b1602e4906b4d6d43229328",
     "tool": "go run ./cmd/registrydump -file internal/queryapi/server/query_route.go",
     "schema_path": "contracts/graphql/v1/schema.graphql"
   },
@@ -229,10 +229,18 @@
     },
     {
       "operation": "connectorsDataHealth",
-      "document": "query GetConnectorsDataHealth($teamId: ID!) {\n  dataHealth(team: $teamId) {\n    connectors {\n      provider\n      scope\n      lastSyncAt\n      rowsIngested\n      lastFailure {\n        occurredAt\n        message\n        stage\n        __typename\n      }\n      __typename\n    }\n    __typename\n  }\n}",
+      "document": "query GetConnectorsDataHealth {\n  dataHealth {\n    connectors {\n      provider\n      scope\n      lastSyncAt\n      rowsIngested\n      lastFailure {\n        occurredAt\n        message\n        stage\n        __typename\n      }\n      __typename\n    }\n    __typename\n  }\n}",
       "const_name": "registeredConnectorsDataHealthDocument",
-      "digest": "0e43d67d571539081b2006ae8b2148dd4ea31c959be22be1db9e927083060baa",
+      "digest": "d2a289f6419d0f6f9826ca978ce37d6f90e629934d2f49782d4a1ce2c874a136",
       "kind": "query"
+    },
+    {
+      "operation": "connectorsDataHealth",
+      "document": "query GetConnectorsDataHealth($teamId: ID!) {\n  dataHealth(team: $teamId) {\n    connectors {\n      provider\n      scope\n      lastSyncAt\n      rowsIngested\n      lastFailure {\n        occurredAt\n        message\n        stage\n        __typename\n      }\n      __typename\n    }\n    __typename\n  }\n}",
+      "const_name": "registeredConnectorsDataHealthV1Document",
+      "digest": "0e43d67d571539081b2006ae8b2148dd4ea31c959be22be1db9e927083060baa",
+      "kind": "query",
+      "legacy": true
     },
     {
       "operation": "coverageBaselines",
@@ -265,9 +273,9 @@
     },
     {
       "operation": "dataHealthIdentity",
-      "document": "query DataHealthIdentity($team: ID!) {\n  dataHealth(team: $team) {\n    identityMapping {\n      unmappedCount\n      unmappedIdentities {\n        provider\n        email\n        displayName\n        observedCount\n        __typename\n      }\n      suggestedAliases {\n        unmappedIdentity {\n          provider\n          email\n          displayName\n          __typename\n        }\n        suggestedCanonicalId\n        suggestedCanonicalName\n        confidence\n        __typename\n      }\n      __typename\n    }\n    __typename\n  }\n}",
+      "document": "query DataHealthIdentity {\n  dataHealth {\n    identityMapping {\n      unmappedCount\n      unmappedIdentities {\n        provider\n        email\n        displayName\n        observedCount\n        __typename\n      }\n      suggestedAliases {\n        unmappedIdentity {\n          provider\n          email\n          displayName\n          __typename\n        }\n        suggestedCanonicalId\n        suggestedCanonicalName\n        confidence\n        __typename\n      }\n      __typename\n    }\n    __typename\n  }\n}",
       "const_name": "registeredDataHealthIdentityDocument",
-      "digest": "3a6f9e0676663b447d633872098e14e387f07b95b90b88d6255263d3a339362d",
+      "digest": "04a822b0357f0a0195867c8eb5343d9bf878d26b674d8bbd849ef9c6d1d6c2b5",
       "kind": "query"
     },
     {
@@ -275,6 +283,14 @@
       "document": "query DataHealthIdentity($team: ID!) {\n  dataHealth(team: $team) {\n    identityMapping {\n      unmappedCount\n      unmappedIdentities {\n        provider\n        email\n        displayName\n        observedCount\n        __typename\n      }\n      suggestedAliases {\n        unmappedIdentity {\n          provider\n          email\n          displayName\n          __typename\n        }\n        suggestedCanonicalId\n        confidence\n        __typename\n      }\n      __typename\n    }\n    __typename\n  }\n}",
       "const_name": "registeredDataHealthIdentityV1Document",
       "digest": "a31987266aad8c1e9eb7cb1b572cc45aecc417f566773e9b5ba6e1bf10ec1a94",
+      "kind": "query",
+      "legacy": true
+    },
+    {
+      "operation": "dataHealthIdentity",
+      "document": "query DataHealthIdentity($team: ID!) {\n  dataHealth(team: $team) {\n    identityMapping {\n      unmappedCount\n      unmappedIdentities {\n        provider\n        email\n        displayName\n        observedCount\n        __typename\n      }\n      suggestedAliases {\n        unmappedIdentity {\n          provider\n          email\n          displayName\n          __typename\n        }\n        suggestedCanonicalId\n        suggestedCanonicalName\n        confidence\n        __typename\n      }\n      __typename\n    }\n    __typename\n  }\n}",
+      "const_name": "registeredDataHealthIdentityV2Document",
+      "digest": "3a6f9e0676663b447d633872098e14e387f07b95b90b88d6255263d3a339362d",
       "kind": "query",
       "legacy": true
     },
@@ -522,17 +538,33 @@
     },
     {
       "operation": "mappingCoverageHealth",
-      "document": "query GetMappingCoverageHealth($teamId: ID!) {\n  dataHealth(team: $teamId) {\n    mappingCoverage {\n      deployments {\n        totalRepos\n        coveredRepos\n        coveragePct\n        __typename\n      }\n      workItems {\n        totalRepos\n        coveredRepos\n        coveragePct\n        __typename\n      }\n      __typename\n    }\n    __typename\n  }\n}",
+      "document": "query GetMappingCoverageHealth {\n  dataHealth {\n    mappingCoverage {\n      deployments {\n        totalRepos\n        coveredRepos\n        coveragePct\n        __typename\n      }\n      workItems {\n        totalRepos\n        coveredRepos\n        coveragePct\n        __typename\n      }\n      __typename\n    }\n    __typename\n  }\n}",
       "const_name": "registeredMappingCoverageHealthDocument",
+      "digest": "08ddf1a9d01ae058ddb7ab25052aadccfe2bf9bc3424bdb0bdb4da9f77207dcc",
+      "kind": "query"
+    },
+    {
+      "operation": "mappingCoverageHealth",
+      "document": "query GetMappingCoverageHealth($teamId: ID!) {\n  dataHealth(team: $teamId) {\n    mappingCoverage {\n      deployments {\n        totalRepos\n        coveredRepos\n        coveragePct\n        __typename\n      }\n      workItems {\n        totalRepos\n        coveredRepos\n        coveragePct\n        __typename\n      }\n      __typename\n    }\n    __typename\n  }\n}",
+      "const_name": "registeredMappingCoverageHealthV1Document",
       "digest": "f87ebae2df502280d389cfd3bf6452e2e1ef8ed6965280f5ba809350ac6a0d01",
+      "kind": "query",
+      "legacy": true
+    },
+    {
+      "operation": "metricLineage",
+      "document": "query MetricLineage($metricId: ID!) {\n  dataHealth {\n    metricLineage(metricId: $metricId) {\n      metricId\n      sourceTables\n      computeWindow {\n        kind\n        durationDays\n        __typename\n      }\n      computedAt\n      rowCount\n      __typename\n    }\n    __typename\n  }\n}",
+      "const_name": "registeredMetricLineageDocument",
+      "digest": "717b35c73431903150f79b061642065b33191d8a9472bf76b17f3d4e325b4f95",
       "kind": "query"
     },
     {
       "operation": "metricLineage",
       "document": "query MetricLineage($metricId: ID!) {\n  dataHealth(team: \n\"ALL\") {\n    metricLineage(metricId: $metricId) {\n      metricId\n      sourceTables\n      computeWindow {\n        kind\n        durationDays\n        __typename\n      }\n      computedAt\n      rowCount\n      __typename\n    }\n    __typename\n  }\n}",
-      "const_name": "registeredMetricLineageDocument",
+      "const_name": "registeredMetricLineageV1Document",
       "digest": "4d93b59c335d6b8e5709f60bf4186030aa1b6b454c438e73c9177c675ccd705d",
-      "kind": "query"
+      "kind": "query",
+      "legacy": true
     },
     {
       "operation": "operatingReview",

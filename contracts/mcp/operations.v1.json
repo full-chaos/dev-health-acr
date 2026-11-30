@@ -3,10 +3,10 @@
   "generator": "cmd/operationpolicy",
   "source": {
     "repository": "full-chaos/dev-health-ops",
-    "commit": "d37727251ee50c48b2833d20ec71abd356f24ddb",
+    "commit": "8f69ec74436db2e15b1602e4906b4d6d43229328",
     "tool": "go run ./cmd/registrydump -file internal/queryapi/server/query_route.go",
-    "schema_digest": "sha256:89d6994d1bc637fabfa6ea56a499d3bf6b896584a686856851e25a7b73d8753c",
-    "registry_sha256": "84e2adf2e845b18f3608c7a4fb76087936664ea6f87d2b313953296270420ece",
+    "schema_digest": "sha256:ec82d672ec74bdcf6a105fba75f1a2fa6a9f51249bb76063b31c69ea2c34d369",
+    "registry_sha256": "f4c7d5413cf416b066d11a2e8c02c95796662a0d51c8fc32e3fb8fe7496eb9b0",
     "registry_rows": 67
   },
   "person_name_tokens": [
@@ -9778,7 +9778,7 @@
     {
       "name": "connectorsDataHealth",
       "kind": "query",
-      "digest": "0e43d67d571539081b2006ae8b2148dd4ea31c959be22be1db9e927083060baa",
+      "digest": "d2a289f6419d0f6f9826ca978ce37d6f90e629934d2f49782d4a1ce2c874a136",
       "code": "unknown_operation",
       "reason": "operator or superuser view (design D.3)"
     },
@@ -9806,7 +9806,7 @@
     {
       "name": "dataHealthIdentity",
       "kind": "query",
-      "digest": "3a6f9e0676663b447d633872098e14e387f07b95b90b88d6255263d3a339362d",
+      "digest": "04a822b0357f0a0195867c8eb5343d9bf878d26b674d8bbd849ef9c6d1d6c2b5",
       "code": "unknown_operation",
       "reason": "operator or superuser view (design D.3)"
     },
@@ -9869,14 +9869,14 @@
     {
       "name": "mappingCoverageHealth",
       "kind": "query",
-      "digest": "f87ebae2df502280d389cfd3bf6452e2e1ef8ed6965280f5ba809350ac6a0d01",
+      "digest": "08ddf1a9d01ae058ddb7ab25052aadccfe2bf9bc3424bdb0bdb4da9f77207dcc",
       "code": "unknown_operation",
       "reason": "operator or superuser view (design D.3)"
     },
     {
       "name": "metricLineage",
       "kind": "query",
-      "digest": "4d93b59c335d6b8e5709f60bf4186030aa1b6b454c438e73c9177c675ccd705d",
+      "digest": "717b35c73431903150f79b061642065b33191d8a9472bf76b17f3d4e325b4f95",
       "code": "unknown_operation",
       "reason": "operator or superuser view (design D.3)"
     },

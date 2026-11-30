@@ -302,7 +302,7 @@ func TestRegistryWatch_older_prod_registry_golden_drifts_from_the_new_pin(t *tes
 	if !strings.Contains(out, "registry digest drift") {
 		t.Fatalf("no schema digest drift line: %s", out)
 	}
-	changed := []string{"aiAttributedPrs", "aiAttributionOverview", "aiGovernanceSummary", "compoundingRisk", "dataHealthIdentity", "testopsRisk", "aiImpactSummary", "aiOpportunities", "aiWorkflowDrilldown", "capacityForecast", "capacityForecasts", "home", "hotspots", "improveOpportunities", "investmentBreakdown", "investmentFull", "operatingReview", "reviewEdges", "testOpsCoverage", "testOpsPipeline", "throughputForecast"}
+	changed := []string{"aiAttributedPrs", "aiAttributionOverview", "aiGovernanceSummary", "compoundingRisk", "dataHealthIdentity", "testopsRisk", "aiImpactSummary", "aiOpportunities", "aiWorkflowDrilldown", "capacityForecast", "capacityForecasts", "home", "hotspots", "improveOpportunities", "investmentBreakdown", "investmentFull", "operatingReview", "reviewEdges", "testOpsCoverage", "testOpsPipeline", "throughputForecast", "connectorsDataHealth", "mappingCoverageHealth", "metricLineage"}
 	for _, op := range changed {
 		if !strings.Contains(out, "operation="+op+" ") || !strings.Contains(out, "reason=changed") {
 			t.Errorf("no changed drift line for %s: %s", op, out)
@@ -324,12 +324,12 @@ func TestRegistryWatch_older_prod_registry_golden_drifts_from_the_new_pin(t *tes
 	}
 }
 
-// Fixture: the GET /registry body of ops d3772725 (the query-api prod serves), taken from the
+// Fixture: the GET /registry body of ops 8f69ec74 (the query-api prod serves), taken from the
 // production handler constructor (newQueryHandler, as buildQueryRoute builds it, with the schema
 // digest digest.Schema(schemav1.SDL)): HTTP 200. The catalogue pinned from that commit must match
-// it with zero drift.
-func TestRegistryWatch_registry_of_the_vendored_commit_matches_pin(t *testing.T) {
-	body, err := os.ReadFile("testdata/query_registry_d3772725.json")
+// it with the schema digest of the pin and exactly the three documents the pin holds back.
+func TestRegistryWatch_registry_of_the_vendored_commit_shows_only_the_held_back_documents(t *testing.T) {
+	body, err := os.ReadFile("testdata/query_registry_8f69ec74.json")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -338,15 +338,101 @@ func TestRegistryWatch_registry_of_the_vendored_commit_matches_pin(t *testing.T)
 	w, cat, buf := newWatch(t, f, nil)
 	w.Start()
 	w.Wait()
-	const want = "sha256:89d6994d1bc637fabfa6ea56a499d3bf6b896584a686856851e25a7b73d8753c"
+	const want = "sha256:ec82d672ec74bdcf6a105fba75f1a2fa6a9f51249bb76063b31c69ea2c34d369"
 	if got := cat.StampedSchemaDigest(); got != want || cat.SchemaDigest() != want {
 		t.Fatalf("stamp %s pinned %s, want %s", got, cat.SchemaDigest(), want)
 	}
-	if ws := warns(buf.String()); len(ws) != 0 {
-		t.Fatalf("drift against the vendored commit's registry: %q", ws)
+	out := buf.String()
+	if ws := warns(out); len(ws) != 3 {
+		t.Fatalf("want 3 operation drift lines and no schema digest drift: %q", ws)
 	}
-	if !strings.Contains(buf.String(), "registry digest match") || !strings.Contains(buf.String(), "operations=67") {
-		t.Fatalf("no match line with 67 ops: %s", buf)
+	if got, want := driftReasons(t, out), registryDriftHeldBack(); !maps.Equal(got, want) {
+		t.Fatalf("drift %v, want %v", got, want)
+	}
+}
+
+// The three documents of ops 8f69ec74 that the pin does not take yet: aiReviewLoad (day),
+// cognitiveLoad (developerState, a served path the person scan refuses) and throughputForecast
+// (the review and incident overlay read states). The pin keeps the d3772725 text of each; ops
+// accepts it as a legacy text.
+func registryDriftHeldBack() map[string]string {
+	return map[string]string{"aiReviewLoad": "changed", "cognitiveLoad": "changed", "throughputForecast": "changed"}
+}
+
+// The four dataHealth documents of ops 8f69ec74 the pin takes: the org view names no team.
+func registryDriftDataHealth() map[string]string {
+	return map[string]string{"connectorsDataHealth": "changed", "dataHealthIdentity": "changed", "mappingCoverageHealth": "changed", "metricLineage": "changed"}
+}
+
+// The seven operations whose registry row moved between ops d3772725 and ops 8f69ec74: dataHealth
+// takes an optional team (connectorsDataHealth, dataHealthIdentity, mappingCoverageHealth and
+// metricLineage), aiReviewLoad serves day, cognitiveLoad serves the developerState read state, and
+// throughputForecast serves the review and incident overlay read states. ops still accepts the old
+// texts as legacy texts.
+func registryDriftD3772725To8f69ec74() map[string]string {
+	return map[string]string{
+		"aiReviewLoad": "changed", "cognitiveLoad": "changed", "connectorsDataHealth": "changed", "dataHealthIdentity": "changed",
+		"mappingCoverageHealth": "changed", "metricLineage": "changed", "throughputForecast": "changed",
+	}
+}
+
+// The catalogue pinned at ops d3772725 (the previous pin) against the registry ops 8f69ec74 serves:
+// one schema digest drift warning and the seven changed documents.
+func TestRegistryWatch_previous_d3772725_pin_against_the_8f69ec74_registry_shows_digest_drift_and_seven_operations(t *testing.T) {
+	oldPin, err := os.ReadFile("testdata/operations_d3772725.v1.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	body, err := os.ReadFile("testdata/query_registry_8f69ec74.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	cat, err := LoadCatalogue(oldPin)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := cat.SchemaDigest(); got != "sha256:89d6994d1bc637fabfa6ea56a499d3bf6b896584a686856851e25a7b73d8753c" {
+		t.Fatalf("old pin digest %s", got)
+	}
+	f := newRegistryFixture(t)
+	f.set(200, body)
+	var buf bytes.Buffer
+	var mu sync.Mutex
+	h := slog.NewTextHandler(&lockedWriter{&mu, &buf}, &slog.HandlerOptions{Level: slog.LevelDebug})
+	w, err := NewRegistryWatch(RegistryWatchConfig{Catalogue: cat, BaseURL: f.srv.URL, Logger: slog.New(h), Timeout: time.Second})
+	if err != nil {
+		t.Fatal(err)
+	}
+	w.Start()
+	w.Wait()
+	out := buf.String()
+	ws := warns(out)
+	if len(ws) != 8 || !strings.Contains(ws[0], "registry digest drift") || !strings.Contains(ws[0], "served_digest=sha256:ec82d672ec74bdcf6a105fba75f1a2fa6a9f51249bb76063b31c69ea2c34d369") || !strings.Contains(ws[0], "drifted_ops=7") {
+		t.Fatalf("want the digest drift line (served 8f69ec74, drifted_ops=7) + 7 operation drift lines: %q", ws)
+	}
+	if got, want := driftReasons(t, out), registryDriftD3772725To8f69ec74(); !maps.Equal(got, want) {
+		t.Fatalf("drift %v, want %v", got, want)
+	}
+}
+
+// The four dataHealth operations from the other side: the registry ops d3772725 served (the prod fact
+// before 8f69ec74) against the catalogue pinned now.
+func TestRegistryWatch_d3772725_served_registry_against_the_new_pin_shows_digest_drift_and_four_operations(t *testing.T) {
+	body, err := os.ReadFile("testdata/query_registry_d3772725.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	f := newRegistryFixture(t)
+	f.set(200, body)
+	w, _, buf := newWatch(t, f, nil)
+	w.Start()
+	w.Wait()
+	out := buf.String()
+	if ws := warns(out); len(ws) != 5 || !strings.Contains(ws[0], "registry digest drift") {
+		t.Fatalf("want digest drift + 4 operation drift warnings: %q", ws)
+	}
+	if got, want := driftReasons(t, out), registryDriftDataHealth(); !maps.Equal(got, want) {
+		t.Fatalf("drift %v, want %v", got, want)
 	}
 }
 
@@ -410,10 +496,12 @@ func TestRegistryWatch_4f6e369a_served_registry_against_the_new_pin_shows_digest
 	w.Start()
 	w.Wait()
 	out := buf.String()
-	if ws := warns(out); len(ws) != 4 || !strings.Contains(ws[0], "registry digest drift") {
-		t.Fatalf("want digest drift + 3 operation drift warnings: %q", ws)
+	if ws := warns(out); len(ws) != 8 || !strings.Contains(ws[0], "registry digest drift") {
+		t.Fatalf("want digest drift + 7 operation drift warnings (the three forecast documents and the four dataHealth documents): %q", ws)
 	}
-	if got, want := driftReasons(t, out), registryDrift4f6e369aToD3772725(); !maps.Equal(got, want) {
+	want := registryDrift4f6e369aToD3772725()
+	maps.Copy(want, registryDriftDataHealth())
+	if got := driftReasons(t, out); !maps.Equal(got, want) {
 		t.Fatalf("drift %v, want %v", got, want)
 	}
 }
@@ -519,12 +607,13 @@ func TestRegistryWatch_0b763a85_served_registry_against_the_new_pin_shows_digest
 	w.Start()
 	w.Wait()
 	out := buf.String()
-	if ws := warns(out); len(ws) != 14 || !strings.Contains(ws[0], "registry digest drift") {
-		t.Fatalf("want digest drift + 13 operation drift warnings: %q", ws)
+	if ws := warns(out); len(ws) != 18 || !strings.Contains(ws[0], "registry digest drift") {
+		t.Fatalf("want digest drift + 17 operation drift warnings: %q", ws)
 	}
 	want := registryDrift0b763a85ToF67b568a(false)
 	maps.Copy(want, registryDriftF67b568aToB0f621e5())
 	maps.Copy(want, registryDrift4f6e369aToD3772725())
+	maps.Copy(want, registryDriftDataHealth())
 	if got := driftReasons(t, out); !maps.Equal(got, want) {
 		t.Fatalf("drift %v, want %v", got, want)
 	}
@@ -596,10 +685,11 @@ func TestRegistryWatch_b0f621e5_served_registry_against_the_new_pin_shows_digest
 	w.Start()
 	w.Wait()
 	out := buf.String()
-	if ws := warns(out); len(ws) != 5 || !strings.Contains(ws[0], "registry digest drift") {
-		t.Fatalf("want digest drift + 4 operation drift warnings (testopsTestWindow and the three forecast documents): %q", ws)
+	if ws := warns(out); len(ws) != 9 || !strings.Contains(ws[0], "registry digest drift") {
+		t.Fatalf("want digest drift + 8 operation drift warnings (testopsTestWindow, the three forecast documents and the four dataHealth documents): %q", ws)
 	}
 	want4 := registryDrift4f6e369aToD3772725()
+	maps.Copy(want4, registryDriftDataHealth())
 	want4["testopsTestWindow"] = "changed"
 	if got, want := driftReasons(t, out), want4; !maps.Equal(got, want) {
 		t.Fatalf("drift %v, want %v", got, want)
@@ -623,8 +713,8 @@ func TestRegistryWatch_51652ba7_served_registry_against_the_new_pin_shows_digest
 	w.Start()
 	w.Wait()
 	out := buf.String()
-	if ws := warns(out); len(ws) != 15 || !strings.Contains(ws[0], "registry digest drift") {
-		t.Fatalf("want digest drift + 14 operation drift warnings: %q", ws)
+	if ws := warns(out); len(ws) != 19 || !strings.Contains(ws[0], "registry digest drift") {
+		t.Fatalf("want digest drift + 18 operation drift warnings: %q", ws)
 	}
 	for _, want := range []string{
 		"operation=operatingReview ", "operation=testopsRisk ", "operation=throughputForecast ",
@@ -697,8 +787,8 @@ func TestRegistryWatch_previous_served_registry_against_the_new_pin_shows_the_di
 			digest++
 		}
 	}
-	if digest != 1 || len(ws) != 22 {
-		t.Fatalf("want one digest drift warning + 21 operation drift lines (16 changed documents, throughputForecast among them; 4 documents missing in served: the two scoped investment documents, teamWorkItemBreakdown and testopsTestWindow; the retired testOpsTest missing in pinned): %q", ws)
+	if digest != 1 || len(ws) != 25 {
+		t.Fatalf("want one digest drift warning + 24 operation drift lines (19 changed documents, throughputForecast among them; 4 documents missing in served: the two scoped investment documents, teamWorkItemBreakdown and testopsTestWindow; the retired testOpsTest missing in pinned): %q", ws)
 	}
 }
 
@@ -719,8 +809,8 @@ func TestRegistryWatch_pin21_served_registry_against_the_new_pin_shows_digest_dr
 	w.Start()
 	w.Wait()
 	ws := warns(buf.String())
-	if len(ws) != 18 {
-		t.Fatalf("want digest drift + 17 operation drift warnings: %q", ws)
+	if len(ws) != 22 {
+		t.Fatalf("want digest drift + 21 operation drift warnings: %q", ws)
 	}
 	if !strings.Contains(buf.String(), "registry digest drift") {
 		t.Errorf("no schema digest drift line: %s", buf)
@@ -750,8 +840,8 @@ func TestRegistryWatch_5376c7c1_served_registry_against_the_new_pin_shows_digest
 	w.Start()
 	w.Wait()
 	ws := warns(buf.String())
-	if len(ws) != 17 {
-		t.Fatalf("want digest drift + 16 operation drift warnings: %q", ws)
+	if len(ws) != 21 {
+		t.Fatalf("want digest drift + 20 operation drift warnings: %q", ws)
 	}
 	if !strings.Contains(buf.String(), "registry digest drift") {
 		t.Errorf("no schema digest drift line: %s", buf)
