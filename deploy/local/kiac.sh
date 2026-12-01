@@ -24,6 +24,7 @@
 #   deploy/local/kiac.sh doctor
 #   deploy/local/kiac.sh up
 #   deploy/local/kiac.sh kubeconfig
+#   deploy/local/kiac.sh refresh-kubeconfig
 #   deploy/local/kiac.sh build-image <tag> <context> [dockerfile]
 #   deploy/local/kiac.sh load-image <image> [image...]
 #   deploy/local/kiac.sh down
@@ -69,7 +70,7 @@ log() { printf '[kiac.sh] %s\n' "$*" >&2; }
 die() { printf '[kiac.sh] ERROR: %s\n' "$*" >&2; exit 1; }
 
 usage() {
-  sed -n '2,43p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
+  sed -n '2,44p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
   exit 2
 }
 
@@ -156,6 +157,23 @@ cmd_kubeconfig() {
   printf '%s\n' "$KUBECONFIG_PATH"
 }
 
+# A `kiac resume` moves the node VM's IP and heals ~/.kube/config (context
+# kiac-<cluster>) but not the isolated kubeconfig; this rewrites it from that
+# context (CHAOS-4514).
+cmd_refresh_kubeconfig() {
+  cluster_exists || die "cluster '$CLUSTER_NAME' does not exist; run 'kiac.sh up' first"
+  local ctx="kiac-$CLUSTER_NAME" tmpfile
+  mkdir -p "$(dirname "$KUBECONFIG_PATH")"
+  tmpfile="$(mktemp "$KUBECONFIG_PATH.XXXXXX")"
+  if ! kubectl config view --minify --flatten --context "$ctx" >"$tmpfile" || [[ ! -s "$tmpfile" ]]; then
+    rm -f "$tmpfile"
+    die "could not read context '$ctx' from the default kubeconfig; was the cluster created on this host?"
+  fi
+  chmod 600 "$tmpfile"
+  mv "$tmpfile" "$KUBECONFIG_PATH"
+  log "wrote $KUBECONFIG_PATH from context '$ctx'"
+}
+
 cmd_build_image() {
   [[ $# -ge 2 ]] || die "usage: kiac.sh build-image <tag> <context> [dockerfile]"
   local tag="$1" context="$2" dockerfile="${3:-}"
@@ -184,6 +202,7 @@ case "${1:-}" in
   up) shift; cmd_up "$@" ;;
   down) shift; cmd_down "$@" ;;
   kubeconfig) shift; cmd_kubeconfig "$@" ;;
+  refresh-kubeconfig) shift; cmd_refresh_kubeconfig "$@" ;;
   build-image) shift; cmd_build_image "$@" ;;
   load-image) shift; cmd_load_image "$@" ;;
   -h|--help|help|"") usage ;;

@@ -439,6 +439,7 @@ shard-plan:
 trial-data-checks:
 	bash deploy/local/test-restore-clickhouse-name.sh
 	bash deploy/local/test-restore-view-check.sh
+	bash deploy/local/test-kiac-refresh-kubeconfig.sh
 
 canonical-receipts:
 	bash scripts/e2e/test-canonical-receipts.sh
