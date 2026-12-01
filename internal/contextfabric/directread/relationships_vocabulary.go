@@ -17,8 +17,8 @@ func RelationshipsAxisVocabulary() []string {
 	return []string{RelationshipsAxisCurrent, RelationshipsAxisAsOf}
 }
 
-// validateServedRelationshipsVocabulary refuses a response whose axis or link
-// tier is outside the served sets, whatever built the value.
+// validateServedRelationshipsVocabulary refuses a response whose axis, link
+// tier or basis is outside the served sets, whatever built the value.
 func validateServedRelationshipsVocabulary(response RelationshipsResponse) error {
 	if !slices.Contains(RelationshipsAxisVocabulary(), response.Effective.Axis) {
 		return fmt.Errorf("effective.axis %q is outside the served set", response.Effective.Axis)
@@ -26,6 +26,9 @@ func validateServedRelationshipsVocabulary(response RelationshipsResponse) error
 	for _, edge := range response.Edges {
 		if tier := edge.Provenance.LinkTier; tier != "" && !slices.Contains(LinkTierVocabulary(), tier) {
 			return fmt.Errorf("provenance.link_tier %q is outside the served set", tier)
+		}
+		if basis := edge.Basis; basis != "" && !slices.Contains(OwnedByTeamBasisVocabulary(), basis) {
+			return fmt.Errorf("basis %q is outside the served set", basis)
 		}
 	}
 	return nil

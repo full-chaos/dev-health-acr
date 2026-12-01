@@ -33,6 +33,7 @@
         "label": "Payments"
       },
       "fact": "Repository payments-api is owned by team Payments.",
+      "basis": "ownership",
       "provenance": {
         "source": "work_graph",
         "source_version": "v1",

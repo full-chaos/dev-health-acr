@@ -262,6 +262,15 @@ func init() {
 			exhaustive: true,
 		},
 		outputVocabulary{
+			name:           "basis",
+			kind:           vocabAdditive,
+			clientValidate: "none: the sidecar passes data tool responses through as raw JSON and validates no field of them",
+			sites:          []string{"read_relationships:edges.items.basis"},
+			// schema: "ownership", "attribution"
+			goSet:      directread.OwnedByTeamBasisVocabulary(),
+			exhaustive: true,
+		},
+		outputVocabulary{
 			name:           "truncated_by",
 			kind:           vocabAdditive,
 			clientValidate: "none: the sidecar passes data tool responses through as raw JSON and validates no field of them",
