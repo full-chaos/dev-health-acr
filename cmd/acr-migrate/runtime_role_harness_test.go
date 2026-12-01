@@ -57,6 +57,11 @@ func newRuntimeRoleDatabase(t *testing.T, ctx context.Context, options runtimeRo
 		_, err = owner.ExecContext(ctx, statement)
 		require.NoError(t, err)
 	}
+	if options.SkipGrant {
+		// The operator's own provisioning, which grant-runtime-acl would otherwise do.
+		_, err = owner.ExecContext(ctx, `GRANT USAGE ON SCHEMA acr TO `+dbacl.QuoteIdent(options.Role))
+		require.NoError(t, err)
+	}
 	var defaultPrivileges int
 	require.NoError(t, owner.QueryRowContext(ctx, `SELECT count(*) FROM pg_default_acl`).Scan(&defaultPrivileges))
 	require.Zero(t, defaultPrivileges, "no default privileges: a missing grant must show up as permission denied")
