@@ -724,19 +724,18 @@ func causeCounts(teams []contextfabric.SubjectRef, cause map[string]emptyCause) 
 }
 
 // teamZeroEffort is a team whose owned repositories hold work units in the
-// window, all with zero persisted effort.
+// window, all with no theme weights.
 type teamZeroEffort struct {
 	subject contextfabric.SubjectRef
 	units   int64
 }
 
 // investmentTeamEffortNotMeasurableOwnReason is the per-team reason of a team
-// whose units all carry zero effort. Effort is not measurable from this data
-// (no line counts, no linked commits, no cycle times). A unit whose commit
-// statistics were capped or never synced reads as effort 0, the same as a
-// measured zero: no partial marker is persisted, so the two are not told apart.
+// whose units all lack theme weights. A unit weighs 1 whatever its persisted
+// effort, so the cause is the empty theme distribution, not zero effort. The
+// token keeps its name.
 func investmentTeamEffortNotMeasurableOwnReason(units int64) string {
-	return fmt.Sprintf("%s: %d work unit(s) attributed to the team's owned repositories in the requested window, all with zero persisted effort; effort not measurable (no line counts, no linked commits, no cycle times); an unmeasured or capped unit is not told apart from a measured zero, and no mix is served", investmentTeamEffortNotMeasurable, units)
+	return fmt.Sprintf("%s: %d work unit(s) attributed to the team's owned repositories in the requested window, all with no theme weights (every unit weighs 1, but no unit carries a positive theme share); no mix is served", investmentTeamEffortNotMeasurable, units)
 }
 
 // investmentMixNoOwnedCauses splits the "no owned repository" clause of the mix
@@ -774,7 +773,7 @@ func investmentMixUnavailableReason(unavailable, noOwned int, noEffort []teamZer
 		for _, z := range noEffort {
 			units += z.units
 		}
-		reason += fmt.Sprintf("; %s for %d: the team's owned repositories hold %d work unit(s) in the requested window, all with zero persisted effort; effort not measurable (no line counts, no linked commits, no cycle times); an unmeasured or capped unit is not told apart from a measured zero", investmentTeamEffortNotMeasurable, len(noEffort), units)
+		reason += fmt.Sprintf("; %s for %d: the team's owned repositories hold %d work unit(s) in the requested window, all with no theme weights (every unit weighs 1, but no unit carries a positive theme share)", investmentTeamEffortNotMeasurable, len(noEffort), units)
 	}
 	causedTotal := 0
 	for _, token := range []string{investmentUnitsUncategorized, investmentTeamUnitsOutsideRun, investmentTeamUnitsUnattrib} {
