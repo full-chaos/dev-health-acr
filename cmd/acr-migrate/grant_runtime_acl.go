@@ -84,6 +84,9 @@ func grantRuntimeACL(ctx context.Context, db *sql.DB, runtimeDSN string, feature
 		if role == "" {
 			return fmt.Errorf("runtime DSN has no username")
 		}
+		if err := grantSchemaUsage(ctx, db, role); err != nil {
+			return err
+		}
 		// Only a NUL byte is unsafe in a double-quoted identifier; every
 		// embedded `"` is doubled by QuoteIdent.
 		if strings.ContainsRune(role, 0) {
@@ -210,6 +213,9 @@ func grantPurgeACL(ctx context.Context, db *sql.DB, purgeDSN, runtimeDSN, migrat
 		return err
 	}
 	for _, role := range roles {
+		if err := grantSchemaUsage(ctx, db, role); err != nil {
+			return err
+		}
 		for _, statement := range dbacl.PurgeGrantStatements(dbacl.QuoteIdent(role)) {
 			if _, err := db.ExecContext(ctx, statement.SQL); err != nil {
 				return fmt.Errorf("grant privileges on acr.%s to the purge role: %w", statement.Table, err)
@@ -218,4 +224,13 @@ func grantPurgeACL(ctx context.Context, db *sql.DB, purgeDSN, runtimeDSN, migrat
 	}
 	_, err = fmt.Fprintf(output, "granted the org purge privileges (%d tables) to %s\n", len(dbacl.PurgeGrants), strings.Join(roles, ", "))
 	return err
+}
+
+// grantSchemaUsage gives a role USAGE on schema acr, which every table privilege
+// needs. The migration role owns the schema, so it may grant it; a repeat is a no-op.
+func grantSchemaUsage(ctx context.Context, db *sql.DB, role string) error {
+	if _, err := db.ExecContext(ctx, `GRANT USAGE ON SCHEMA acr TO `+dbacl.QuoteIdent(role)); err != nil {
+		return fmt.Errorf("grant usage on schema acr to %s: %w", role, err)
+	}
+	return nil
 }

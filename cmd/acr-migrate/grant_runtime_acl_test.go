@@ -46,8 +46,6 @@ func TestGrantRuntimeACL_deviceGrantsRoundTrip(t *testing.T) {
 	require.NoError(t, err)
 	_, err = rawDB.ExecContext(ctx, `GRANT CONNECT ON DATABASE acr TO acr_mcp_runtime_test`)
 	require.NoError(t, err)
-	_, err = rawDB.ExecContext(ctx, `GRANT USAGE ON SCHEMA acr TO acr_mcp_runtime_test`)
-	require.NoError(t, err)
 
 	runtimeConfig, err := pgx.ParseConfig(migrationDSN)
 	require.NoError(t, err)
