@@ -167,7 +167,11 @@ type ServedEdge struct {
 	// Active is set on BLOCKS edges only: true when the blocking (from) end
 	// is not done or canceled, false when it is. Absent when that end's
 	// status is unknown.
-	Active     *bool              `json:"active,omitempty"`
+	Active *bool `json:"active,omitempty"`
+	// Basis is set on OWNED_BY_TEAM edges only: ownership from a project or a
+	// repository, attribution (not ownership) from a work item. Absent on
+	// every other type and on an OWNED_BY_TEAM edge from any other kind.
+	Basis      string             `json:"basis,omitempty"`
 	Provenance RelationshipSource `json:"provenance"`
 }
 
@@ -794,6 +798,7 @@ func (r *RelationshipsReader) gateEdges(ctx context.Context, principal storage.P
 			From:           fromEnd,
 			To:             toEnd,
 			Active:         active,
+			Basis:          ownedByTeamBasis(candidate),
 			Fact:           contextfabric.RepairRawEdgeFact(graphrank.StringAttribute(candidate.Attributes, "fact"), candidate.RelationType, candidate.From.Subject, candidate.To.Subject),
 			Provenance: RelationshipSource{
 				Source:          "acr_graph",
@@ -831,6 +836,32 @@ var linkTierVocabulary = []string{contextfabric.TreeLinkTierExplicitText, contex
 
 // LinkTierVocabulary is the set of provenance.link_tier values read_relationships serves.
 func LinkTierVocabulary() []string { return slices.Clone(linkTierVocabulary) }
+
+// The edges[].basis values of an OWNED_BY_TEAM edge.
+const (
+	OwnedByTeamBasisOwnership   = "ownership"
+	OwnedByTeamBasisAttribution = "attribution"
+)
+
+// OwnedByTeamBasisVocabulary is the set of edges[].basis values read_relationships serves.
+func OwnedByTeamBasisVocabulary() []string {
+	return []string{OwnedByTeamBasisOwnership, OwnedByTeamBasisAttribution}
+}
+
+// ownedByTeamBasis reads the basis of an OWNED_BY_TEAM edge from its from end
+// kind: the work item edge is projected from work_item_team_attributions.
+func ownedByTeamBasis(candidate EdgeCandidate) string {
+	if candidate.RelationType != string(contractsv1.ContextFabricRelationshipOwnedByTeam) {
+		return ""
+	}
+	switch candidate.From.Subject.Kind {
+	case contractsv1.ContextFabricSubjectProject, contractsv1.ContextFabricSubjectRepository:
+		return OwnedByTeamBasisOwnership
+	case contractsv1.ContextFabricSubjectWorkItem:
+		return OwnedByTeamBasisAttribution
+	}
+	return ""
+}
 
 const (
 	workItemStatusProperty = "property_status"

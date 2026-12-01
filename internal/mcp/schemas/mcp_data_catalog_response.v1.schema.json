@@ -407,6 +407,10 @@
               "produced": {
                 "type": "boolean",
                 "description": "False when no source of this build writes the type."
+              },
+              "description": {
+                "type": "string",
+                "description": "What an edge of this type means when its end kinds alone do not say. Absent for most types."
               }
             }
           }

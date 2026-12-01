@@ -263,6 +263,14 @@
             "type": "boolean",
             "description": "BLOCKS edges only. True when the blocking (from) end is not done or canceled; false when it is. Absent when that end's status is unknown."
           },
+          "basis": {
+            "description": "OWNED_BY_TEAM edges only. ownership: the from end is a project or a repository the team owns. attribution: the from end is a work item attributed to the team (attribution, not ownership). Absent on every other type. Open vocabulary; documented values: ownership, attribution. A client must tolerate values it does not know.",
+            "type": "string",
+            "x-documented-values": [
+              "ownership",
+              "attribution"
+            ]
+          },
           "provenance": {
             "type": "object",
             "required": [

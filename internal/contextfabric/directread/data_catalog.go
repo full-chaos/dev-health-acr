@@ -316,6 +316,9 @@ type CatalogRelationship struct {
 	// Produced is false for a type in the closed vocabulary that no
 	// projection source of this build writes.
 	Produced bool `json:"produced"`
+	// Description says what an edge of the type means when its ends alone
+	// do not. Absent for most types.
+	Description string `json:"description,omitempty"`
 }
 
 // CatalogLimits is the limits section.
@@ -473,7 +476,7 @@ var catalogRelationshipEnds = map[contractsv1.ContextFabricRelationshipType]Cata
 	contractsv1.ContextFabricRelationshipRelatesTo:              {SourceKinds: []string{"work_item"}, TargetKinds: []string{"work_item"}, Produced: true},
 	contractsv1.ContextFabricRelationshipDuplicates:             {SourceKinds: []string{"work_item"}, TargetKinds: []string{"work_item"}, Produced: true},
 	contractsv1.ContextFabricRelationshipBelongsToProject:       {SourceKinds: []string{"pull_request", "work_item"}, TargetKinds: []string{"project"}, Produced: true},
-	contractsv1.ContextFabricRelationshipOwnedByTeam:            {SourceKinds: []string{"project", "repository", "work_item"}, TargetKinds: []string{"team"}, Produced: true},
+	contractsv1.ContextFabricRelationshipOwnedByTeam:            {SourceKinds: []string{"project", "repository", "work_item"}, TargetKinds: []string{"team"}, Produced: true, Description: CatalogOwnedByTeamDescription},
 	contractsv1.ContextFabricRelationshipLinksPullRequest:       {SourceKinds: []string{"work_item"}, TargetKinds: []string{"pull_request"}, Produced: true},
 }
 
@@ -493,6 +496,9 @@ var catalogRelationshipOrder = []contractsv1.ContextFabricRelationshipType{
 	contractsv1.ContextFabricRelationshipOwnedByTeam,
 	contractsv1.ContextFabricRelationshipLinksPullRequest,
 }
+
+// CatalogOwnedByTeamDescription is the meaning of an OWNED_BY_TEAM edge.
+const CatalogOwnedByTeamDescription = "From a project or a repository: ownership. From a work item: attribution (not ownership), from the work item's team attribution. read_relationships names which in each edge's basis."
 
 // CatalogRelationshipNote is the fixed meaning line of the relationships
 // section (design C.6).
@@ -735,7 +741,7 @@ func buildCatalogRelationships() *CatalogRelationships {
 	for _, t := range catalogRelationshipOrder {
 		ends := catalogRelationshipEnds[t]
 		section.Types = append(section.Types, CatalogRelationship{
-			Type: string(t), SourceKinds: append([]string{}, ends.SourceKinds...), TargetKinds: append([]string{}, ends.TargetKinds...), Produced: ends.Produced,
+			Type: string(t), SourceKinds: append([]string{}, ends.SourceKinds...), TargetKinds: append([]string{}, ends.TargetKinds...), Produced: ends.Produced, Description: ends.Description,
 		})
 	}
 	return section
