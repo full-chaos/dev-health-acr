@@ -99,7 +99,13 @@ func TestQueryClientStatusMappingAndNoUpstreamText(t *testing.T) {
 				time.Sleep(tc.delay)
 				return tc.status, tc.body
 			})
-			client, err := directread.NewHTTPQueryClient(u.server.URL, 150*time.Millisecond)
+			// Only the timeout arm needs a short client timeout; every other
+			// arm gets a wide margin so a slow race runner cannot expire it.
+			clientTimeout := 30 * time.Second
+			if tc.delay > 0 {
+				clientTimeout = 150 * time.Millisecond
+			}
+			client, err := directread.NewHTTPQueryClient(u.server.URL, clientTimeout)
 			if err != nil {
 				t.Fatal(err)
 			}
