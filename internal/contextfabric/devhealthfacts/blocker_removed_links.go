@@ -13,7 +13,7 @@ import (
 // statements carry the ended keys in a NOT IN subquery, never as rows). It is
 // telemetry only: a failed read logs nothing and never fails the blocker read.
 func (p *BlockersProvider) readBlockerRemovedLinks(ctx context.Context, orgID string, settings readers.Settings) {
-	statement := readers.WithSettings(relationcurrent.BlockerRemovedByProviderSQL(), settings)
+	statement := blockerStatement(relationcurrent.BlockerRemovedByProviderSQL(), settings)
 	counts := map[string]int64{}
 	if err := readers.QueryOrgScopedNamed(ctx, p.facts.client, "ReadBlockerRemovedLinks", statement, orgID, nil, func(row readers.RowScanner) error {
 		var provider string
