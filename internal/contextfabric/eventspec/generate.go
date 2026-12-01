@@ -604,6 +604,66 @@ func goVarName(e Event) string {
 		return "ModelCallRetryDecision"
 	case UnknownWindowPickDropped.ID:
 		return "UnknownWindowPickDropped"
+	case NarrowingRetryLostDeadline.ID:
+		return "NarrowingRetryLostDeadline"
+	case ReadOriginStateSkippedNotAFactRead.ID:
+		return "ReadOriginStateSkippedNotAFactRead"
+	case ReadOriginStateContractRefused.ID:
+		return "ReadOriginStateContractRefused"
+	case ReadOriginStateNoServedSource.ID:
+		return "ReadOriginStateNoServedSource"
+	case ReadOriginStateUnrootedRead.ID:
+		return "ReadOriginStateUnrootedRead"
+	case CoverageEntriesOverBound.ID:
+		return "CoverageEntriesOverBound"
+	case ClientSynthesisInputBoundPass.ID:
+		return "ClientSynthesisInputBoundPass"
+	case DerivedNumberPhrasing.ID:
+		return "DerivedNumberPhrasing"
+	case FactsOnlyNotServed.ID:
+		return "FactsOnlyNotServed"
+	case DegradedWithoutLimitation.ID:
+		return "DegradedWithoutLimitation"
+	case ModelFailureDetailNotFiled.ID:
+		return "ModelFailureDetailNotFiled"
+	case CoverageDisclosureGuardDiscarded.ID:
+		return "CoverageDisclosureGuardDiscarded"
+	case CoverageDetailsNotReconciled.ID:
+		return "CoverageDetailsNotReconciled"
+	case SynthesisCoverageDetailsNotFiled.ID:
+		return "SynthesisCoverageDetailsNotFiled"
+	case ReadPlannerReceiptSinkFailed.ID:
+		return "ReadPlannerReceiptSinkFailed"
+	case ReadPlannerDecision.ID:
+		return "ReadPlannerDecision"
+	case ReadRequirementUnrecognisedQuantifier.ID:
+		return "ReadRequirementUnrecognisedQuantifier"
+	case ReadRequirementNoPopulationOwner.ID:
+		return "ReadRequirementNoPopulationOwner"
+	case ReadRequirementNoPopulationEvidence.ID:
+		return "ReadRequirementNoPopulationEvidence"
+	case ReadRequirementUndeclaredCoverageCode.ID:
+		return "ReadRequirementUndeclaredCoverageCode"
+	case DegradedAnswerWithheldScores.ID:
+		return "DegradedAnswerWithheldScores"
+	case ScoreDependentItemsDropped.ID:
+		return "ScoreDependentItemsDropped"
+	case AnswerItemLeftWithoutClaim.ID:
+		return "AnswerItemLeftWithoutClaim"
+	case SynthesisWithheldScores.ID:
+		return "SynthesisWithheldScores"
+	case UngroundedItemsDropped.ID:
+		return "UngroundedItemsDropped"
+	case OfferPhrasingOutcome.ID:
+		return "OfferPhrasingOutcome"
+	case SynthesisInputBounded.ID:
+		return "SynthesisInputBounded"
+	case SynthesisInputExhausted.ID:
+		return "SynthesisInputExhausted"
+	case SynthesisInputHeadroom.ID:
+		return "SynthesisInputHeadroom"
+	case SynthesisModelFailureServed.ID:
+		return "SynthesisModelFailureServed"
 	default:
 		panic("eventspec: goVarName has no mapping for " + e.ID + " -- add one before regenerating")
 	}

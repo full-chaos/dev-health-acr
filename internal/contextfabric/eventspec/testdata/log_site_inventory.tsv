@@ -1,18 +1,18 @@
 path	func	method	count	message	class	events	owner	reason
 chaos4171_offer_phrasing.go	Phrase	WarnContext	1	context fabric offer phrasing receipt sink failed	declared	contextfabric.offer_phrasing_receipt_sink_failed	contextfabric	
 chaos4171_offer_phrasing.go	logGuardDecision	InfoContext	1	context fabric offer phrasing guard decision	declared	contextfabric.offer_phrasing_guard_decision	contextfabric	
-chaos4636_budget_stage3.go	fitAssembledResult	InfoContext	1	context fabric narrowing retry lost the deadline	uncertified_decision		contextfabric	decision line added after the certification groups were drawn; declaring it is filed separately
-chaos5285_group_read.go	readOriginStateCoverage	Debug	1	context fabric read origin state skipped an observation	uncertified_decision		contextfabric	decision line added after the certification groups were drawn; declaring it is filed separately
-chaos5285_group_read.go	readOriginStateCoverage	Warn	1	context fabric read origin state could not name the read that differs	uncertified_decision		contextfabric	decision line added after the certification groups were drawn; declaring it is filed separately
-chaos5285_group_read.go	readOriginStateCoverage	Warn	1	context fabric read origin state has no served source to differ from	uncertified_decision		contextfabric	decision line added after the certification groups were drawn; declaring it is filed separately
-chaos5285_group_read.go	readOriginStateCoverage	Warn	1	context fabric read origin state skipped an observation	uncertified_decision		contextfabric	decision line added after the certification groups were drawn; declaring it is filed separately
-chaos5612_coverage_entries_cap.go	capCoverageEntriesToWriteBound	Warn	1	context_fabric: coverage entries over the bound, degrading entries left out	uncertified_decision		contextfabric	decision line added after the certification groups were drawn; declaring it is filed separately
+chaos4636_budget_stage3.go	fitAssembledResult	InfoContext	1	context fabric narrowing retry lost the deadline	declared	contextfabric.narrowing_retry_lost_deadline	contextfabric	
+chaos5285_group_read.go	readOriginStateCoverage	Debug	1	context fabric read origin state skipped an observation	declared	contextfabric.read_origin_state_contract_refused,contextfabric.read_origin_state_skipped_not_a_fact_read	contextfabric	
+chaos5285_group_read.go	readOriginStateCoverage	Warn	1	context fabric read origin state could not name the read that differs	declared	contextfabric.read_origin_state_unrooted_read	contextfabric	
+chaos5285_group_read.go	readOriginStateCoverage	Warn	1	context fabric read origin state has no served source to differ from	declared	contextfabric.read_origin_state_no_served_source	contextfabric	
+chaos5285_group_read.go	readOriginStateCoverage	Warn	1	context fabric read origin state skipped an observation	declared	contextfabric.read_origin_state_contract_refused,contextfabric.read_origin_state_skipped_not_a_fact_read	contextfabric	
+chaos5612_coverage_entries_cap.go	capCoverageEntriesToWriteBound	Warn	1	context_fabric: coverage entries over the bound, degrading entries left out	declared	contextfabric.coverage_entries_over_bound	contextfabric	
 client_synthesis.go	RecordClientSynthesisDecision	Log	1	context fabric client synthesis decision	declared	contextfabric.client_synthesis_decision	contextfabric	
 client_synthesis.go	RecordSuppliedSynthesisDecision	Log	1	context fabric supplied synthesis decision	declared	contextfabric.supplied_synthesis_decision	contextfabric	
-client_synthesis.go	encodeWithinInputBound	DebugContext	1	context_fabric: client synthesis input bound pass	uncertified_decision		contextfabric	decision line added after the certification groups were drawn; declaring it is filed separately
+client_synthesis.go	encodeWithinInputBound	DebugContext	1	context_fabric: client synthesis input bound pass	declared	contextfabric.client_synthesis_input_bound_pass	contextfabric	
 columnprobe/columnprobe.go	Available	InfoContext	1	<fmt.Sprintf("column_probe_answered: probe=%s table=%s", p.name, p.table)>	dynamic		columnprobe	the probe message is formatted with the probe and table names; an operational read probe report
 columnprobe/columnprobe.go	Available	WarnContext	1	<fmt.Sprintf("column_probe_failed: probe=%s table=%s cause_type=%T; the reader uses the older table shape for this call", p.name, p.table, err)>	dynamic		columnprobe	the probe message is formatted with the probe and table names; an operational read probe report
-derived_number_phrasing.go	RecordDerivedNumberPhrasing	InfoContext	1	context fabric derived number phrasing	uncertified_decision		contextfabric	decision line added after the certification groups were drawn; declaring it is filed separately
+derived_number_phrasing.go	RecordDerivedNumberPhrasing	InfoContext	1	context fabric derived number phrasing	declared	contextfabric.derived_number_phrasing	contextfabric	
 detail_tables_telemetry.go	RecordDetailTablesAttached	InfoContext	1	context fabric detail tables attached	declared	contextfabric.detail_tables_attached	contextfabric	
 devhealthfacts/blocker_authorization.go	logBlockerAuthorization	Log	1	devhealthfacts.blocker_authorization	operational		devhealthfacts	authorization basis report of the blocker read (mode, authorized endpoint count, bound); it logs a query-plan choice (shape and count) and does not decide the answer
 devhealthfacts/deficiencies.go	ReadFacts	Info	1	devhealthfacts.rule_basis_day_absent	declared	devhealthfacts.rule_basis_day_absent	devhealthfacts	
@@ -138,7 +138,7 @@ fact_registry.go	recordFactTableDeclarations	InfoContext	1	context fabric fact t
 fact_registry.go	recordFactTableDeclarations	InfoContext	1	context fabric fact table declarations capped	declared	contextfabric.fact_table_declarations_capped	contextfabric	
 fact_registry.go	recordFactTableDeclarations	WarnContext	1	context fabric fact table declaration rejected	declared	contextfabric.fact_table_declaration_rejected	contextfabric	
 factoracle/planes.go	fail	Error	1	<w>	dynamic		factoracle	the oracle writes a message it was handed; an offline measurement tool, never a pull request gate
-facts_only_deadline.go	logFactsOnlyFault	WarnContext	1	context fabric facts-only answer not served	uncertified_decision		contextfabric	decision line added after the certification groups were drawn; declaring it is filed separately
+facts_only_deadline.go	logFactsOnlyFault	WarnContext	1	context fabric facts-only answer not served	declared	contextfabric.facts_only_not_served	contextfabric	
 falkorgraph/config.go	RecordCohortDeniedByAuthorization	Warn	1	context_fabric: cohort members denied by authorization	declared	falkorgraph.cohort_denied_by_authorization	falkorgraph	
 falkorgraph/config.go	RecordCohortExactNameCensusGate	Info	1	context_fabric: cohort exact-name census gate	declared	falkorgraph.cohort_exact_name_census_gate	falkorgraph	
 falkorgraph/config.go	RecordCohortKindBasis	Info	1	context_fabric: cohort kind basis	declared	falkorgraph.cohort_kind_basis	falkorgraph	
@@ -280,10 +280,10 @@ lifecycle.go	RecordResolvedGraphKey	Info	1	context_fabric: resolved graph key	op
 lifecycle.go	RecordStartupPrefixAssertion	Error	1	context_fabric: startup graph key prefix assertion FAILED -- resolved prefix is empty	operational		contextfabric	graph lifecycle step of the build-aside-and-swap epoch state machine: what the lifecycle did, not an answer decision
 lifecycle.go	RecordStartupPrefixAssertion	Info	1	context_fabric: startup graph key prefix assertion passed	operational		contextfabric	graph lifecycle step of the build-aside-and-swap epoch state machine: what the lifecycle did, not an answer decision
 limitation_displacement.go	RecordLimitationDisclosureSkipped	Warn	1	context fabric limitation disclosure skipped	declared	contextfabric.limitation_disclosure_skipped	contextfabric	
-member_status.go	withDegradedLimitationFallback	Warn	1	context_fabric: a degraded answer reached assembly without a limitation of its own	uncertified_decision		contextfabric	decision line added after the certification groups were drawn; declaring it is filed separately
-model_runtime.go	composeSynthesisResult	Error	1	context_fabric: model failure coverage detail not filed, the answer is recognised by its warning	uncertified_decision		contextfabric	decision line added after the certification groups were drawn; declaring it is filed separately
-model_runtime.go	composeSynthesisResult	Warn	1	context_fabric: coverage disclosure guard discarded the model's whole disclosure set	uncertified_decision		contextfabric	decision line added after the certification groups were drawn; declaring it is filed separately
-model_runtime.go	mergeCoverageDetails	Warn	1	context_fabric: coverage detail derivation did not reconcile with degraded_reasons, dropping structured details	uncertified_decision		contextfabric	decision line added after the certification groups were drawn; declaring it is filed separately
+member_status.go	withDegradedLimitationFallback	Warn	1	context_fabric: a degraded answer reached assembly without a limitation of its own	declared	contextfabric.degraded_without_limitation	contextfabric	
+model_runtime.go	composeSynthesisResult	Error	1	context_fabric: model failure coverage detail not filed, the answer is recognised by its warning	declared	contextfabric.model_failure_detail_not_filed	contextfabric	
+model_runtime.go	composeSynthesisResult	Warn	1	context_fabric: coverage disclosure guard discarded the model's whole disclosure set	declared	contextfabric.coverage_disclosure_guard_discarded	contextfabric	
+model_runtime.go	mergeCoverageDetails	Warn	1	context_fabric: coverage detail derivation did not reconcile with degraded_reasons, dropping structured details	declared	contextfabric.coverage_details_not_reconciled	contextfabric	
 modelprovider/provider.go	newPrimaryRuntime	InfoContext	1	context fabric model clients built	operational		modelprovider	model client construction report at startup
 modelprovider/public_refusal_log.go	warn	WarnContext	1	context fabric BYO model endpoint refused: non-public address	operational		modelprovider	refusal of a BYO model endpoint with a non-public address at client build
 modelruntimeresolver/chaos5638_sampled.go	logNotSampled	WarnContext	1	context fabric model runtime does not support per-sample interpretation	declared	modelruntimeresolver.runtime_not_sampled	modelruntimeresolver	
@@ -398,12 +398,12 @@ projectionrun/graph_count_check.go	checkNodeCounts	WarnContext	1	context_fabric:
 projectionrun/graph_count_check.go	checkNodeCounts	WarnContext	3	context_fabric: projection count check failed	operational		projectionrun	projection worker step (build, retire, rollback, recovery, freshness, tick): what the worker did, not an answer decision
 projectionrun/graph_count_check.go	checkUnknownSource	Log	1	context_fabric: graph_count_owned_marker_absent	operational		projectionrun	projection worker step (build, retire, rollback, recovery, freshness, tick): what the worker did, not an answer decision
 projectionrun/graph_count_check.go	compareAgainstTotals	WarnContext	1	context_fabric: graph_below_source_lower_bound	operational		projectionrun	projection worker step (build, retire, rollback, recovery, freshness, tick): what the worker did, not an answer decision
-read_planner.go	PlanReads	WarnContext	1	context fabric read planner receipt sink failed	uncertified_decision		contextfabric	decision line added after the certification groups were drawn; declaring it is filed separately
-read_planner.go	logDecision	InfoContext	1	context fabric read planner decision	uncertified_decision		contextfabric	decision line added after the certification groups were drawn; declaring it is filed separately
-read_requirement_evaluation.go	appendReadRequirementEvaluationsWithCover	Warn	1	context fabric read requirement carried an unrecognised completion quantifier	uncertified_decision		contextfabric	decision line added after the certification groups were drawn; declaring it is filed separately
-read_requirement_evaluation.go	readRequirementOutcomeRow	Warn	1	context fabric distributive read requirement has no population owner	uncertified_decision		contextfabric	decision line added after the certification groups were drawn; declaring it is filed separately
-read_requirement_evaluation.go	readRequirementOutcomeRow	Warn	1	context fabric distributive read requirement reached the evaluator with no population evidence	uncertified_decision		contextfabric	decision line added after the certification groups were drawn; declaring it is filed separately
-read_requirement_evaluation.go	readRequirementOutcomeRow	Warn	1	context fabric read requirement carried an undeclared coverage code	uncertified_decision		contextfabric	decision line added after the certification groups were drawn; declaring it is filed separately
+read_planner.go	PlanReads	WarnContext	1	context fabric read planner receipt sink failed	declared	contextfabric.read_planner_receipt_sink_failed	contextfabric	
+read_planner.go	logDecision	InfoContext	1	context fabric read planner decision	declared	contextfabric.read_planner_decision	contextfabric	
+read_requirement_evaluation.go	appendReadRequirementEvaluationsWithCover	Warn	1	context fabric read requirement carried an unrecognised completion quantifier	declared	contextfabric.read_requirement_unrecognised_quantifier	contextfabric	
+read_requirement_evaluation.go	readRequirementOutcomeRow	Warn	1	context fabric distributive read requirement has no population owner	declared	contextfabric.read_requirement_no_population_owner	contextfabric	
+read_requirement_evaluation.go	readRequirementOutcomeRow	Warn	1	context fabric distributive read requirement reached the evaluator with no population evidence	declared	contextfabric.read_requirement_no_population_evidence	contextfabric	
+read_requirement_evaluation.go	readRequirementOutcomeRow	Warn	1	context fabric read requirement carried an undeclared coverage code	declared	contextfabric.read_requirement_undeclared_coverage_code	contextfabric	
 semantic_state_telemetry.go	RecordAnchorBindingTransition	InfoContext	1	context fabric anchor binding transition	declared	contextfabric.anchor_binding_transition	contextfabric	
 semantic_state_telemetry.go	RecordSemanticStatePersistence	InfoContext	1	context fabric semantic state persistence	declared	contextfabric.semantic_state_persistence	contextfabric	
 semantic_state_telemetry.go	RecordTerminalSaveSkipped	ErrorContext	1	context fabric terminal save skipped	declared	contextfabric.terminal_save_skipped	contextfabric	
@@ -412,12 +412,12 @@ submission.go	RecordReservedResultIDMintedAgain	InfoContext	1	context fabric res
 submission.go	RecordSubmissionUnsaved	InfoContext	1	context fabric submission unsaved	operational		contextfabric	submission record store report of a reserved or unsaved result
 submission.go	RecordSubmissionUnsaved	WarnContext	1	context fabric submission unsaved	operational		contextfabric	submission record store report of a reserved or unsaved result
 synthesis_detail_table_rows_telemetry.go	RecordSynthesisDetailTableRows	DebugContext	1	context fabric synthesis detail table rows	declared	contextfabric.synthesis_detail_table_rows	contextfabric	
-synthesis_input_bound.go	appendServerCoverageDetails	Warn	1	context_fabric: synthesis coverage details not filed, coverage details do not pair with degraded_reasons	uncertified_decision		contextfabric	decision line added after the certification groups were drawn; declaring it is filed separately
-synthesis_model_failure.go	recordWithheldScores	InfoContext	1	context fabric degraded answer withheld scores without their drivers	uncertified_decision		contextfabric	decision line added after the certification groups were drawn; declaring it is filed separately
-synthesis_score_k7.go	RecordScoreDependentItemsDropped	InfoContext	1	context fabric answer left out items resting only on a withheld score	uncertified_decision		contextfabric	decision line added after the certification groups were drawn; declaring it is filed separately
-synthesis_score_k7.go	dropItemsLeftWithoutTheirClaim	DebugContext	1	context fabric answer item left out: its only claim was a withheld score	uncertified_decision		contextfabric	decision line added after the certification groups were drawn; declaring it is filed separately
-synthesis_score_k7.go	recordScoresWithheld	InfoContext	1	context fabric synthesis withheld scores without their drivers	uncertified_decision		contextfabric	decision line added after the certification groups were drawn; declaring it is filed separately
-synthesis_ungrounded_drop.go	RecordUngroundedItemsDropped	InfoContext	1	context fabric served answer left out items the stored facts do not support	uncertified_decision		contextfabric	decision line added after the certification groups were drawn; declaring it is filed separately
+synthesis_input_bound.go	appendServerCoverageDetails	Warn	1	context_fabric: synthesis coverage details not filed, coverage details do not pair with degraded_reasons	declared	contextfabric.synthesis_coverage_details_not_filed	contextfabric	
+synthesis_model_failure.go	recordWithheldScores	InfoContext	1	context fabric degraded answer withheld scores without their drivers	declared	contextfabric.degraded_answer_withheld_scores	contextfabric	
+synthesis_score_k7.go	RecordScoreDependentItemsDropped	InfoContext	1	context fabric answer left out items resting only on a withheld score	declared	contextfabric.score_dependent_items_dropped	contextfabric	
+synthesis_score_k7.go	dropItemsLeftWithoutTheirClaim	DebugContext	1	context fabric answer item left out: its only claim was a withheld score	declared	contextfabric.answer_item_left_without_claim	contextfabric	
+synthesis_score_k7.go	recordScoresWithheld	InfoContext	1	context fabric synthesis withheld scores without their drivers	declared	contextfabric.synthesis_withheld_scores	contextfabric	
+synthesis_ungrounded_drop.go	RecordUngroundedItemsDropped	InfoContext	1	context fabric served answer left out items the stored facts do not support	declared	contextfabric.ungrounded_items_dropped	contextfabric	
 telemetry.go	RecordAnswerReuse	InfoContext	1	context fabric answer reuse outcome	declared	contextfabric.answer_reuse_outcome	contextfabric	
 telemetry.go	RecordAnswerReuseBypass	InfoContext	1	context fabric answer reuse bypass	declared	contextfabric.answer_reuse_bypass	contextfabric	
 telemetry.go	RecordAnswerReuseContainment	InfoContext	1	context fabric answer reuse containment	declared	contextfabric.answer_reuse_containment	contextfabric	
@@ -467,7 +467,7 @@ telemetry.go	RecordKindCarry	InfoContext	1	context fabric kind carry	declared	co
 telemetry.go	RecordMemberCut	InfoContext	1	context fabric member cut	declared	contextfabric.member_cut	contextfabric	
 telemetry.go	RecordMembershipCardinality	InfoContext	1	context fabric membership cardinality	declared	contextfabric.membership_cardinality	contextfabric	
 telemetry.go	RecordModelRowsStripped	InfoContext	1	context fabric model-authored claimed fact rows stripped before validation	declared	contextfabric.model_rows_stripped	contextfabric	
-telemetry.go	RecordOfferPhrasing	InfoContext	1	context fabric offer phrasing outcome	uncertified_decision		contextfabric	decision line added after the certification groups were drawn; declaring it is filed separately
+telemetry.go	RecordOfferPhrasing	InfoContext	1	context fabric offer phrasing outcome	declared	contextfabric.offer_phrasing_outcome	contextfabric	
 telemetry.go	RecordOperandReadKinds	InfoContext	1	context fabric plan operand reads	declared	contextfabric.plan_operand_reads	contextfabric	
 telemetry.go	RecordOrganizationSubjectRead	InfoContext	1	context fabric organization subject read	declared	contextfabric.organization_subject_read	contextfabric	
 telemetry.go	RecordPathDrop	InfoContext	1	context fabric path drop	declared	contextfabric.path_drop	contextfabric	
@@ -506,8 +506,9 @@ telemetry.go	RecordStructureReceipt	InfoContext	1	context fabric structure recei
 telemetry.go	RecordStructureVetoDetail	WarnContext	1	context fabric structure receipt veto	declared	contextfabric.structure_receipt_veto	contextfabric	
 telemetry.go	RecordSubjectObligationReadKinds	InfoContext	1	context fabric plan subject obligation reads	declared	contextfabric.plan_subject_obligation_reads	contextfabric	
 telemetry.go	RecordSubjectlessTerminal	InfoContext	1	context fabric subjectless terminal	declared	contextfabric.subjectless_terminal	contextfabric	
-telemetry.go	RecordSynthesisInputBound	Log	1	<message>	uncertified_decision		contextfabric	decision line whose message is one of two constants picked by outcome (synthesis input bounded, synthesis input headroom); declaring them is filed separately
-telemetry.go	RecordSynthesisModelFailure	Log	1	context fabric synthesis model call failed, degraded answer served	uncertified_decision		contextfabric	decision line added after the certification groups were drawn; declaring it is filed separately
+telemetry.go	RecordSynthesisInputBound	Log	1	context fabric synthesis input bounded	declared	contextfabric.synthesis_input_bounded,contextfabric.synthesis_input_exhausted	contextfabric	
+telemetry.go	RecordSynthesisInputBound	Log	1	context fabric synthesis input headroom	declared	contextfabric.synthesis_input_headroom	contextfabric	
+telemetry.go	RecordSynthesisModelFailure	Log	1	context fabric synthesis model call failed, degraded answer served	declared	contextfabric.synthesis_model_failure_served	contextfabric	
 telemetry.go	RecordSynthesisRetrySelection	InfoContext	1	context fabric synthesis retry selected	declared	contextfabric.synthesis_retry_selection	contextfabric	
 telemetry.go	RecordSynthesisStatusOverride	WarnContext	1	context fabric synthesis status override	declared	contextfabric.synthesis_status_override	contextfabric	
 telemetry.go	RecordTeamBlockersDrivers	InfoContext	1	context fabric team blockers drivers	declared	contextfabric.team_blockers_drivers	contextfabric	
@@ -524,5 +525,5 @@ telemetry.go	RecordWorkItemReuse	InfoContext	1	context fabric work item reuse	de
 telemetry.go	RecordWorkItemTupleAdmission	InfoContext	1	context fabric work item tuple admission settled	declared	contextfabric.work_item_tuple_admission	contextfabric	
 work_item_membership.go	RecordWorkItemMembershipGate	InfoContext	1	context fabric work item membership gate	declared	contextfabric.work_item_membership_gate	contextfabric	
 work_item_membership.go	RecordWorkItemMembershipS1	InfoContext	1	context fabric work item membership s1	declared	contextfabric.work_item_membership_s1	contextfabric	
-work_item_model_breach.go	degradeWorkItemModelBreach	Error	1	context_fabric: model failure coverage detail not filed, the answer is recognised by its warning	uncertified_decision		contextfabric	decision line added after the certification groups were drawn; declaring it is filed separately
+work_item_model_breach.go	degradeWorkItemModelBreach	Error	1	context_fabric: model failure coverage detail not filed, the answer is recognised by its warning	declared	contextfabric.model_failure_detail_not_filed	contextfabric	
 work_item_stored_telemetry.go	RecordWorkItemStoredServing	InfoContext	1	context fabric work item stored serving	declared	contextfabric.work_item_stored_serving	contextfabric	

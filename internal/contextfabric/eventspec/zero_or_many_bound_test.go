@@ -11,12 +11,38 @@ import (
 // quantity the request does not fix: the reads a provider makes (or the teams
 // one read covers), the candidates a retrieval returns (the graphrank Debug
 // traces), the graph searches and reads a resolution runs (the falkorgraph
+// lines), the passes, retries and requirements a turn evaluates (the engine
 // lines), or the configured draws and samples (the model lines); the
 // certifier cannot count it per scope, so the declaration states why instead
 // of a number.
 // Adding an event here is a reviewed exemption.
 var unboundedEvents = []string{
+	"contextfabric.answer_item_left_without_claim",
+	"contextfabric.client_synthesis_input_bound_pass",
+	"contextfabric.coverage_details_not_reconciled",
+	"contextfabric.coverage_disclosure_guard_discarded",
+	"contextfabric.coverage_entries_over_bound",
+	"contextfabric.degraded_answer_withheld_scores",
+	"contextfabric.degraded_without_limitation",
+	"contextfabric.facts_only_not_served",
 	"contextfabric.group_read_coverage_state",
+	"contextfabric.model_failure_detail_not_filed",
+	"contextfabric.read_origin_state_contract_refused",
+	"contextfabric.read_origin_state_no_served_source",
+	"contextfabric.read_origin_state_skipped_not_a_fact_read",
+	"contextfabric.read_origin_state_unrooted_read",
+	"contextfabric.read_requirement_no_population_evidence",
+	"contextfabric.read_requirement_no_population_owner",
+	"contextfabric.read_requirement_undeclared_coverage_code",
+	"contextfabric.read_requirement_unrecognised_quantifier",
+	"contextfabric.score_dependent_items_dropped",
+	"contextfabric.synthesis_coverage_details_not_filed",
+	"contextfabric.synthesis_input_bounded",
+	"contextfabric.synthesis_input_exhausted",
+	"contextfabric.synthesis_input_headroom",
+	"contextfabric.synthesis_model_failure_served",
+	"contextfabric.synthesis_withheld_scores",
+	"contextfabric.ungrounded_items_dropped",
 	"contextfabric.work_item_link_reach",
 	"devhealthfacts.fact_bytes_bound_exceeded",
 	"devhealthfacts.health_daily_health_cap_cut",

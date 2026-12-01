@@ -3,6 +3,7 @@ package contextfabric
 import (
 	"errors"
 	"fmt"
+	"slices"
 
 	contractsv1 "github.com/full-chaos/dev-health-acr/internal/contracts/v1"
 )
@@ -157,6 +158,17 @@ var canonicalSynthesisRejectionReasons = map[SynthesisRejectionReason]SynthesisR
 	RejectionReasonFindingEvidenceUnknown:           RejectionReasonFindingEvidenceUnknown,
 	RejectionReasonFindingClaimUngrounded:           RejectionReasonFindingClaimUngrounded,
 	RejectionReasonFreeTextInstantUngrounded:        RejectionReasonFreeTextInstantUngrounded,
+}
+
+// SynthesisRejectionReasonLogVocabulary is every member of the closed
+// vocabulary, sorted: the reasons a dropped-item count is keyed by.
+func SynthesisRejectionReasonLogVocabulary() []string {
+	out := make([]string, 0, len(canonicalSynthesisRejectionReasons))
+	for reason := range canonicalSynthesisRejectionReasons {
+		out = append(out, string(reason))
+	}
+	slices.Sort(out)
+	return out
 }
 
 // ValidSynthesisRejectionReason reports whether reason is a member of the
