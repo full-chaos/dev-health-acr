@@ -469,6 +469,9 @@ when the projector is genuinely active (enabled AND projectionEnabled).
 {{- define "acr.validateContextFabricGraph" -}}
 {{- $cf := .Values.contextFabric -}}
 {{- $projectorActive := and $cf.projector.enabled $cf.projector.projectionEnabled -}}
+{{- if and $cf.projector.enabled (gt (int $cf.projector.replicaCount) 1) -}}
+{{- fail (printf "projector-replicas: contextFabric.projector.replicaCount %v exceeds 1; the graph projector runs as a single replica (CHAOS-7365)" $cf.projector.replicaCount) -}}
+{{- end -}}
 {{- if and $cf.projector.enabled ($cf.embed.baseURL | default "") -}}
 {{- $_ := include "acr.requireSecretName" (dict "name" ($cf.embed.existingSecret | default "") "label" "unconfigured-embedder" "field" "contextFabric.embed.existingSecret") -}}
 {{- end -}}

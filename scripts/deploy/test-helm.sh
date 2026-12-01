@@ -53,7 +53,7 @@ Usage: test-helm.sh --values <path> [--image <ref>] [--chart <path>] [--scenario
               shutdown-timeout-empty-file, shutdown-timeout-null-file, shutdown-timeout-null-json,
               prestop-sleep-negative, prestop-render,
               acr-mcp-mutable-image, acr-mcp-missing-image, acr-mcp-api-url,
-              acr-mcp-base-path, acr-mcp-gateway-no-parent.
+              acr-mcp-base-path, acr-mcp-gateway-no-parent, projector-replicas-two.
               The acr-api query embedder scenarios (positive ones render and assert, the rest fail closed):
               embed-api-off-by-default, embed-api-enabled, embed-api-enabled-no-base-url,
               embed-api-bad-port, embed-api-default-values, embed-api-override-values,
@@ -725,6 +725,11 @@ case "$scenario" in
       --set acrMcp.enabled=true \
       --set acrMcp.gateway.enabled=true \
       --set-string "acrMcp.image.reference=${image}"
+    exit 0 ;;
+  projector-replicas-two)
+    negative projector-replicas-two "projector-replicas: contextFabric.projector.replicaCount 2 exceeds 1" \
+      --set contextFabric.projector.enabled=true \
+      --set contextFabric.projector.replicaCount=2
     exit 0 ;;
   embed-api-off-by-default)
     printf 'scenario: embed-api-off-by-default (baseURL set for the projector, apiEnabled unset)\n'
