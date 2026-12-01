@@ -19,23 +19,26 @@ import (
 // work_item_dependencies and work_item_dependency_first_seen are insert-only:
 // a link the provider removed keeps its dependency row (the end rule drops it
 // from every count) and its first-seen row. The age statements join each
-// blocker edge to its first-seen row (blockerStartJoinFor). The join builds
-// its table from the right side, so the rows that side holds are the work the
-// join keeps in memory. This organization keeps its current edges fixed and
-// grows only its removed-link history.
+// blocker edge to its first-seen rows. A hash join holds its build table in
+// memory, so the rows the statement's joins build from
+// (ProfileEvents JoinBuildTableRowCount, summed over its joins) are the work
+// the joins keep. This organization keeps its current edges and endpoints
+// fixed and grows only its removed-link history, so every other join of the
+// statement builds the same rows at every size.
 const (
 	firstSeenHistoryOrg = "b8e4f1a6-3c29-4d75-9e02-6a7d5c3b1f84"
 
 	// firstSeenHistoryEdges current blocks edges, b-i blocks t-i.
 	firstSeenHistoryEdges = 100
 
-	// firstSeenJoinRowsBound is the frozen work bound: the rows the join's
-	// right side may hold at any history size. The current edges are its
-	// rows; the margin is a quarter of them.
-	firstSeenJoinRowsBound = firstSeenHistoryEdges + firstSeenHistoryEdges/4
+	// firstSeenBuildGrowthBound is the frozen work bound: how many more rows
+	// the age statement's joins may build from at the largest history than
+	// with no history. The shipped joins build the same rows; the margin is a
+	// quarter of the current edges.
+	firstSeenBuildGrowthBound = firstSeenHistoryEdges / 4
 
-	// firstSeenPlantedMargin is how far the planted control (the right side
-	// over every first-seen row of the organization) must clear the bound at
+	// firstSeenPlantedMargin is how far the planted control (the first-seen
+	// rows of every key grouped into the join table) must clear the bound at
 	// the largest history size, or it cannot show that the bound catches
 	// growth with history.
 	firstSeenPlantedMargin = 1000
@@ -49,7 +52,7 @@ const (
 // pair no current edge uses, so at most N*(N-1) of them.
 var firstSeenHistoryLevels = []int{0, 2400, 9600}
 
-func TestFirstSeenJoinRowsStayBoundedAsRemovedLinkHistoryGrowsOnRealClickHouse(t *testing.T) {
+func TestFirstSeenJoinWorkStaysBoundedAsRemovedLinkHistoryGrowsOnRealClickHouse(t *testing.T) {
 	ctx := context.Background()
 	rawQuery, direct := newDedicatedClickHouseIntegrationClient(t, ctx)
 	query := statementthreads.API(rawQuery)
@@ -124,28 +127,27 @@ SELECT ?, `+itemExpr("b", source)+`, `+itemExpr("t", target)+`, 'blocks', ? - to
 		}
 		return result
 	}
-	joinRows := func() uint64 {
-		t.Helper()
-		rows, err := devhealthfacts.BlockerStartJoinRowsForTest(ctx, query, org)
-		if err != nil {
-			t.Fatalf("first-seen join rows: %v: %s", err, readFailureCause(err))
-		}
-		return rows
-	}
 	type variantReading struct {
-		joinRows              uint64
-		peakHigh, readRowsMax uint64
-		result                contextfabric.FactProviderResult
+		buildRows, buildRowsLow uint64
+		peakHigh, readRowsMax   uint64
+		result                  contextfabric.FactProviderResult
 	}
 	measure := func(variant string) variantReading {
 		t.Helper()
 		defer devhealthfacts.SetBlockerStartVariantForTest(variant)()
-		reading := variantReading{joinRows: joinRows(), result: read()}
+		reading := variantReading{result: read()}
 		for round := 0; round < 3; round++ {
 			mark := serverNowMicros(t, ctx, direct)
 			read()
-			peak, readRows := firstSeenAgeStatementCost(t, ctx, direct, mark)
-			reading.peakHigh, reading.readRowsMax = max(reading.peakHigh, peak), max(reading.readRowsMax, readRows)
+			cost := firstSeenAgeStatementCost(t, ctx, direct, mark)
+			if round == 0 || cost.buildRows < reading.buildRowsLow {
+				reading.buildRowsLow = cost.buildRows
+			}
+			reading.buildRows = max(reading.buildRows, cost.buildRows)
+			reading.peakHigh, reading.readRowsMax = max(reading.peakHigh, cost.peak), max(reading.readRowsMax, cost.readRows)
+		}
+		if reading.buildRowsLow != reading.buildRows {
+			t.Errorf("variant %q: the join build rows moved between three reads of the same data (%d to %d): the work measure is not deterministic", variant, reading.buildRowsLow, reading.buildRows)
 		}
 		return reading
 	}
@@ -155,9 +157,9 @@ SELECT ?, `+itemExpr("b", source)+`, `+itemExpr("t", target)+`, 'blocks', ? - to
 		growHistory(level)
 		shipped := measure("")
 		planted := measure("unrestricted")
-		shippedRows, plantedRows = append(shippedRows, shipped.joinRows), append(plantedRows, planted.joinRows)
-		t.Logf("FIRSTSEEN history %d: join rows shipped %d planted %d (bound %d); age statement highest of 3 shipped %.2f MiB read_rows %d, planted %.2f MiB read_rows %d",
-			level, shipped.joinRows, planted.joinRows, firstSeenJoinRowsBound, float64(shipped.peakHigh)/(1<<20), shipped.readRowsMax, float64(planted.peakHigh)/(1<<20), planted.readRowsMax)
+		shippedRows, plantedRows = append(shippedRows, shipped.buildRows), append(plantedRows, planted.buildRows)
+		t.Logf("FIRSTSEEN history %d: join build rows shipped %d planted %d; age statement highest of 3 shipped %.2f MiB read_rows %d, planted %.2f MiB read_rows %d",
+			level, shipped.buildRows, planted.buildRows, float64(shipped.peakHigh)/(1<<20), shipped.readRowsMax, float64(planted.peakHigh)/(1<<20), planted.readRowsMax)
 
 		fields := factFor(t, shipped.result, subject).Fields
 		wantInt(t, fields, "blocker_dependencies_current", firstSeenHistoryEdges)
@@ -166,40 +168,51 @@ SELECT ?, `+itemExpr("b", source)+`, `+itemExpr("t", target)+`, 'blocks', ? - to
 		if !reflect.DeepEqual(fields, factFor(t, planted.result, subject).Fields) {
 			t.Errorf("history %d: the shipped first-seen join serves other values than the unrestricted one: %s", level, blockerFieldDiff(fields, factFor(t, planted.result, subject).Fields))
 		}
-		if shipped.joinRows > firstSeenJoinRowsBound {
-			t.Errorf("history %d removed links: the first-seen join holds %d rows, want at most %d (the %d current edges plus a quarter): it grows with the removed-link history", level, shipped.joinRows, firstSeenJoinRowsBound, firstSeenHistoryEdges)
-		}
+	}
+	if shippedRows[0] == 0 || plantedRows[0] == 0 {
+		t.Fatalf("the age statement logged no join build rows (shipped %d, planted %d): the measurement did not happen", shippedRows[0], plantedRows[0])
 	}
 
 	last := len(firstSeenHistoryLevels) - 1
 	span := float64(firstSeenHistoryLevels[last] - firstSeenHistoryLevels[0])
-	t.Logf("FIRSTSEEN slope, join rows per 1,000 removed links: shipped %.1f, planted %.1f",
-		float64(int64(shippedRows[last])-int64(shippedRows[0]))*1000/span, float64(int64(plantedRows[last])-int64(plantedRows[0]))*1000/span)
-	// The planted control: the right side over every first-seen row must break
-	// the bound by the margin at the largest history, or the bound proves
-	// nothing about growth with history.
-	if plantedRows[last] < firstSeenJoinRowsBound+firstSeenPlantedMargin {
-		t.Errorf("planted control: the unrestricted first-seen join holds %d rows at history %d, want at least %d: the bound cannot catch growth with history", plantedRows[last], firstSeenHistoryLevels[last], firstSeenJoinRowsBound+firstSeenPlantedMargin)
+	growth := func(rows []uint64, level int) int64 { return int64(rows[level]) - int64(rows[0]) }
+	t.Logf("FIRSTSEEN slope, join build rows per 1,000 removed links: shipped %.1f, planted %.1f",
+		float64(growth(shippedRows, last))*1000/span, float64(growth(plantedRows, last))*1000/span)
+	for level := 1; level <= last; level++ {
+		if growth(shippedRows, level) > firstSeenBuildGrowthBound {
+			t.Errorf("history %d removed links: the age statement's joins build from %d more rows than with no history, want at most %d: the first-seen join grows with the removed-link history", firstSeenHistoryLevels[level], growth(shippedRows, level), firstSeenBuildGrowthBound)
+		}
+	}
+	// The planted control: the first-seen rows of every key in the join table
+	// must break the bound by the margin at the largest history, or the bound
+	// proves nothing about growth with history.
+	if growth(plantedRows, last) < firstSeenBuildGrowthBound+firstSeenPlantedMargin {
+		t.Errorf("planted control: the unrestricted first-seen join builds from %d more rows at history %d, want at least %d: the bound cannot catch growth with history", growth(plantedRows, last), firstSeenHistoryLevels[last], firstSeenBuildGrowthBound+firstSeenPlantedMargin)
 	}
 }
 
-// firstSeenAgeStatementCost is the peak memory and read rows of the age
-// statements (they read the first-seen table and carry start_unix) logged
-// after mark.
-func firstSeenAgeStatementCost(t *testing.T, ctx context.Context, direct clickhousedriver.Conn, mark int64) (peak, readRows uint64) {
+type firstSeenStatementCost struct {
+	buildRows, peak, readRows uint64
+}
+
+// firstSeenAgeStatementCost is the join build rows, peak memory and read rows
+// of the age statement (it reads the first-seen table and carries start_unix)
+// logged after mark.
+func firstSeenAgeStatementCost(t *testing.T, ctx context.Context, direct clickhousedriver.Conn, mark int64) firstSeenStatementCost {
 	t.Helper()
 	if err := direct.Exec(ctx, `SYSTEM FLUSH LOGS query_log`); err != nil {
 		t.Fatalf("flush logs: %v", err)
 	}
 	var statements, unbound uint64
-	if err := direct.QueryRow(ctx, `SELECT count(), max(memory_usage), max(read_rows), `+statementthreads.UnboundThreadsCount+` FROM system.query_log
+	var cost firstSeenStatementCost
+	if err := direct.QueryRow(ctx, `SELECT count(), max(ProfileEvents['JoinBuildTableRowCount']), max(memory_usage), max(read_rows), `+statementthreads.UnboundThreadsCount+` FROM system.query_log
 WHERE `+queryLogSinceMark+` AND type = 'QueryFinish' AND query_kind = 'Select'
-  AND has(tables, concat(currentDatabase(), '.work_item_dependency_first_seen')) AND position(query, 'start_unix') > 0`, mark).Scan(&statements, &peak, &readRows, &unbound); err != nil {
+  AND has(tables, concat(currentDatabase(), '.work_item_dependency_first_seen')) AND position(query, 'start_unix') > 0`, mark).Scan(&statements, &cost.buildRows, &cost.peak, &cost.readRows, &unbound); err != nil {
 		t.Fatalf("read query_log: %v", err)
 	}
 	statementthreads.RequireThreadBound(t, ctx, direct, "first-seen age statement", unbound)
-	if statements == 0 {
-		t.Fatalf("no age statement logged after the mark: the measurement did not happen; recent server statements:\n%s", recentServerStatements(ctx, direct))
+	if statements != 1 {
+		t.Fatalf("%d age statements logged after the mark, want the one team totals statement; recent server statements:\n%s", statements, recentServerStatements(ctx, direct))
 	}
-	return peak, readRows
+	return cost
 }

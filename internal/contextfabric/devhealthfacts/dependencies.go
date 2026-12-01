@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"log/slog"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/full-chaos/dev-health-acr/internal/contextfabric"
@@ -518,39 +519,26 @@ func blockerWorkItemsSQL(alias string) string {
 	return `(SELECT org_id, work_item_id, status, type FROM work_items FINAL WHERE org_id = {org_id:String} AND work_item_id IN ` + blockerEndpointIDsSQL + `) AS ` + alias
 }
 
-// blockerStartJoinFor is the left join that gives a blocker edge its first
-// sync time: the join on the edge key over blockerStartRowsSQL.
-func blockerStartJoinFor(variant string) string {
-	return ` LEFT JOIN ` + blockerStartRowsSQL(variant) + ` AS fs
+// The age statements give each blocker edge its start: the provider's time of
+// the link when the synced payload carries one, else the first time a sync
+// wrote the relation (work_item_dependency_first_seen). Both tables are
+// insert-only, so a link the provider removed keeps its first-seen row. The
+// shipped form ("") reads the edge rows first, each with its edge key, and
+// joins the first-seen rows onto them (blockerWithStartSQL): the join builds
+// its table from the edge rows, which the current filter has already cut to
+// the links the provider still reports, and streams the first-seen rows, so no
+// join table or aggregation holds the removed-link history. "unrestricted" is
+// the form before it, the first-seen rows of every key grouped into the join
+// table (the planted control of the history bound).
+var blockerStartVariant = ""
+
+// blockerUnrestrictedStartJoinSQL is the "unrestricted" join.
+func blockerUnrestrictedStartJoinSQL() string {
+	return ` LEFT JOIN (SELECT source_work_item_id, target_work_item_id, relationship_type, min(first_seen_at) AS first_seen, 1 AS seen
+    FROM work_item_dependency_first_seen AS fsr WHERE fsr.org_id = {org_id:String} AND ` + blockerPredicateSQL("fsr") + `
+    GROUP BY source_work_item_id, target_work_item_id, relationship_type) AS fs
     ON fs.source_work_item_id = d.source_work_item_id AND fs.target_work_item_id = d.target_work_item_id AND fs.relationship_type = d.relationship_type`
 }
-
-// blockerStartRowsSQL is the join's right side, the table the join builds:
-// the organization's first-seen rows of the blocker relationship type, one per
-// edge key. Both tables are insert-only, so a link the provider removed keeps
-// its first-seen row; the shipped form ("") leaves out the keys the end rule
-// ends, the same ended-key set the statements' current filter reads, so the
-// table holds the current edges whatever the removed-link history. The kept
-// edges are never ended, so no edge loses its start. "unrestricted" reads
-// every first-seen row (the planted control of the history bound). "legacy"
-// narrows to the blocker endpoint set instead, which measured more memory on
-// the production shape than the rows it saves.
-func blockerStartRowsSQL(variant string) string {
-	restriction := relationcurrent.BlockerCurrentSQL("fsr")
-	switch variant {
-	case "unrestricted":
-		restriction = ""
-	case "legacy":
-		restriction = ` AND source_work_item_id IN ` + blockerEndpointIDsSQL + ` AND target_work_item_id IN ` + blockerEndpointIDsSQL
-	}
-	return `(SELECT source_work_item_id, target_work_item_id, relationship_type, min(first_seen_at) AS first_seen, 1 AS seen
-    FROM work_item_dependency_first_seen AS fsr WHERE fsr.org_id = {org_id:String} AND ` + blockerPredicateSQL("fsr") + restriction + `
-    GROUP BY source_work_item_id, target_work_item_id, relationship_type)`
-}
-
-// blockerStartVariant selects the first-seen right side (blockerStartRowsSQL);
-// "" is the shipped one.
-var blockerStartVariant = ""
 
 // blockerStartOutputSQL are the per-edge start columns carried through the
 // edge grouping: start_unix is the provider time of the link when the synced
@@ -561,6 +549,42 @@ var blockerStartVariant = ""
 // overstates.
 const blockerStartOutputSQL = `, min(if(d.relation_started_at IS NOT NULL, toNullable(toUnixTimestamp64Milli(d.relation_started_at)), if(fs.seen = 1, toNullable(toUnixTimestamp64Milli(fs.first_seen)), NULL))) AS start_unix, min(toUInt8(d.relation_started_at IS NOT NULL)) AS start_exact`
 
+// blockerStartKeyOutputSQL and blockerStartKeyGroupSQL carry, in the shipped
+// form, each edge row's key and provider time to blockerWithStartSQL.
+const (
+	blockerStartKeyOutputSQL = `, d.source_work_item_id AS start_s, d.target_work_item_id AS start_t, d.relationship_type AS start_rt, any(d.relation_started_at) AS start_at`
+	blockerStartKeyGroupSQL  = `, start_s, start_t, start_rt`
+)
+
+// blockerStartShape is what an edge rows statement adds for its starts: its
+// output columns, its extra grouping, its join, and whether it is wrapped in
+// blockerWithStartSQL.
+func blockerStartShape(withStart bool) (output, group, join string, wrap bool) {
+	switch {
+	case !withStart:
+		return "", "", "", false
+	case blockerStartVariant == "unrestricted":
+		return blockerStartOutputSQL, "", blockerUnrestrictedStartJoinSQL(), false
+	}
+	return blockerStartKeyOutputSQL, blockerStartKeyGroupSQL, "", true
+}
+
+// blockerWithStartSQL regroups inner, edge rows with their keys, by keys and
+// adds the start columns (blockerStartOutputSQL's meaning). A key with several
+// first-seen rows (parts not yet merged) takes the earliest.
+func blockerWithStartSQL(inner string, keys []string, carried string) string {
+	outer := make([]string, len(keys))
+	for i, key := range keys {
+		outer[i] = "e." + key + " AS " + key
+	}
+	return `SELECT ` + strings.Join(outer, ", ") + carried + `,
+    min(if(e.start_at IS NOT NULL, toNullable(toUnixTimestamp64Milli(e.start_at)), if(fs.seen = 1, toNullable(toUnixTimestamp64Milli(fs.first_seen)), NULL))) AS start_unix, min(toUInt8(e.start_at IS NOT NULL)) AS start_exact
+  FROM (SELECT source_work_item_id, target_work_item_id, relationship_type, CAST(first_seen_at AS DateTime64(3)) AS first_seen, 1 AS seen
+    FROM work_item_dependency_first_seen AS fsr WHERE fsr.org_id = {org_id:String} AND ` + blockerPredicateSQL("fsr") + `) AS fs
+  RIGHT JOIN (` + inner + `) AS e ON fs.source_work_item_id = e.start_s AND fs.target_work_item_id = e.start_t AND fs.relationship_type = e.start_rt
+  GROUP BY ` + strings.Join(keys, ", ")
+}
+
 // blockerEdgeRowsSQL is the one reading of a blocker edge's repository: the
 // distinct (repository, blocked item, blocker) rows with the item's strongest
 // link tier in that repository. A blocked item reaches a repository only
@@ -569,13 +593,17 @@ const blockerStartOutputSQL = `, min(if(d.relation_started_at IS NOT NULL, toNul
 // read with the same strict link semantics as the project scope expansion
 // (linkedPullRequestOnSQL, workItemIsIssueSQL).
 func blockerEdgeRowsSQL(statusPredicate, authorized, current string, withStart bool) string {
-	startOutput, startJoin := blockerStartParts(withStart)
-	return `SELECT l.pr_repo_id AS rid, ` + blockedExpr("d") + ` AS tgt, ` + blockerExpr("d") + ` AS src, (` + statusPredicate + `) AS is_open, max(l.link_rank) AS item_rank, max(toUInt8(` + relationcurrent.WriterCodeSQL("d") + ` = 4)) AS writer_unresolved` + startOutput + `
+	startOutput, startGroup, startJoin, wrap := blockerStartShape(withStart)
+	inner := `SELECT l.pr_repo_id AS rid, ` + blockedExpr("d") + ` AS tgt, ` + blockerExpr("d") + ` AS src, (` + statusPredicate + `) AS is_open, max(l.link_rank) AS item_rank, max(toUInt8(` + relationcurrent.WriterCodeSQL("d") + ` = 4)) AS writer_unresolved` + startOutput + `
   FROM work_item_dependencies AS d FINAL` + startJoin + `
   INNER JOIN ` + admittedIssueLinksAmongSQL(blockerEndpointIDsSQL) + ` AS l ON l.work_item_id = ` + blockedExpr("d") + `
   INNER JOIN ` + blockerWorkItemsSQL("s") + ` ON s.org_id = d.org_id AND s.work_item_id = ` + blockerExpr("d") + `
   WHERE ` + blockerRowsWhereSQL(authorized) + current + ` AND toString(l.pr_repo_id) IN {ids:Array(String)}
-  GROUP BY rid, tgt, src, is_open`
+  GROUP BY rid, tgt, src, is_open` + startGroup
+	if wrap {
+		return blockerWithStartSQL(inner, []string{"rid", "tgt", "src", "is_open"}, ", max(e.item_rank) AS item_rank, max(e.writer_unresolved) AS writer_unresolved")
+	}
+	return inner
 }
 
 // blockerProjectEdgeRowsSQL is the project arm of the same reading: the
@@ -584,22 +612,19 @@ func blockerEdgeRowsSQL(statusPredicate, authorized, current string, withStart b
 // row (teamProjectLinkRowsSQL), with the item's strongest link tier. Same
 // issue, status and authorization rules as blockerEdgeRowsSQL.
 func blockerProjectEdgeRowsSQL(statusPredicate, authorized, current string, withStart bool) string {
-	startOutput, startJoin := blockerStartParts(withStart)
-	return `SELECT pl.team_id AS team_id, ` + blockedExpr("d") + ` AS tgt, ` + blockerExpr("d") + ` AS src, (` + statusPredicate + `) AS is_open, max(pl.link_rank) AS item_rank, max(toUInt8(` + relationcurrent.WriterCodeSQL("d") + ` = 4)) AS writer_unresolved` + startOutput + `
+	startOutput, startGroup, startJoin, wrap := blockerStartShape(withStart)
+	inner := `SELECT pl.team_id AS team_id, ` + blockedExpr("d") + ` AS tgt, ` + blockerExpr("d") + ` AS src, (` + statusPredicate + `) AS is_open, max(pl.link_rank) AS item_rank, max(toUInt8(` + relationcurrent.WriterCodeSQL("d") + ` = 4)) AS writer_unresolved` + startOutput + `
   FROM work_item_dependencies AS d FINAL` + startJoin + `
   INNER JOIN ` + blockerWorkItemsSQL("t") + ` ON t.org_id = d.org_id AND t.work_item_id = ` + blockedExpr("d") + `
   INNER JOIN ` + teamProjectLinkRowsAmongSQL("team_ids", factTimeBound{}, blockerEndpointIDsSQL) + ` AS pl ON pl.work_item_id = ` + blockedExpr("d") + `
   INNER JOIN ` + blockerWorkItemsSQL("s") + ` ON s.org_id = d.org_id AND s.work_item_id = ` + blockerExpr("d") + `
   WHERE ` + blockerRowsWhereSQL(authorized) + current + `
     AND ` + workItemIsIssueSQL("t") + `
-  GROUP BY team_id, tgt, src, is_open`
-}
-
-func blockerStartParts(withStart bool) (output, join string) {
-	if !withStart {
-		return "", ""
+  GROUP BY team_id, tgt, src, is_open` + startGroup
+	if wrap {
+		return blockerWithStartSQL(inner, []string{"team_id", "tgt", "src", "is_open"}, ", max(e.item_rank) AS item_rank, max(e.writer_unresolved) AS writer_unresolved")
 	}
-	return blockerStartOutputSQL, blockerStartJoinFor(blockerStartVariant)
+	return inner
 }
 
 // blockerLinkTierName names a link rank; a rank outside 1..3 is never emitted.

@@ -298,29 +298,12 @@ func BlockerStatementForTest(statement string, settings readers.Settings) string
 	return blockerStatement(statement, settings)
 }
 
-// SetBlockerStartVariantForTest selects an experimental first-seen narrowing
-// of the age statements, for a measurement.
+// SetBlockerStartVariantForTest selects the age statements' first-seen form
+// (blockerStartVariant), for a planted control.
 func SetBlockerStartVariantForTest(variant string) (restore func()) {
 	previous := blockerStartVariant
 	blockerStartVariant = variant
 	return func() { blockerStartVariant = previous }
-}
-
-// BlockerStartJoinRowsForTest counts the rows the age statements' first-seen
-// join builds its table from (the join's right side), under the current
-// start variant and the work item reader settings.
-func BlockerStartJoinRowsForTest(ctx context.Context, client contextpacket.ClickHouseQueryClient, orgID string) (uint64, error) {
-	settings, err := workItemReaderSettings(ctx)
-	if err != nil {
-		return 0, err
-	}
-	statement := readers.WithSettings("SELECT 'first-seen-join-rows', count() FROM "+blockerStartRowsSQL(blockerStartVariant), settings)
-	var rows uint64
-	err = readers.QueryOrgScopedNamed(ctx, client, "BlockerStartJoinRows", statement, orgID, []string{}, func(row readers.RowScanner) error {
-		var tag string
-		return row.Scan(&tag, &rows)
-	})
-	return rows, err
 }
 
 // BlockerStatementMaxThreadsForTest is the max_threads the blocker reader's

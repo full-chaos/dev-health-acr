@@ -188,8 +188,8 @@ func splitProjectKey(key string) (provider, id string) {
 // Both work_items reads are narrowed to the blocker edge endpoints; both ends
 // pass the work-item authorization rule.
 func projectBlockerEdgeRowsSQL(authorized, current string, withStart bool) string {
-	startOutput, startJoin := blockerStartParts(withStart)
-	return `SELECT t.project_key AS project_key, ` + blockedExpr("d") + ` AS tgt, ` + blockerExpr("d") + ` AS src, toUInt8(` + blockerOpenPredicate + `) AS is_open, max(toUInt8(` + relationcurrent.WriterCodeSQL("d") + ` = 4)) AS writer_unresolved` + startOutput + `
+	startOutput, startGroup, startJoin, wrap := blockerStartShape(withStart)
+	inner := `SELECT t.project_key AS project_key, ` + blockedExpr("d") + ` AS tgt, ` + blockerExpr("d") + ` AS src, toUInt8(` + blockerOpenPredicate + `) AS is_open, max(toUInt8(` + relationcurrent.WriterCodeSQL("d") + ` = 4)) AS writer_unresolved` + startOutput + `
   FROM work_item_dependencies AS d FINAL` + startJoin + `
   INNER JOIN (
     SELECT DISTINCT w.work_item_id AS work_item_id, k.project_key AS project_key
@@ -199,7 +199,11 @@ func projectBlockerEdgeRowsSQL(authorized, current string, withStart bool) strin
   ) AS t ON t.work_item_id = ` + blockedExpr("d") + `
   INNER JOIN ` + blockerWorkItemsSQL("s") + ` ON s.org_id = d.org_id AND s.work_item_id = ` + blockerExpr("d") + `
   WHERE ` + blockerRowsWhereSQL(authorized) + current + `
-  GROUP BY project_key, tgt, src, is_open`
+  GROUP BY project_key, tgt, src, is_open` + startGroup
+	if wrap {
+		return blockerWithStartSQL(inner, []string{"project_key", "tgt", "src", "is_open"}, ", max(e.writer_unresolved) AS writer_unresolved")
+	}
+	return inner
 }
 
 // readProjectRollup serves a project subject on the current axis: the
