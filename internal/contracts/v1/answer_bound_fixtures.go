@@ -89,11 +89,7 @@ func minimalSubject() ContextFabricSubjectRef {
 // rune bound times this factor. answer_bound_fixtures_test.go proves the choice
 // by comparing candidates rather than asserting it.
 func escaped(n int) string {
-	out := make([]rune, n)
-	for i := range out {
-		out[i] = '<'
-	}
-	return string(out)
+	return strings.Repeat("<", n)
 }
 
 // oneRune is the smallest value any 1..N bounded text field may hold.
