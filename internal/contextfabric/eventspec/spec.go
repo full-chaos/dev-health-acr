@@ -6366,6 +6366,23 @@ var All = []Event{
 	FactRetention,
 	OfferPhrasingGuardDecision,
 	OfferPhrasingReceiptSinkFailed,
+	QueryEmbedFallback,
+	VectorRetrievalSuppressed,
+	LexiconExpansionNotFired,
+	LexiconExpansionFired,
+	LexiconExpansionTruncated,
+	SubjectCandidatesAuthzDropped,
+	CohortMembersAuthzDropped,
+	EdgesFilteredByReason,
+	CohortDeniedByAuthorization,
+	CohortExactNameCensusGate,
+	CohortKindBasisLine,
+	CohortKindCensus,
+	CohortKindCensusReadFailed,
+	OwnershipDisclosureBounded,
+	UnknownRelationshipTypesDropped,
+	SharedEdgeBudget,
+	RemovedTeamLookup,
 }
 
 // CountPopulationScope (CHAOS-5775) is the Info line for whether a served

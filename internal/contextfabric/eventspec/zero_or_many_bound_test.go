@@ -10,7 +10,8 @@ import (
 // carry no MaxLinesPerScope. Each one is a line whose number follows a
 // quantity the request does not fix: the reads a provider makes (or the teams
 // one read covers), the candidates a retrieval returns (the graphrank Debug
-// traces), or the configured draws and samples (the model lines); the
+// traces), the graph searches and reads a resolution runs (the falkorgraph
+// lines), or the configured draws and samples (the model lines); the
 // certifier cannot count it per scope, so the declaration states why instead
 // of a number.
 // Adding an event here is a reviewed exemption.
@@ -33,6 +34,13 @@ var unboundedEvents = []string{
 	"devhealthsource.table_read_drained",
 	"devhealthsource.table_read_not_new",
 	"devhealthsource.table_read_page",
+	"falkorgraph.lexicon_expansion_fired",
+	"falkorgraph.lexicon_expansion_not_fired",
+	"falkorgraph.lexicon_expansion_truncated",
+	"falkorgraph.query_embed_fallback",
+	"falkorgraph.removed_team_lookup",
+	"falkorgraph.subject_candidates_authz_dropped",
+	"falkorgraph.vector_retrieval_suppressed",
 	"genkitruntime.interpret_draw_rejected",
 	"graphrank.ranked_cut",
 	"graphrank.raw_retrieval_signal",

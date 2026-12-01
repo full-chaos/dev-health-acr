@@ -17436,6 +17436,728 @@
     ]
   },
   {
+    "id": "falkorgraph.cohort_denied_by_authorization",
+    "msg": "context_fabric: cohort members denied by authorization",
+    "level": "warn",
+    "multiplicity": "zero_or_one_per_request",
+    "attribution": [
+      "org_id"
+    ],
+    "bounded_aggregation": "at most one line per DiscoverContext call.",
+    "fields": [
+      {
+        "key": "org_id",
+        "type": "string",
+        "presence": "required"
+      },
+      {
+        "key": "count",
+        "type": "int",
+        "presence": "required"
+      }
+    ]
+  },
+  {
+    "id": "falkorgraph.cohort_exact_name_census_gate",
+    "msg": "context_fabric: cohort exact-name census gate",
+    "level": "info",
+    "multiplicity": "zero_or_one_per_request",
+    "attribution": [
+      "org_id"
+    ],
+    "bounded_aggregation": "at most one line per DiscoverContext call.",
+    "fields": [
+      {
+        "key": "org_id",
+        "type": "string",
+        "presence": "required"
+      },
+      {
+        "key": "admitted",
+        "type": "bool",
+        "presence": "required"
+      },
+      {
+        "key": "basis",
+        "type": "string",
+        "presence": "required",
+        "closed_vocabulary": [
+          "discovered_kind_expression",
+          "frame_absent",
+          "cohort_expression_anchor_unset",
+          "cohort_expression_anchor_set",
+          "already_committed",
+          "organization_scope_member_kind",
+          "organization_scope_count_goal_absent"
+        ]
+      },
+      {
+        "key": "request_id",
+        "type": "string",
+        "presence": "conditional",
+        "applicability": "written when the request context carries a request ID"
+      }
+    ]
+  },
+  {
+    "id": "falkorgraph.cohort_kind_basis",
+    "msg": "context_fabric: cohort kind basis",
+    "level": "info",
+    "multiplicity": "zero_or_one_per_request",
+    "attribution": [
+      "org_id"
+    ],
+    "bounded_aggregation": "at most one line per DiscoverContext call.",
+    "fields": [
+      {
+        "key": "org_id",
+        "type": "string",
+        "presence": "required"
+      },
+      {
+        "key": "member_kind",
+        "type": "string",
+        "presence": "required",
+        "closed_vocabulary": [
+          "",
+          "organization",
+          "team",
+          "project",
+          "repository",
+          "work_item",
+          "pull_request",
+          "deployment",
+          "incident",
+          "document",
+          "decision",
+          "episode",
+          "metric",
+          "pull_request_review",
+          "ci_pipeline_run",
+          "work_item_ref"
+        ]
+      },
+      {
+        "key": "basis",
+        "type": "string",
+        "presence": "required",
+        "closed_vocabulary": [
+          "frame_member_kind",
+          "frame_absent",
+          "not_a_cohort_variant",
+          "no_member_kind",
+          "member_kind_unservable",
+          "anchor_fact_only"
+        ]
+      },
+      {
+        "key": "discovered",
+        "type": "bool",
+        "presence": "required"
+      },
+      {
+        "key": "pool_truncation",
+        "type": "string",
+        "presence": "required",
+        "closed_vocabulary": [
+          "none",
+          "truncated",
+          "covered_by_census"
+        ]
+      },
+      {
+        "key": "pool_truncation_arms",
+        "type": "string",
+        "presence": "required",
+        "pattern": "^(?:(?:fulltext|hop_walk|exact_name_census|kind_census|endpoint_lookup_failed|team_narrowing_undecided|unknown_arm)(?:,(?:fulltext|hop_walk|exact_name_census|kind_census|endpoint_lookup_failed|team_narrowing_undecided|unknown_arm))*)?$"
+      },
+      {
+        "key": "request_id",
+        "type": "string",
+        "presence": "conditional",
+        "applicability": "written when the request context carries a request ID"
+      }
+    ]
+  },
+  {
+    "id": "falkorgraph.cohort_kind_census",
+    "msg": "context_fabric: cohort kind census",
+    "level": "info",
+    "multiplicity": "zero_or_one_per_request",
+    "attribution": [
+      "org_id"
+    ],
+    "bounded_aggregation": "at most one line per DiscoverContext call, and none when the census read failed (the Warn line stands in for it).",
+    "fields": [
+      {
+        "key": "org_id",
+        "type": "string",
+        "presence": "required"
+      },
+      {
+        "key": "decision",
+        "type": "string",
+        "presence": "required",
+        "closed_vocabulary": [
+          "ran",
+          "census_not_admitted",
+          "no_servable_member_kind",
+          "kind_in_exact_name_census"
+        ]
+      },
+      {
+        "key": "member_kind",
+        "type": "string",
+        "presence": "required",
+        "closed_vocabulary": [
+          "",
+          "organization",
+          "team",
+          "project",
+          "repository",
+          "work_item",
+          "pull_request",
+          "deployment",
+          "incident",
+          "document",
+          "decision",
+          "episode",
+          "metric",
+          "pull_request_review",
+          "ci_pipeline_run",
+          "work_item_ref"
+        ]
+      },
+      {
+        "key": "kinds",
+        "type": "string",
+        "presence": "conditional",
+        "closed_vocabulary": [
+          "organization",
+          "team",
+          "project",
+          "repository",
+          "work_item",
+          "pull_request",
+          "deployment",
+          "incident",
+          "document",
+          "decision",
+          "episode",
+          "metric",
+          "pull_request_review",
+          "ci_pipeline_run",
+          "work_item_ref"
+        ],
+        "applicability": "written when decision=ran"
+      },
+      {
+        "key": "pool_size",
+        "type": "int",
+        "presence": "conditional",
+        "applicability": "written when decision=ran"
+      },
+      {
+        "key": "pool_bound",
+        "type": "int",
+        "presence": "conditional",
+        "applicability": "written when decision=ran"
+      },
+      {
+        "key": "truncated",
+        "type": "bool",
+        "presence": "conditional",
+        "applicability": "written when decision=ran"
+      },
+      {
+        "key": "request_id",
+        "type": "string",
+        "presence": "conditional",
+        "applicability": "written when the request context carries a request ID"
+      }
+    ]
+  },
+  {
+    "id": "falkorgraph.cohort_kind_census_read_failed",
+    "msg": "context_fabric: cohort kind census",
+    "level": "warn",
+    "multiplicity": "zero_or_one_per_request",
+    "attribution": [
+      "org_id"
+    ],
+    "bounded_aggregation": "at most one line per DiscoverContext call: the failed read ends the call.",
+    "fields": [
+      {
+        "key": "org_id",
+        "type": "string",
+        "presence": "required"
+      },
+      {
+        "key": "decision",
+        "type": "string",
+        "presence": "required",
+        "closed_vocabulary": [
+          "read_failed"
+        ]
+      },
+      {
+        "key": "member_kind",
+        "type": "string",
+        "presence": "required",
+        "closed_vocabulary": [
+          "organization",
+          "team",
+          "project",
+          "repository",
+          "work_item",
+          "pull_request",
+          "deployment",
+          "incident",
+          "document",
+          "decision",
+          "episode",
+          "metric",
+          "pull_request_review",
+          "ci_pipeline_run",
+          "work_item_ref"
+        ]
+      },
+      {
+        "key": "kinds",
+        "type": "string",
+        "presence": "required",
+        "closed_vocabulary": [
+          "organization",
+          "team",
+          "project",
+          "repository",
+          "work_item",
+          "pull_request",
+          "deployment",
+          "incident",
+          "document",
+          "decision",
+          "episode",
+          "metric",
+          "pull_request_review",
+          "ci_pipeline_run",
+          "work_item_ref"
+        ]
+      },
+      {
+        "key": "pool_bound",
+        "type": "int",
+        "presence": "required"
+      },
+      {
+        "key": "error",
+        "type": "string",
+        "presence": "conditional",
+        "applicability": "written when the read returned an error; the error's type name, never its message"
+      },
+      {
+        "key": "request_id",
+        "type": "string",
+        "presence": "conditional",
+        "applicability": "written when the request context carries a request ID"
+      }
+    ]
+  },
+  {
+    "id": "falkorgraph.cohort_members_authz_dropped",
+    "msg": "context_fabric: cohort members dropped by authorization",
+    "level": "info",
+    "multiplicity": "zero_or_one_per_request",
+    "attribution": [
+      "org_id"
+    ],
+    "bounded_aggregation": "at most one line per DiscoverContext call.",
+    "fields": [
+      {
+        "key": "org_id",
+        "type": "string",
+        "presence": "required"
+      },
+      {
+        "key": "count",
+        "type": "int",
+        "presence": "required"
+      }
+    ]
+  },
+  {
+    "id": "falkorgraph.edges_filtered_by_reason",
+    "msg": "context_fabric: relationship edges filtered",
+    "level": "info",
+    "multiplicity": "zero_or_one_per_request",
+    "attribution": [
+      "org_id"
+    ],
+    "bounded_aggregation": "at most one line per DiscoverContext call.",
+    "fields": [
+      {
+        "key": "org_id",
+        "type": "string",
+        "presence": "required"
+      },
+      {
+        "key": "authz",
+        "type": "int",
+        "presence": "required"
+      },
+      {
+        "key": "temporal_window",
+        "type": "int",
+        "presence": "required"
+      },
+      {
+        "key": "self_loop",
+        "type": "int",
+        "presence": "required"
+      },
+      {
+        "key": "grant_class",
+        "type": "string",
+        "presence": "conditional",
+        "closed_vocabulary": [
+          "project_only"
+        ],
+        "applicability": "written when the caller's grant class is project_only"
+      },
+      {
+        "key": "authz_endpoint",
+        "type": "int",
+        "presence": "conditional",
+        "applicability": "written when the caller's grant class is project_only"
+      },
+      {
+        "key": "authz_attribution_relation",
+        "type": "int",
+        "presence": "conditional",
+        "applicability": "written when the caller's grant class is project_only"
+      },
+      {
+        "key": "authz_project_list",
+        "type": "int",
+        "presence": "conditional",
+        "applicability": "written when the caller's grant class is project_only"
+      },
+      {
+        "key": "authz_project_narrowing",
+        "type": "int",
+        "presence": "conditional",
+        "applicability": "written when the caller's grant class is project_only"
+      },
+      {
+        "key": "authz_unclassified",
+        "type": "int",
+        "presence": "conditional",
+        "applicability": "written when the caller's grant class is project_only"
+      }
+    ]
+  },
+  {
+    "id": "falkorgraph.lexicon_expansion_fired",
+    "msg": "context_fabric: lexicon expansion fired",
+    "level": "debug",
+    "multiplicity": "zero_or_many_per_request",
+    "attribution": [
+      "request_id"
+    ],
+    "bounded_aggregation": "one line per fulltext resolution search, at Debug.",
+    "unbounded_reason": "one line per resolution search the graph runs for a request, so the count follows the search terms and passes a resolution makes, which the request does not fix.",
+    "fields": [
+      {
+        "key": "org_id",
+        "type": "string",
+        "presence": "required"
+      },
+      {
+        "key": "request_id",
+        "type": "string",
+        "presence": "required"
+      },
+      {
+        "key": "batch_count",
+        "type": "int",
+        "presence": "required"
+      },
+      {
+        "key": "added_candidates",
+        "type": "int",
+        "presence": "required"
+      }
+    ]
+  },
+  {
+    "id": "falkorgraph.lexicon_expansion_not_fired",
+    "msg": "context_fabric: lexicon expansion did not fire",
+    "level": "debug",
+    "multiplicity": "zero_or_many_per_request",
+    "attribution": [
+      "request_id"
+    ],
+    "bounded_aggregation": "one line per fulltext resolution search, at Debug.",
+    "unbounded_reason": "one line per resolution search the graph runs for a request, so the count follows the search terms and passes a resolution makes, which the request does not fix.",
+    "fields": [
+      {
+        "key": "org_id",
+        "type": "string",
+        "presence": "required"
+      },
+      {
+        "key": "request_id",
+        "type": "string",
+        "presence": "required"
+      }
+    ]
+  },
+  {
+    "id": "falkorgraph.lexicon_expansion_truncated",
+    "msg": "context_fabric: lexicon expansion fired and truncated this call's results",
+    "level": "info",
+    "multiplicity": "zero_or_many_per_request",
+    "attribution": [
+      "request_id"
+    ],
+    "bounded_aggregation": "one line per fulltext resolution search whose expansion cut its results.",
+    "unbounded_reason": "one line per resolution search the graph runs for a request, so the count follows the search terms and passes a resolution makes, which the request does not fix.",
+    "fields": [
+      {
+        "key": "org_id",
+        "type": "string",
+        "presence": "required"
+      },
+      {
+        "key": "request_id",
+        "type": "string",
+        "presence": "required"
+      },
+      {
+        "key": "batch_count",
+        "type": "int",
+        "presence": "required"
+      },
+      {
+        "key": "added_candidates",
+        "type": "int",
+        "presence": "required"
+      }
+    ]
+  },
+  {
+    "id": "falkorgraph.ownership_disclosure_bounded",
+    "msg": "context_fabric: ownership disclosure bounded",
+    "level": "info",
+    "multiplicity": "zero_or_one_per_request",
+    "attribution": [
+      "org_id"
+    ],
+    "bounded_aggregation": "at most one line per DiscoverContext call that reads an anchor's owners, and only when an owner was left out or the read was cut.",
+    "fields": [
+      {
+        "key": "org_id",
+        "type": "string",
+        "presence": "required"
+      },
+      {
+        "key": "not_started",
+        "type": "int",
+        "presence": "required"
+      },
+      {
+        "key": "over_cap",
+        "type": "int",
+        "presence": "required"
+      },
+      {
+        "key": "unreadable",
+        "type": "int",
+        "presence": "required"
+      },
+      {
+        "key": "read_cut",
+        "type": "bool",
+        "presence": "required"
+      }
+    ]
+  },
+  {
+    "id": "falkorgraph.query_embed_fallback",
+    "msg": "context_fabric: query embed failed, vector retrieval fell back to lexical for a request",
+    "level": "warn",
+    "multiplicity": "zero_or_many_per_request",
+    "attribution": [
+      "org_id"
+    ],
+    "bounded_aggregation": "one line per failed query embed of a vector search.",
+    "unbounded_reason": "one line per resolution search the graph runs for a request, so the count follows the search terms and passes a resolution makes, which the request does not fix.",
+    "fields": [
+      {
+        "key": "org_id",
+        "type": "string",
+        "presence": "required"
+      },
+      {
+        "key": "cause",
+        "type": "string",
+        "presence": "required",
+        "closed_vocabulary": [
+          "timeout",
+          "error"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "falkorgraph.removed_team_lookup",
+    "msg": "context_fabric: removed team lookup",
+    "level": "info",
+    "multiplicity": "zero_or_many_per_request",
+    "attribution": [],
+    "bounded_aggregation": "one line per read of one or more committed teams; the ids it names are bounded.",
+    "unbounded_reason": "one line per graph read of committed teams, a DiscoverContext call or an answer reuse recheck, so the count follows the graph calls a turn makes.",
+    "fields": [
+      {
+        "key": "teams",
+        "type": "int",
+        "presence": "required"
+      },
+      {
+        "key": "removed",
+        "type": "int",
+        "presence": "required"
+      },
+      {
+        "key": "removed_ids",
+        "type": "string_slice",
+        "presence": "required",
+        "max_items": 10
+      }
+    ]
+  },
+  {
+    "id": "falkorgraph.shared_edge_budget",
+    "msg": "context_fabric: shared edge budget",
+    "level": "info",
+    "multiplicity": "zero_or_one_per_request",
+    "attribution": [
+      "org_id"
+    ],
+    "bounded_aggregation": "at most one line per DiscoverContext call, and only when edges were read for two or more subjects or the question named an edge.",
+    "fields": [
+      {
+        "key": "org_id",
+        "type": "string",
+        "presence": "required"
+      },
+      {
+        "key": "graph_walk_version",
+        "type": "string",
+        "presence": "required",
+        "closed_vocabulary": [
+          "graph-walk.v3"
+        ]
+      },
+      {
+        "key": "origins",
+        "type": "int",
+        "presence": "required"
+      },
+      {
+        "key": "origins_with_admitted_paths",
+        "type": "int",
+        "presence": "required"
+      },
+      {
+        "key": "paths_admitted",
+        "type": "int",
+        "presence": "required"
+      },
+      {
+        "key": "edges_ranked",
+        "type": "int",
+        "presence": "required"
+      },
+      {
+        "key": "text_arm_candidates",
+        "type": "int",
+        "presence": "required"
+      },
+      {
+        "key": "text_arm_kept",
+        "type": "int",
+        "presence": "required"
+      },
+      {
+        "key": "question_named_edges",
+        "type": "int",
+        "presence": "required"
+      }
+    ]
+  },
+  {
+    "id": "falkorgraph.subject_candidates_authz_dropped",
+    "msg": "context_fabric: subject candidates dropped by authorization",
+    "level": "info",
+    "multiplicity": "zero_or_many_per_request",
+    "attribution": [
+      "org_id"
+    ],
+    "bounded_aggregation": "one line per resolution read with a nonzero drop count.",
+    "unbounded_reason": "one line per resolution read that authorization narrowed, so the count follows the reads and passes a resolution makes, which the request does not fix.",
+    "fields": [
+      {
+        "key": "org_id",
+        "type": "string",
+        "presence": "required"
+      },
+      {
+        "key": "count",
+        "type": "int",
+        "presence": "required"
+      }
+    ]
+  },
+  {
+    "id": "falkorgraph.unknown_relationship_types_dropped",
+    "msg": "context_fabric: dropped relationship edge(s) with a type outside the closed vocabulary",
+    "level": "warn",
+    "multiplicity": "zero_or_one_per_request",
+    "attribution": [],
+    "bounded_aggregation": "at most one line per DiscoverContext call.",
+    "fields": [
+      {
+        "key": "count",
+        "type": "int",
+        "presence": "required"
+      },
+      {
+        "key": "types",
+        "type": "string_slice",
+        "presence": "required"
+      }
+    ]
+  },
+  {
+    "id": "falkorgraph.vector_retrieval_suppressed",
+    "msg": "context_fabric: vector retrieval suppressed for a historical question",
+    "level": "info",
+    "multiplicity": "zero_or_many_per_request",
+    "attribution": [
+      "org_id"
+    ],
+    "bounded_aggregation": "one line per vector search a historical question declines.",
+    "unbounded_reason": "one line per resolution search the graph runs for a request, so the count follows the search terms and passes a resolution makes, which the request does not fix.",
+    "fields": [
+      {
+        "key": "org_id",
+        "type": "string",
+        "presence": "required"
+      }
+    ]
+  },
+  {
     "id": "genkitruntime.interpret_draw_rejected",
     "msg": "context fabric interpret draw rejected",
     "level": "info",

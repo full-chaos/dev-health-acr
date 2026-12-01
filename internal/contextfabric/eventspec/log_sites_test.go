@@ -287,3 +287,36 @@ func TestTheGroupReadLeverAndOfferPhrasingLinesAreDeclaredEvents(t *testing.T) {
 		t.Fatalf("the scan found %d lines in the group read, lever, retention and offer phrasing producers, want %d", found, len(sinkMethods)+2)
 	}
 }
+
+// uncertifiedDecisionRows returns the inventory rows owned by owner that are
+// still classed uncertified_decision, and how many of its rows are declared.
+func uncertifiedDecisionRows(t *testing.T, owner string) (uncertified []inventoryRow, declared int) {
+	t.Helper()
+	for _, row := range readInventory(t) {
+		if row.Owner != owner {
+			continue
+		}
+		switch row.Class {
+		case inventoryClassUncertifiedDecision:
+			uncertified = append(uncertified, row)
+		case inventoryClassDeclared:
+			declared++
+		}
+	}
+	return uncertified, declared
+}
+
+// TestEveryFalkorgraphDecisionLineIsADeclaredEvent requires every graph read
+// decision line of falkorgraph to be a declared event: no inventory row the
+// package owns stays uncertified. The inventory guard keeps the file equal to
+// the scan, so a row leaves that class only when its message is declared.
+func TestEveryFalkorgraphDecisionLineIsADeclaredEvent(t *testing.T) {
+	t.Parallel()
+	uncertified, declared := uncertifiedDecisionRows(t, "falkorgraph")
+	for _, row := range uncertified {
+		t.Errorf("falkorgraph decision line is not a declared event: %s %s %s %q", row.Path, row.Func, row.Method, row.Message)
+	}
+	if declared == 0 {
+		t.Fatal("the inventory has no declared falkorgraph row; the guard cannot see the package")
+	}
+}
