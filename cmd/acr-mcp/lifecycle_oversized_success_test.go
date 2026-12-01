@@ -206,3 +206,81 @@ func marshalOversizedLifecycleResponse(t *testing.T, response any) []byte {
 	}
 	return body
 }
+
+func TestLoginGivesNoRevocationAdvice_whenNon2xxTokenResponseExceedsLimit(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("credential persistence preflight is unsupported on Windows")
+	}
+
+	// Given
+	body := oversizedDeviceTokenResponse(t, validDoctorToken(109))
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		switch r.URL.Path {
+		case "/api/v1/oauth/device_authorization":
+			writeLifecycleJSON(t, w, contractsv1.DeviceAuthorizationResponse{
+				SchemaVersion:   contractsv1.DeviceAuthorizationResponseSchema,
+				DeviceCode:      strings.Repeat("d", 32),
+				UserCode:        "ABCDEFGH",
+				VerificationURI: deviceVerificationURI,
+				ExpiresIn:       600,
+				Interval:        5,
+			})
+		case "/api/v1/oauth/token":
+			w.WriteHeader(http.StatusBadGateway)
+			_, _ = w.Write(body)
+		default:
+			w.WriteHeader(http.StatusNotFound)
+		}
+	}))
+	defer server.Close()
+	tokenPath := filepath.Join(t.TempDir(), "token")
+	configureOversizedLifecycleTest(t, server.URL, tokenPath)
+	originalWait := lifecycleWait
+	lifecycleWait = func(_ context.Context, _ time.Duration) error { return nil }
+	t.Cleanup(func() { lifecycleWait = originalWait })
+
+	// When
+	code, stderr := captureStderr(t, func() int { return runCLI([]string{"login", "--no-browser"}) })
+
+	// Then
+	if code != lifecycleExitFailure {
+		t.Fatalf("login exit code = %d, want %d; stderr=%s", code, lifecycleExitFailure, stderr)
+	}
+	if strings.Contains(stderr, "revoke it in the dashboard") || strings.Contains(stderr, "may have been issued") {
+		t.Fatalf("login stderr = %q, want no revocation advice for a non-2xx response", stderr)
+	}
+}
+
+func TestRefreshGivesNoRevocationAdvice_whenNon2xxRotationResponseExceedsLimit(t *testing.T) {
+	// Given
+	original := validDoctorToken(110)
+	body := oversizedRotationResponse(t, validDoctorToken(111))
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		switch r.URL.Path {
+		case "/api/v1/auth/credentials/self/rotate":
+			w.WriteHeader(http.StatusBadGateway)
+			_, _ = w.Write(body)
+		default:
+			w.WriteHeader(http.StatusNotFound)
+		}
+	}))
+	defer server.Close()
+	tokenPath := filepath.Join(t.TempDir(), "token")
+	if err := os.WriteFile(tokenPath, []byte(original+"\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	configureOversizedLifecycleTest(t, server.URL, tokenPath)
+
+	// When
+	code, stderr := captureStderr(t, func() int { return runCLI([]string{"login", "--refresh"}) })
+
+	// Then
+	if code != lifecycleExitFailure {
+		t.Fatalf("refresh exit code = %d, want %d; stderr=%s", code, lifecycleExitFailure, stderr)
+	}
+	if strings.Contains(stderr, "revoke it in the dashboard") || strings.Contains(stderr, "may have been issued") {
+		t.Fatalf("refresh stderr = %q, want no revocation advice for a non-2xx response", stderr)
+	}
+}

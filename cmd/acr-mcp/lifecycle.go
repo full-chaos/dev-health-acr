@@ -466,7 +466,11 @@ func revokeToken(ctx context.Context, cfg sidecar.Config, token string) error {
 // the server had a chance to mint a credential, while no usable token was
 // returned for this client to revoke.
 func receivedInvalidLifecycleSuccess(err error) bool {
-	return errors.Is(err, sidecar.ErrInvalidResponse) || errors.Is(err, sidecar.ErrCredentialShapeInvalid) || errors.Is(err, sidecar.ErrResponseTooLarge)
+	if errors.Is(err, sidecar.ErrInvalidResponse) || errors.Is(err, sidecar.ErrCredentialShapeInvalid) {
+		return true
+	}
+	var apiErr *sidecar.APIError
+	return errors.Is(err, sidecar.ErrResponseTooLarge) && errors.As(err, &apiErr) && apiErr.HTTPStatus/100 == 2
 }
 
 func runCredentialRefresh() int {
