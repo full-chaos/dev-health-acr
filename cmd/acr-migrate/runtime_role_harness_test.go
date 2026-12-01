@@ -53,7 +53,6 @@ func newRuntimeRoleDatabase(t *testing.T, ctx context.Context, options runtimeRo
 	for _, statement := range []string{
 		`CREATE ROLE ` + dbacl.QuoteIdent(options.Role) + ` LOGIN PASSWORD 'runtime-test-password'`,
 		`GRANT CONNECT ON DATABASE acr TO ` + dbacl.QuoteIdent(options.Role),
-		`GRANT USAGE ON SCHEMA acr TO ` + dbacl.QuoteIdent(options.Role),
 	} {
 		_, err = owner.ExecContext(ctx, statement)
 		require.NoError(t, err)
@@ -66,7 +65,6 @@ func newRuntimeRoleDatabase(t *testing.T, ctx context.Context, options runtimeRo
 		for _, statement := range []string{
 			`CREATE ROLE ` + dbacl.QuoteIdent(options.PurgeRole) + ` LOGIN PASSWORD 'purge-test-password'`,
 			`GRANT CONNECT ON DATABASE acr TO ` + dbacl.QuoteIdent(options.PurgeRole),
-			`GRANT USAGE ON SCHEMA acr TO ` + dbacl.QuoteIdent(options.PurgeRole),
 		} {
 			_, err = owner.ExecContext(ctx, statement)
 			require.NoError(t, err)
