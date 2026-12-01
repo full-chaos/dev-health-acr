@@ -72,8 +72,8 @@ func mutationRows(t *testing.T, in inputs) []registryRow {
 // acr's recomputation, and every row's kind equals acr's parse.
 func TestVendoredDigestsRecompute(t *testing.T) {
 	in := vendoredInputs(t)
-	if len(in.Registry.Rows) != 121 {
-		t.Fatalf("vendored registry has %d rows, the dump at ops 8f69ec74 has 121", len(in.Registry.Rows))
+	if len(in.Registry.Rows) != 122 {
+		t.Fatalf("vendored registry has %d rows, want 122: the dump at ops 8f69ec74 less the two held-back legacy rows", len(in.Registry.Rows))
 	}
 	for _, row := range in.Registry.Rows {
 		if got := directread.DocumentDigest(row.Document); got != row.Digest {
