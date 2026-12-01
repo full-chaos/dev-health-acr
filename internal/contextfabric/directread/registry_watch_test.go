@@ -352,7 +352,8 @@ func TestRegistryWatch_registry_of_the_vendored_commit_shows_only_the_held_back_
 }
 
 // The three documents of ops 8f69ec74 that the pin does not take yet: aiReviewLoad (day),
-// cognitiveLoad (developerState, a served path the person scan refuses) and throughputForecast
+// cognitiveLoad (developerState, a served path the person scan refuses; CHAOS-14735 keeps the pin
+// without it, so this drift line stays by decision) and throughputForecast
 // (the review and incident overlay read states). The pin keeps the d3772725 text of each; ops
 // accepts it as a legacy text.
 func registryDriftHeldBack() map[string]string {
