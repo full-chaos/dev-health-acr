@@ -519,26 +519,37 @@ func blockerWorkItemsSQL(alias string) string {
 }
 
 // blockerStartJoinFor is the left join that gives a blocker edge its first
-// sync time. The shipped form ("") reads the organization's first-seen rows of
-// the blocker relationship type and joins them on the edge key: narrowing them
-// to the blocker endpoint set first (the "legacy" form) costs more memory than
-// the rows it saves, measured on the production shape (the key condition built
-// from the set), and the join keeps only the matching keys either way. The
-// "legacy" form exists for the value-equality row only.
+// sync time: the join on the edge key over blockerStartRowsSQL.
 func blockerStartJoinFor(variant string) string {
-	restriction := ""
-	switch variant {
-	case "legacy":
-		restriction = ` AND source_work_item_id IN ` + blockerEndpointIDsSQL + ` AND target_work_item_id IN ` + blockerEndpointIDsSQL
-	}
-	return ` LEFT JOIN (SELECT source_work_item_id, target_work_item_id, relationship_type, min(first_seen_at) AS first_seen, 1 AS seen
-    FROM work_item_dependency_first_seen AS fsr WHERE fsr.org_id = {org_id:String} AND ` + blockerPredicateSQL("fsr") + restriction + `
-    GROUP BY source_work_item_id, target_work_item_id, relationship_type) AS fs
+	return ` LEFT JOIN ` + blockerStartRowsSQL(variant) + ` AS fs
     ON fs.source_work_item_id = d.source_work_item_id AND fs.target_work_item_id = d.target_work_item_id AND fs.relationship_type = d.relationship_type`
 }
 
-// blockerStartVariant selects an experimental first-seen narrowing; "" is the
-// shipped one.
+// blockerStartRowsSQL is the join's right side, the table the join builds:
+// the organization's first-seen rows of the blocker relationship type, one per
+// edge key. Both tables are insert-only, so a link the provider removed keeps
+// its first-seen row; the shipped form ("") leaves out the keys the end rule
+// ends, the same ended-key set the statements' current filter reads, so the
+// table holds the current edges whatever the removed-link history. The kept
+// edges are never ended, so no edge loses its start. "unrestricted" reads
+// every first-seen row (the planted control of the history bound). "legacy"
+// narrows to the blocker endpoint set instead, which measured more memory on
+// the production shape than the rows it saves.
+func blockerStartRowsSQL(variant string) string {
+	restriction := relationcurrent.BlockerCurrentSQL("fsr")
+	switch variant {
+	case "unrestricted":
+		restriction = ""
+	case "legacy":
+		restriction = ` AND source_work_item_id IN ` + blockerEndpointIDsSQL + ` AND target_work_item_id IN ` + blockerEndpointIDsSQL
+	}
+	return `(SELECT source_work_item_id, target_work_item_id, relationship_type, min(first_seen_at) AS first_seen, 1 AS seen
+    FROM work_item_dependency_first_seen AS fsr WHERE fsr.org_id = {org_id:String} AND ` + blockerPredicateSQL("fsr") + restriction + `
+    GROUP BY source_work_item_id, target_work_item_id, relationship_type)`
+}
+
+// blockerStartVariant selects the first-seen right side (blockerStartRowsSQL);
+// "" is the shipped one.
 var blockerStartVariant = ""
 
 // blockerStartOutputSQL are the per-edge start columns carried through the
