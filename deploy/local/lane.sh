@@ -213,8 +213,25 @@ ensure_cluster() {
     CLUSTER_WAS_CREATED=1
   fi
   export KUBECONFIG="$KUBECONFIG_PATH"
+  heal_kubeconfig_if_stale
   [[ -f "$KUBECONFIG" ]] \
-    || die "cluster '$CLUSTER' exists but no kubeconfig at $KUBECONFIG — it was created from another checkout; point LANE_KUBECONFIG at that file (or LANE_CLUSTER at a new name)"
+    || die "cluster '$CLUSTER' exists but no kubeconfig at $KUBECONFIG and it could not be regenerated from context kiac-$CLUSTER; point LANE_KUBECONFIG at a valid file (or LANE_CLUSTER at a new name)"
+}
+
+# `kiac resume` moves the node IP and heals ~/.kube/config only, so the pinned
+# kubeconfig can be missing or carry the old server (CHAOS-4514). Regenerate it
+# when it is missing or its server differs from the healed context's.
+heal_kubeconfig_if_stale() {
+  local ctx_server file_server=""
+  ctx_server="$(kubectl config view --minify --context "kiac-$CLUSTER" -o jsonpath='{.clusters[0].cluster.server}' 2>/dev/null || true)"
+  if [[ -f "$KUBECONFIG_PATH" ]]; then
+    file_server="$(kubectl --kubeconfig "$KUBECONFIG_PATH" config view --minify -o jsonpath='{.clusters[0].cluster.server}' 2>/dev/null || true)"
+    [[ -z "$ctx_server" || "$file_server" == "$ctx_server" ]] && return 0
+  fi
+  log "kubeconfig $KUBECONFIG_PATH is missing or stale (a kiac resume moves the node IP); regenerating"
+  ACR_KIAC_CLUSTER_NAME="$CLUSTER" ACR_KIAC_KUBECONFIG="$KUBECONFIG_PATH" \
+    ACR_KIAC_ALLOW_VERSION_DRIFT=1 "$SCRIPT_DIR/kiac.sh" refresh-kubeconfig \
+    || log "kubeconfig regeneration failed"
 }
 
 # The ACR image is required only when the acr release is actually installed

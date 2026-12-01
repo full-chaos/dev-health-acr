@@ -114,6 +114,10 @@ cat >>"$tmp/bin/kubectl" <<'EOF'
     exec sleep 300 ;;
   *"role_table_grants"*)
     printf '%s' "${KFAKE_DOMAIN_GRANTS:-3}"; exit 0 ;;
+  *"config view"*"--context"*)
+    printf '%s' "${KFAKE_CTX_SERVER:-}"; exit 0 ;;
+  *"config view"*)
+    printf '%s' "${KFAKE_FILE_SERVER:-}"; exit 0 ;;
   "get nodes"*)
     cat "${KFAKE_NODE_IMAGES:-/dev/null}"; exit 0 ;;
   "get namespace"*|"get ns"*)
@@ -197,7 +201,7 @@ run_lane() {
 scenario() {
   unset KFAKE_CREATE_NS_RC KFAKE_SEED_MARKER KFAKE_NS_LABEL_OUT KFAKE_NS_LABEL_ERR \
         KFAKE_NS_LABEL_RC KFAKE_LANE_PG_NODEPORT KFAKE_SVC_TABLE KFAKE_NODE_IMAGES \
-        KFAKE_CLUSTER_EXISTS KFAKE_TRIALDATA_FAIL_ON LANE_SKIP_ACR KFAKE_SVC_LIST_ERR KFAKE_CURL_CODES
+        KFAKE_CLUSTER_EXISTS KFAKE_TRIALDATA_FAIL_ON LANE_SKIP_ACR KFAKE_SVC_LIST_ERR KFAKE_CURL_CODES KFAKE_CTX_SERVER KFAKE_FILE_SERVER
   printf '\n%s\n' "$1"
 }
 
@@ -509,6 +513,30 @@ check_contains "a 204 from the acr probe is not accepted" "acr /readyz 204 (EXPE
 check_contains "a 204 from the workers probe is not accepted" "/health/workers 204 (EXPECTED 200)" "$LAST_OUT"
 check_contains "an unreachable probe is reported as ERR" "metrics-api/ready ERR (EXPECTED 200)" "$LAST_OUT"
 check_contains "the probes that answered 200 still pass" "web/health 200" "$LAST_OUT"
+
+# ---------------------------------------------------------------------------
+# [4514] A resumed cluster leaves the pinned kubeconfig missing or stale
+# ---------------------------------------------------------------------------
+scenario '[4514] stale pinned kubeconfig is regenerated'
+export KFAKE_CLUSTER_EXISTS=1 KFAKE_TRIALDATA_FAIL_ON=apply \
+       KFAKE_CTX_SERVER=https://192.0.2.2:6443 KFAKE_FILE_SERVER=https://192.0.2.5:6443
+run_lane up lanefake-stale
+check_contains "a server mismatch triggers refresh-kubeconfig" "kiac.sh refresh-kubeconfig" "$(events)"
+
+scenario '[4514] matching pinned kubeconfig is left alone'
+export KFAKE_CLUSTER_EXISTS=1 KFAKE_TRIALDATA_FAIL_ON=apply \
+       KFAKE_CTX_SERVER=https://192.0.2.2:6443 KFAKE_FILE_SERVER=https://192.0.2.2:6443
+run_lane up lanefake-fresh
+check_absent "no refresh when the server matches" "kiac.sh refresh-kubeconfig" "$(events)"
+
+scenario '[4514] missing pinned kubeconfig is regenerated, and a failed regeneration names the real cause'
+export KFAKE_CLUSTER_EXISTS=1 KFAKE_CTX_SERVER=https://192.0.2.2:6443
+mv "$tmp/kubeconfig" "$tmp/kubeconfig.keep"
+run_lane up lanefake-missing
+mv "$tmp/kubeconfig.keep" "$tmp/kubeconfig"
+check_contains "a missing file triggers refresh-kubeconfig" "kiac.sh refresh-kubeconfig" "$(events)"
+check_contains "the death message names regeneration" "could not be regenerated" "$LAST_OUT"
+check_absent "the death message no longer blames another checkout" "created from another checkout" "$LAST_OUT"
 
 # ---------------------------------------------------------------------------
 if (( failures > 0 )); then

@@ -52,13 +52,14 @@ Two things to check afterward, every time:
   effect, which this check doesn't need.
 - **`kiac resume` does NOT reliably rewrite the kubeconfig's server IP** --
   if `kubectl` times out with `dial tcp <old-ip>:6443` after a resume that
-  reported success, hand-edit `.tmp/kiac/<cluster>/kubeconfig`'s `server:`
-  line to the current IP (back the file up first). Confirmed live during
-  the CHAOS-4186 embed-credential fix: `resume` reported success and a
-  healthy API-reachability check, but the node had moved 192.168.64.14 ->
-  192.168.64.3 and the kubeconfig still pointed at .14. Fix upstream is a
-  kiac issue, not something to work around here permanently -- this is the
-  known state as of kiac v0.5.1.
+  reported success, run `deploy/local/kiac.sh refresh-kubeconfig` (with the
+  same `ACR_KIAC_CLUSTER_NAME` / `ACR_KIAC_KUBECONFIG`): it rewrites the
+  isolated kubeconfig from the healed `kiac-<cluster>` context in
+  `~/.kube/config`. `kiac.sh kubeconfig` only prints the path. `lane.sh`
+  does this itself when its pinned kubeconfig is missing or stale
+  (CHAOS-4514). Seen in the CHAOS-4186 embed-credential fix: the node
+  moved 192.168.64.14 -> 192.168.64.3 and the kubeconfig still pointed at
+  .14.
 Pods themselves generally survive with 1-2 restarts and their PVC data
 intact; anything with a hardcoded node IP in its OWN launch env (e.g. a
 bare `go run ./cmd/acr-projector serve` per the resize recipe below) will
