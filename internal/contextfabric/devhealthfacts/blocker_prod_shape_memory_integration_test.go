@@ -203,6 +203,26 @@ const blockerProdShapeBlockerStatements = 2
 // that table, the authorization read that precedes them.
 const blockerProdShapeAuthorizationRead = "SELECT work_item_id FROM ("
 
+// blockerProdShapeRemovedLinksRead is the head of the removed-link count read
+// (telemetry), the other statement over work_item_dependencies.
+const blockerProdShapeRemovedLinksRead = "SELECT multiIf("
+
+func blockerProdShapeOthersAreTheKnownReads(others []string) bool {
+	if len(others) != 2 {
+		return false
+	}
+	var authorization, removed int
+	for _, head := range others {
+		switch {
+		case strings.HasPrefix(head, blockerProdShapeAuthorizationRead):
+			authorization++
+		case strings.HasPrefix(head, blockerProdShapeRemovedLinksRead):
+			removed++
+		}
+	}
+	return authorization == 1 && removed == 1
+}
+
 func blockerProdShapeBlockSizeOffenders(t *testing.T, ctx context.Context, direct clickhousedriver.Conn, mark int64, want string) (offenders []string, statements int, others []string) {
 	t.Helper()
 	if err := direct.Exec(ctx, `SYSTEM FLUSH LOGS`); err != nil {
@@ -607,8 +627,8 @@ func TestTeamBlockerStatementsOnTheProductionShapeOnRealClickHouse(t *testing.T)
 	shippedMark := serverNowMicros(t, ctx, direct)
 	read(restricted)
 	offenders, statements, others := blockerProdShapeBlockSizeOffenders(t, ctx, direct, shippedMark, "8192")
-	if statements != blockerProdShapeBlockerStatements || len(others) != 1 || !strings.HasPrefix(others[0], blockerProdShapeAuthorizationRead) {
-		t.Errorf("the read-back saw %d blocker statements (want %d) and other statements %q (want exactly the authorization read): a statement was added, renamed or dropped", statements, blockerProdShapeBlockerStatements, others)
+	if statements != blockerProdShapeBlockerStatements || !blockerProdShapeOthersAreTheKnownReads(others) {
+		t.Errorf("the read-back saw %d blocker statements (want %d) and other statements %q (want exactly the authorization read and the removed-link count read): a statement was added, renamed or dropped", statements, blockerProdShapeBlockerStatements, others)
 	}
 	if len(offenders) > 0 {
 		t.Errorf("blocker statements executed without max_block_size = 8192 (the #1304 fix): %v", offenders)
@@ -620,7 +640,7 @@ func TestTeamBlockerStatementsOnTheProductionShapeOnRealClickHouse(t *testing.T)
 		read(restricted)
 		return blockerProdShapeBlockSizeOffenders(t, ctx, direct, rollbackMark, "8192")
 	}()
-	if rollbackStatements != blockerProdShapeBlockerStatements || len(rollbackOthers) != 1 || len(rollbackOffenders) != rollbackStatements {
+	if rollbackStatements != blockerProdShapeBlockerStatements || len(rollbackOthers) != 2 || len(rollbackOffenders) != rollbackStatements {
 		t.Errorf("with #1256 and #1304 undone, %d of %d blocker statements lacked max_block_size = 8192: the read-back cannot catch the rollback", len(rollbackOffenders), rollbackStatements)
 	}
 	// The read-back judges every execution of a statement, not one per

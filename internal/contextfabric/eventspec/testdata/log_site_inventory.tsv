@@ -15,6 +15,7 @@ columnprobe/columnprobe.go	Available	WarnContext	1	<fmt.Sprintf("column_probe_fa
 derived_number_phrasing.go	RecordDerivedNumberPhrasing	InfoContext	1	context fabric derived number phrasing	declared	contextfabric.derived_number_phrasing	contextfabric	
 detail_tables_telemetry.go	RecordDetailTablesAttached	InfoContext	1	context fabric detail tables attached	declared	contextfabric.detail_tables_attached	contextfabric	
 devhealthfacts/blocker_authorization.go	logBlockerAuthorization	Log	1	devhealthfacts.blocker_authorization	operational		devhealthfacts	authorization basis report of the blocker read (mode, authorized endpoint count, bound); it logs a query-plan choice (shape and count) and does not decide the answer
+devhealthfacts/blocker_removed_links.go	logBlockerRemovedLinks	Log	1	devhealthfacts.blocker_removed_links	operational		devhealthfacts	count of blocker links left out as removed, per coarse provider bucket (no ids, no org data)
 devhealthfacts/deficiencies.go	ReadFacts	Info	1	devhealthfacts.rule_basis_day_absent	declared	devhealthfacts.rule_basis_day_absent	devhealthfacts	
 devhealthfacts/deficiencies.go	ReadFacts	Warn	1	devhealthfacts.rule_basis_day_invalid	declared	devhealthfacts.rule_basis_day_invalid	devhealthfacts	
 devhealthfacts/deficiencies.go	ReadFacts	Warn	1	devhealthfacts.rule_basis_unparsed	operational		devhealthfacts	unparsed rule basis report
