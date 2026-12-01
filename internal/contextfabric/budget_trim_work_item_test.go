@@ -16,8 +16,8 @@ import (
 )
 
 // Prod shape (helm 41): a work-item members question over a project. 14
-// members, a claimed-facts list of about 42 member-attributed facts, a spent
-// deadline so the narrowing retry is declined, and a 30-item ceiling. The
+// members, a claimed-facts list of about 42 member-attributed facts, a deadline
+// under the reserve so the narrowing retry is declined, and a 30-item ceiling. The
 // listed members are outside the ceiling (a walk list), so the claims alone
 // overrun it by the amount members plus claims overran it when members were
 // counted.
@@ -42,9 +42,13 @@ type budgetTrimShape struct {
 	foreignDriver bool
 	// degradable makes the synthesizer one that composes the degraded answer.
 	degradable bool
+	// slowVerify holds the candidate verification this long, as a starved race runner does.
+	slowVerify time.Duration
 }
 
-var budgetTrimProdShape = budgetTrimShape{members: 14, claims: 42, maxItems: 30, reserve: time.Second, deadline: 50 * time.Millisecond}
+// The deadline is shorter than the reserve, so the retry is declined, but long
+// enough that a slow race runner never spends it before synthesis (CHAOS-14758).
+var budgetTrimProdShape = budgetTrimShape{members: 14, claims: 42, maxItems: 30, reserve: time.Hour, deadline: time.Minute}
 
 func budgetTrimFindings(count int, ids []string) []Finding {
 	findings := []Finding{}
@@ -75,6 +79,7 @@ func budgetTrimInvestigate(t *testing.T, shape budgetTrimShape) (InvestigationRe
 		Interpreter: familyInterpreter{interpreted: InterpretedQuestion{Shape: ShapeOpen, RequestedJudgment: "status", TimeContext: TimeContext{Axis: TemporalCurrent}, FactRequirements: []FactRequirement{{Kind: FactHealth}}}, outcome: QuestionFamilyOutcome{Family: QuestionFamilyScopedCohortStatus, Source: QuestionFamilySourceModel, Frame: &frame, FrameObligations: frame.Obligations, Gate: workItemTupleFrameGate(DecideFrameGate(ValidateFrame(frame, nil, ""), true), &frame, workItemTupleFamilyPolicyForTest(QuestionFamilyScopedCohortStatus), TimeContext{Axis: TemporalCurrent}), WinningSample: FamilySample{ScopeAnchorKind: SubjectProject, ScopeAnchorTerm: "Project"}}},
 		Graph:       graph,
 		CandidateVerifier: func(context.Context, storage.Principal, RequestedScope, ResolvedGraphBinding, SubjectKind, string) (bool, CandidateVerificationReason) {
+			time.Sleep(shape.slowVerify)
 			return true, ""
 		},
 		WorkItemMembership: tupleMembershipFunc(func(ctx context.Context, _ storage.Principal, _ WorkItemMembershipRequest) (*WorkItemMembershipLease, WorkItemMembershipResult, error) {
@@ -252,8 +257,8 @@ func TestBudgetTrimCutsCitedClaimsWhenTheUncitedOnesAreNotEnough(t *testing.T) {
 	shape := budgetTrimProdShape
 	shape.citedClaims = 36
 	result, _ := budgetTrimServed(t, shape)
-	if budgetTrimTrimLines(result) != 1 || len(result.Cohort.Members) != 14 {
-		t.Fatalf("limitations=%v members=%d", result.Limitations, len(result.Cohort.Members))
+	if budgetTrimTrimLines(result) != 1 || result.Cohort == nil || len(result.Cohort.Members) != 14 {
+		t.Fatalf("limitations=%v cohort=%+v", result.Limitations, result.Cohort)
 	}
 	if len(result.ClaimedFacts) != 2 {
 		t.Fatalf("claims=%d want the one anchor claim the driver keeps plus the census count", len(result.ClaimedFacts))
@@ -273,6 +278,19 @@ func TestBudgetTrimCutsCitedClaimsWhenTheUncitedOnesAreNotEnough(t *testing.T) {
 				t.Fatalf("driver %s cites the cut claim %s", driver.DriverID, id)
 			}
 		}
+	}
+}
+
+func TestBudgetTrimServesTheProdShapeWhenTheRunnerIsSlow(t *testing.T) {
+	shape := budgetTrimProdShape
+	shape.citedClaims = 3
+	shape.slowVerify = 200 * time.Millisecond
+	result, syntheses := budgetTrimServed(t, shape)
+	if result.Cohort == nil || len(result.Cohort.Members) != 14 || budgetTrimTrimLines(result) != 1 {
+		t.Fatalf("cohort=%+v limitations=%v: a slow read must not spend the request deadline", result.Cohort, result.Limitations)
+	}
+	if syntheses != 1 {
+		t.Fatalf("syntheses=%d want 1: no retry fits the deadline", syntheses)
 	}
 }
 
