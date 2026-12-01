@@ -1528,7 +1528,14 @@ import (
 // unauthorized, not unavailable. A row outside the grant and every other
 // not-served reason stay unavailable. An answer saved under v297 states the
 // old state.
-const QueryVersion = "devhealthfacts.clickhouse.v298"
+//
+// v298 -> v299: the repository and team investment mixes are read from ops
+// unless a deployment turns a switch off (CHAOS-13070, default ON; QueryVersionFor
+// still adds the suffixes while one is on), a team mix read from ops carries no
+// investment_ownership_as_synced note, and its repository_theme_breakdown table
+// is read by a narrow reader with the sankey switch on. An answer saved under
+// v298 holds the SQL mix or the old note.
+const QueryVersion = "devhealthfacts.clickhouse.v299"
 
 // repositoryFromOpsVersionSuffix marks the version of a deployment that reads
 // the repository investment mix from ops (CHAOS-12690): the numbers differ for

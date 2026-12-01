@@ -209,14 +209,17 @@ type Config struct {
 	// ACR_CONTEXT_FABRIC_INVESTMENT_REPOSITORY_FROM_OPS_ENABLED) reads a
 	// repository's investment mix from the ops investmentBreakdownRepository
 	// answers: the split of a work unit across repositories is the ops one
-	// (lines changed), not ACR's PR-ref count. Default OFF: turning it moves
-	// repository numbers for units that span repositories, so it also joins
-	// the answer-reuse key (devhealthfacts.QueryVersionFor).
+	// (lines changed), not ACR's PR-ref count. Default ON (CHAOS-13070); set
+	// false to read the mix from ACR's SQL. The switch joins the answer-reuse
+	// key (devhealthfacts.QueryVersionFor).
 	ContextFabricInvestmentRepositoryFromOpsEnabled bool
 	// ContextFabricInvestmentTeamFromOpsEnabled (CHAOS-12690 I2,
 	// ACR_CONTEXT_FABRIC_INVESTMENT_TEAM_FROM_OPS_ENABLED) reads a team's
 	// investment mix from the ops investmentBreakdownTeam answers (owner-share
-	// weighted over the team's repositories). Default OFF; joins the reuse key.
+	// weighted over the team's repositories). Default ON (CHAOS-13070); set
+	// false to read the mix from ACR's SQL. Joins the reuse key. The team's
+	// repository_theme_breakdown table is read from SQL only with the sankey
+	// switch on.
 	ContextFabricInvestmentTeamFromOpsEnabled bool
 	// ContextFabricInvestmentSankeyEnabled (CHAOS-12582,
 	// ACR_CONTEXT_FABRIC_INVESTMENT_SANKEY_ENABLED) turns on the

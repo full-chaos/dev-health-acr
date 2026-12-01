@@ -46,11 +46,11 @@
         },
         "investmentRepositoryFromOpsEnabled": {
           "type": "boolean",
-          "description": "ACR_CONTEXT_FABRIC_INVESTMENT_REPOSITORY_FROM_OPS_ENABLED for acr-api (CHAOS-12690). Keep false until the ops pin holds sizedUnitCount and the repository proofs are re-run."
+          "description": "ACR_CONTEXT_FABRIC_INVESTMENT_REPOSITORY_FROM_OPS_ENABLED for acr-api (CHAOS-12690, CHAOS-13070). Default true: the repository investment mix is the ops answer. Set false to read it from ACR's SQL."
         },
         "investmentTeamFromOpsEnabled": {
           "type": "boolean",
-          "description": "ACR_CONTEXT_FABRIC_INVESTMENT_TEAM_FROM_OPS_ENABLED for acr-api (CHAOS-12690 I2). Keep false until the ops pin holds sizedUnitCount and the team proofs are re-run."
+          "description": "ACR_CONTEXT_FABRIC_INVESTMENT_TEAM_FROM_OPS_ENABLED for acr-api (CHAOS-12690 I2, CHAOS-13070). Default true: the team investment mix is the ops answer. Set false to read it from ACR's SQL."
         },
         "investmentSankeyEnabled": {
           "type": "boolean",

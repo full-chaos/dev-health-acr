@@ -335,6 +335,15 @@ func TestBuildContextFabricInvestigator_keysReuseByTheRenderSwitches(t *testing.
 		if got := mustField(t, mustField(t, reflect.ValueOf(engine).Elem(), "renderShapeOptions"), "InvestmentRepositoryFlow").Bool(); got != on {
 			t.Errorf("switches on=%v: the engine selects the sankey %v", on, got)
 		}
+		// CHAOS-13070: the same switch reaches the investment provider, which
+		// reads the team table of the sankey beside an ops mix.
+		provider := findInvestmentProvider(reflect.ValueOf(engine), map[uintptr]bool{}, 0)
+		if !provider.IsValid() {
+			t.Fatal("no investment provider reachable from the engine")
+		}
+		if got := mustField(t, provider.Elem(), "sankey").Bool(); got != on {
+			t.Errorf("switches on=%v: the investment provider's sankey = %v", on, got)
+		}
 		authorities := mustField(t, reflect.ValueOf(engine).Elem(), "reuseVersionAuthorities")
 		got := mustField(t, authorities, "QuestionFamilyVersion").String()
 		want := contextfabric.ReuseQuestionFamilyVersion(contextfabric.RenderShapeOptions{InvestmentThemeShare: on, ComparisonSideBySide: on, CompletionForecast: on, InvestmentRepositoryFlow: on})

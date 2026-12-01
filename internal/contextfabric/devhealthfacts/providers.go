@@ -62,6 +62,7 @@ func NewProvidersWithOptions(client contextpacket.ClickHouseQueryClient, options
 	investment.subcategoryBreakdown = options.InvestmentSunburstEnabled
 	investment.repositoryFromOps = options.InvestmentRepositoryFromOps
 	investment.teamFromOps = options.InvestmentTeamFromOps
+	investment.sankey = options.InvestmentSankeyEnabled
 	return []contextfabric.FactProvider{
 		newIdentityProvider(client),
 		newMembershipProvider(client),

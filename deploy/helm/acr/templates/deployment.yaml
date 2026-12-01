@@ -154,12 +154,12 @@ spec:
             # CHAOS-12554: always rendered, like the flag above. See values.yaml.
             - name: ACR_CONTEXT_FABRIC_INVESTMENT_SUNBURST_ENABLED
               value: {{ .Values.contextFabric.investmentSunburstEnabled | default false | quote }}
-            # CHAOS-12690: always rendered, like the flag above. See values.yaml.
+            # CHAOS-12690, CHAOS-13070: always rendered, default true. `default false` would not do: an explicit false must stay false over a true default. See values.yaml.
             - name: ACR_CONTEXT_FABRIC_INVESTMENT_REPOSITORY_FROM_OPS_ENABLED
-              value: {{ .Values.contextFabric.investmentRepositoryFromOpsEnabled | default false | quote }}
+              value: {{ if kindIs "bool" .Values.contextFabric.investmentRepositoryFromOpsEnabled }}{{ ternary "true" "false" .Values.contextFabric.investmentRepositoryFromOpsEnabled | quote }}{{ else }}"true"{{ end }}
             # CHAOS-12690 I2: always rendered, like the flag above. See values.yaml.
             - name: ACR_CONTEXT_FABRIC_INVESTMENT_TEAM_FROM_OPS_ENABLED
-              value: {{ .Values.contextFabric.investmentTeamFromOpsEnabled | default false | quote }}
+              value: {{ if kindIs "bool" .Values.contextFabric.investmentTeamFromOpsEnabled }}{{ ternary "true" "false" .Values.contextFabric.investmentTeamFromOpsEnabled | quote }}{{ else }}"true"{{ end }}
             # CHAOS-12582: always rendered, like the flag above. See values.yaml.
             - name: ACR_CONTEXT_FABRIC_INVESTMENT_SANKEY_ENABLED
               value: {{ .Values.contextFabric.investmentSankeyEnabled | default false | quote }}
