@@ -213,6 +213,8 @@ ensure_cluster() {
     CLUSTER_WAS_CREATED=1
   fi
   export KUBECONFIG="$KUBECONFIG_PATH"
+  ACR_KIAC_CLUSTER_NAME="$CLUSTER" ACR_KIAC_KUBECONFIG="$KUBECONFIG_PATH" \
+    "$SCRIPT_DIR/kiac.sh" kubeconfig >/dev/null
   [[ -f "$KUBECONFIG" ]] \
     || die "cluster '$CLUSTER' exists but no kubeconfig at $KUBECONFIG — it was created from another checkout; point LANE_KUBECONFIG at that file (or LANE_CLUSTER at a new name)"
 }

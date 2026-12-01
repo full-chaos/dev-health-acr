@@ -23,7 +23,7 @@
 # Usage:
 #   deploy/local/kiac.sh doctor
 #   deploy/local/kiac.sh up
-#   deploy/local/kiac.sh kubeconfig
+#   deploy/local/kiac.sh kubeconfig     (refreshes the file from context kiac-<cluster>, prints its path)
 #   deploy/local/kiac.sh build-image <tag> <context> [dockerfile]
 #   deploy/local/kiac.sh load-image <image> [image...]
 #   deploy/local/kiac.sh down
@@ -152,7 +152,24 @@ cmd_down() {
   log "cluster '$CLUSTER_NAME' deleted and isolated kubeconfig removed"
 }
 
+# kiac resume moves the node VM IP and heals only the host ~/.kube/config, so the
+# isolated file would keep a stale server. Rewrite it from the host context
+# kiac-<cluster> when that context exists; otherwise leave the file as it is.
+refresh_kubeconfig() {
+  local tmp
+  mkdir -p "$(dirname "$KUBECONFIG_PATH")"
+  tmp="$(mktemp "$KUBECONFIG_PATH.XXXXXX")"
+  if kubectl config view --minify --flatten --context "kiac-$CLUSTER_NAME" >"$tmp" 2>/dev/null && [[ -s "$tmp" ]]; then
+    chmod 600 "$tmp"
+    mv "$tmp" "$KUBECONFIG_PATH"
+  else
+    rm -f "$tmp"
+    log "no host kubectl context kiac-$CLUSTER_NAME; kubeconfig not refreshed"
+  fi
+}
+
 cmd_kubeconfig() {
+  command -v kubectl >/dev/null 2>&1 && refresh_kubeconfig
   printf '%s\n' "$KUBECONFIG_PATH"
 }
 
