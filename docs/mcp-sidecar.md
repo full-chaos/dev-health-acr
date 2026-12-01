@@ -283,6 +283,8 @@ it -- success, failure, or restart alike -- so the opener's process group
 never outlives the attempt regardless of how quickly it concludes, not only
 when it happens to run past the deadline.
 
+**An oversized login or refresh response gives revocation guidance only when it was a 2xx.** When a successful (2xx) device-token or rotation response exceeds `ACR_API_MAX_RESPONSE_BYTES`, the server may have issued a credential that the client cannot read, so `login` and `login --refresh` print "revoke it in the dashboard", persist nothing, and leave the original credential unchanged. An oversized non-2xx response is an ordinary failure and prints no revocation guidance.
+
 **`logout` revokes every configured credential before it deletes any of them.**
 It enumerates all three sources rather than resolving the single winner by
 precedence: an exported `ACR_API_TOKEN` over a keyring entry over a token file is
