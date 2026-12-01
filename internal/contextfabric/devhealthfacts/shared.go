@@ -1517,7 +1517,12 @@ import (
 // one team (an evidence ref carries no repository), where the larger team id
 // took the tie before. A project's work units without a repo link move for
 // such ids only. An answer saved under v295 may hold the old vote.
-const QueryVersion = "devhealthfacts.clickhouse.v296"
+//
+// v296 -> v297: the team empty-cause text of investment_team_effort_not_measurable
+// says "no theme weights" instead of "zero persisted effort" (a unit weighs 1).
+// The token and the rows are unchanged. An answer saved under v296 states the
+// old text.
+const QueryVersion = "devhealthfacts.clickhouse.v297"
 
 // repositoryFromOpsVersionSuffix marks the version of a deployment that reads
 // the repository investment mix from ops (CHAOS-12690): the numbers differ for
