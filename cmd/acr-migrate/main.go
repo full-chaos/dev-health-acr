@@ -104,8 +104,8 @@ func main() {
 }
 
 func run(ctx context.Context, args []string, lookup lookupEnv, output io.Writer) error {
-	if len(args) != 1 || (args[0] != "up" && args[0] != "status" && args[0] != "grant-runtime-acl") {
-		return errors.New("invalid arguments: use acr-migrate up, acr-migrate status, or acr-migrate grant-runtime-acl")
+	if len(args) != 1 || (args[0] != "up" && args[0] != "status" && args[0] != "grant-runtime-acl" && args[0] != "check-purge-privileges") {
+		return errors.New("invalid arguments: use acr-migrate up, acr-migrate status, acr-migrate grant-runtime-acl, or acr-migrate check-purge-privileges")
 	}
 	dsn, err := config.SecretValue(lookup, migrationDSNEnvironment)
 	if err != nil {
@@ -128,6 +128,16 @@ func run(ctx context.Context, args []string, lookup lookupEnv, output io.Writer)
 		return fmt.Errorf("open PostgreSQL: %w", err)
 	}
 	defer db.Close()
+	if args[0] == "check-purge-privileges" {
+		purgeDSN, err := config.SecretValue(lookup, purgeDSNEnvironment)
+		if err != nil {
+			return err
+		}
+		if purgeDSN == "" {
+			return fmt.Errorf("%s or %s_FILE is required", purgeDSNEnvironment, purgeDSNEnvironment)
+		}
+		return checkPurgePrivileges(ctx, db, purgeDSN, output)
+	}
 	if args[0] == "grant-runtime-acl" {
 		runtimeDSN, err := config.SecretValue(lookup, runtimeDSNEnvironment)
 		if err != nil {
