@@ -92,7 +92,7 @@ func TestQueryClientStatusMappingAndNoUpstreamText(t *testing.T) {
 		{"bad_gateway", 502, "SECRET-UPSTREAM panic", 0, directread.QueryErrorHTTPStatus},
 		{"unauthorized", 401, "SECRET-UPSTREAM", 0, directread.QueryErrorHTTPStatus},
 		{"redirect", 307, "SECRET-UPSTREAM", 0, directread.QueryErrorHTTPStatus},
-		{"timeout", 200, `{"data":{}}`, 400 * time.Millisecond, directread.QueryErrorTimeout},
+		{"timeout", 200, `{"data":{}}`, 2 * time.Second, directread.QueryErrorTimeout},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			u := newOpUpstream(t, func(opRecorded) (int, string) {
@@ -103,7 +103,7 @@ func TestQueryClientStatusMappingAndNoUpstreamText(t *testing.T) {
 			// arm gets a wide margin so a slow race runner cannot expire it.
 			clientTimeout := 30 * time.Second
 			if tc.delay > 0 {
-				clientTimeout = 150 * time.Millisecond
+				clientTimeout = 500 * time.Millisecond
 			}
 			client, err := directread.NewHTTPQueryClient(u.server.URL, clientTimeout)
 			if err != nil {
@@ -116,6 +116,11 @@ func TestQueryClientStatusMappingAndNoUpstreamText(t *testing.T) {
 			host := strings.TrimPrefix(u.server.URL, "http://")
 			if strings.Contains(err.Error(), "SECRET-UPSTREAM") || strings.Contains(err.Error(), host) || strings.Contains(err.Error(), "127.0.0.1") {
 				t.Fatalf("error text leaks upstream detail: %q", err.Error())
+			}
+			// A timed-out request can reach the handler after the client gave
+			// up; wait for it before counting, then check nothing was retried.
+			for deadline := time.Now().Add(5 * time.Second); len(u.requests()) < 1 && time.Now().Before(deadline); {
+				time.Sleep(10 * time.Millisecond)
 			}
 			if n := len(u.requests()); n != 1 {
 				t.Fatalf("%d requests; a failure must not be retried", n)
