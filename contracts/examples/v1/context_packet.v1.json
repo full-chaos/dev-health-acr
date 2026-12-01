@@ -27,7 +27,7 @@
     "fallback_reasons": []
   },
   "query_version": "context-query.v1",
-  "ranking_version": "ranker.v1",
+  "ranking_version": "ranker.v11",
   "summary": "Repository-scoped credentials are required before exposing the read API.",
   "items": [
     {
