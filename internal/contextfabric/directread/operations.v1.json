@@ -6,7 +6,7 @@
     "commit": "8f69ec74436db2e15b1602e4906b4d6d43229328",
     "tool": "go run ./cmd/registrydump -file internal/queryapi/server/query_route.go",
     "schema_digest": "sha256:ec82d672ec74bdcf6a105fba75f1a2fa6a9f51249bb76063b31c69ea2c34d369",
-    "registry_sha256": "f4c7d5413cf416b066d11a2e8c02c95796662a0d51c8fc32e3fb8fe7496eb9b0",
+    "registry_sha256": "5d30f21e7699e138990484e14c4da33171cc87f38362f7f13ee7002d1033a746",
     "registry_rows": 67
   },
   "person_name_tokens": [
@@ -9743,7 +9743,7 @@
     {
       "name": "aiReviewLoad",
       "kind": "query",
-      "digest": "4a160089d82bb30f486e81dcc4fb0ef20b97efac29166f0d04e8b03cf06a1697",
+      "digest": "3c0b56d86d8d3fe263849885ef5a652aba7948e2fc5fb1bba22b6f9bc95eca41",
       "code": "unknown_operation",
       "reason": "AI analytics: later slice (design D.3)"
     },
