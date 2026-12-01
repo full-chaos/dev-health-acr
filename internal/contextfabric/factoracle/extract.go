@@ -160,7 +160,7 @@ var extractTables = []tableSpec{
 		"churn_norm": ruleKeep, "complexity_norm": ruleKeep, "ownership_norm": ruleKeep, "review_norm": ruleKeep, "w_churn": ruleKeep,
 		"w_complexity": ruleKeep, "w_ownership": ruleKeep, "w_review": ruleKeep, "computed_at": ruleKeep,
 	}},
-	{Table: tableWorkItemMetricsDaily, Where: "day >= toDate({start:String}) AND day < toDate({end:String})", Rules: map[string]columnRule{
+	{Table: tableWorkItemMetricsDaily, Where: "day >= toDate({start:String}) AND day < toDate({end:String}) AND row_view IN ('', 'org', 'scope')", Rules: map[string]columnRule{
 		"day": ruleKeep, "provider": ruleKeep, "work_scope_id": ruleWorkScope, "team_id": ruleTeam, "items_started": ruleKeep,
 		"items_completed": ruleKeep, "wip_count_end_of_day": ruleKeep, "cycle_time_p50_hours": ruleKeep, "cycle_time_p90_hours": ruleKeep,
 		"lead_time_p50_hours": ruleKeep, "lead_time_p90_hours": ruleKeep, "wip_age_p50_hours": ruleKeep, "wip_age_p90_hours": ruleKeep,
