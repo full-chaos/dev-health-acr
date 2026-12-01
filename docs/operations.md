@@ -1194,7 +1194,7 @@ remove a stored sunburst.
 `ACR_CONTEXT_FABRIC_INVESTMENT_REPOSITORY_FROM_OPS_ENABLED` and
 `ACR_CONTEXT_FABRIC_INVESTMENT_TEAM_FROM_OPS_ENABLED` (chart:
 `contextFabric.investmentRepositoryFromOpsEnabled` and
-`investmentTeamFromOpsEnabled`, default `true` since CHAOS-13070; set `false` to read the mix from ACR's SQL) make the
+`investmentTeamFromOpsEnabled`, default `true`; set `false` to read the mix from ACR's SQL) make the
 repository and the team investment fact the ops answer of
 `investmentBreakdownRepository` and `investmentBreakdownTeam` (THEME and
 SUBCATEGORY under `ISSUE_SIZE`, plus `evidenceQualityStats`): ACR writes no SQL
