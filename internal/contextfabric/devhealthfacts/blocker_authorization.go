@@ -85,5 +85,6 @@ func (p *BlockersProvider) blockerScope(ctx context.Context, principal storage.P
 	if err != nil {
 		return "", "", nil, err
 	}
+	p.readBlockerRemovedLinks(ctx, orgID, settings)
 	return authorized, relationcurrent.BlockerCurrentSQL("d"), bindings, nil
 }

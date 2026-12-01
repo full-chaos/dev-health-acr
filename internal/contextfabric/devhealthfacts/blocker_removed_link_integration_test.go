@@ -1,7 +1,10 @@
 package devhealthfacts_test
 
 import (
+	"bytes"
 	"context"
+	"log/slog"
+	"strings"
 	"testing"
 	"time"
 
@@ -99,8 +102,18 @@ func TestRemovedBlockerLinksAreNotCountedOnRealClickHouse(t *testing.T) {
 		return result
 	}
 
+	var logged bytes.Buffer
+	previousLogger := slog.Default()
+	slog.SetDefault(slog.New(slog.NewTextHandler(&logged, nil)))
+	t.Cleanup(func() { slog.SetDefault(previousLogger) })
+
 	team := teamSubject("team-rel")
 	fields := factFor(t, read(team), team).Fields
+	for _, want := range []string{"devhealthfacts.blocker_removed_links", "removed_github=1", "removed_gitlab=1", "removed_other=1", "removed_total=3"} {
+		if !strings.Contains(logged.String(), want) {
+			t.Errorf("removed-link telemetry lacks %q: %s", want, logged.String())
+		}
+	}
 	wantInt(t, fields, "blocked_work_items_current", counted)
 	wantInt(t, fields, "blocker_dependencies_current", counted)
 	if _, served := fields["oldest_blocked_age_days"]; !served {

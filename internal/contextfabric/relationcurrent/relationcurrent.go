@@ -244,3 +244,15 @@ FROM (SELECT s, t, rt, ended, kept, gone, ended_at,
       substring(k, 1, length(k) - 4) AS edge_type, if(endsWith(k, ':inv'), t, s) AS edge_from, if(endsWith(k, ':inv'), s, t) AS edge_to
     FROM (SELECT s, t, rt, ended, kept, ended_at, %s AS k FROM %s)))`, key, bound, dependencyrelation.KeySQL("rt"), ProjectionRowsSQL(ignoredTypes))
 }
+
+// ProviderBuckets is the closed set of provider values BlockerRemovedByProviderSQL
+// returns, taken from the id prefix of the blocker row's source item.
+var ProviderBuckets = []string{"github", "gitlab", "jira", "linear", "other"}
+
+// BlockerRemovedByProviderSQL counts the blocker rows the provider no longer
+// reports, per coarse provider bucket (one row per bucket with a removal).
+func BlockerRemovedByProviderSQL() string {
+	prefix := "splitByChar(':', s)[1]"
+	return `SELECT multiIf(` + prefix + ` IN ('gh', 'ghpr'), 'github', ` + prefix + ` = 'gitlab', 'gitlab', ` + prefix + ` = 'jira', 'jira', ` + prefix + ` = 'linear', 'linear', 'other') AS provider, toInt64(count()) AS removed
+FROM ` + BlockerRowsSQL() + ` WHERE ended GROUP BY provider ORDER BY provider`
+}
