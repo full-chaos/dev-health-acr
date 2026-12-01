@@ -9,6 +9,8 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+
+	"github.com/full-chaos/dev-health-acr/internal/contextfabric/devhealthschema"
 )
 
 // Float tolerances. Each one is a declared rule of a pair, with its reason;
@@ -1051,13 +1053,7 @@ func tableSum(table ServedTable, column string) (int64, error) {
 // latest-day-beside-a-window difference, which the flow fact now names in
 // its own fields.
 func compareFlowWindow(ctx context.Context, o *Oracle, rr *RootReport) error {
-	teams := map[string]bool{}
-	for _, row := range o.Store.extract.Tables[tableWorkItemMetricsDaily] {
-		if team, ok := rowString(row, "team_id"); ok && team != "" {
-			teams[team] = true
-		}
-	}
-	ids := sortedKeys(teams)
+	ids := flowWindowTeamIDs(o.Store.extract.Tables[tableWorkItemMetricsDaily])
 	if len(ids) == 0 {
 		rr.NotJoined = append(rr.NotJoined, "flow: no work item metrics row with a team in the window")
 		return nil
@@ -1093,4 +1089,19 @@ func compareFlowWindow(ctx context.Context, o *Oracle, rr *RootReport) error {
 		}
 	}
 	return nil
+}
+
+// flowWindowTeamIDs lists the teams of the work item metrics rows the flow
+// fact reads: the legacy, org and scope rows (flow.go reads the same set).
+func flowWindowTeamIDs(rows []Row) []string {
+	teams := map[string]bool{}
+	for _, row := range rows {
+		if view, _ := rowString(row, "row_view"); view != "" && view != devhealthschema.WorkItemMetricsViewOrg && view != devhealthschema.WorkItemMetricsViewScope {
+			continue
+		}
+		if team, ok := rowString(row, "team_id"); ok && team != "" {
+			teams[team] = true
+		}
+	}
+	return sortedKeys(teams)
 }
