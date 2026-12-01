@@ -1085,6 +1085,9 @@ func validateFields(fields []eventspec.Field, obj map[string]any, eventID string
 				return fmt.Errorf("certify: %s: %q = %v (%T), declared type=bool", eventID, field.Key, got, got)
 			}
 		case eventspec.FieldStringSlice:
+			if got == nil && field.Nullable {
+				break
+			}
 			arr, ok := got.([]any)
 			if !ok {
 				return fmt.Errorf("certify: %s: %q = %v (%T), declared type=string_slice", eventID, field.Key, got, got)

@@ -7,7 +7,10 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"maps"
 	"net/http"
+	"slices"
+	"strings"
 	"sync"
 
 	"github.com/full-chaos/dev-health-acr/internal/contextfabric"
@@ -32,6 +35,38 @@ var loggedFormatPaths sync.Map
 // cutStopReasons are the stop reasons each client reports for a reply cut at
 // its output cap (Chat Completions, Messages, Responses).
 var cutStopReasons = map[string]bool{"length": true, "max_tokens": true, "max_output_tokens": true}
+
+// CutStopReasonVocabulary returns every stop reason the output cap line can
+// carry, sorted.
+func CutStopReasonVocabulary() []string {
+	return slices.Sorted(maps.Keys(cutStopReasons))
+}
+
+// The operations the shared-client generator calls a model for.
+const (
+	llmOperationInterpret  = "interpret"
+	llmOperationSynthesize = "synthesize"
+	llmOperationPhrase     = "phrase"
+	llmOperationPlanReads  = "plan_reads"
+)
+
+// LLMOperationVocabulary returns every operation a model call line carries.
+func LLMOperationVocabulary() []string {
+	return []string{llmOperationInterpret, llmOperationSynthesize, llmOperationPhrase, llmOperationPlanReads}
+}
+
+// Why check rejected a reply.
+const (
+	replyCheckEmpty   = "empty"
+	replyCheckNotJSON = "not_json"
+	replyCheckSchema  = "schema"
+)
+
+// ReplyCheckReasonVocabulary returns every reason the output schema line
+// carries.
+func ReplyCheckReasonVocabulary() []string {
+	return []string{replyCheckEmpty, replyCheckNotJSON, replyCheckSchema}
+}
 
 // errOutputSchemaMismatch is the shared-client path's twin of Genkit's own
 // schema-mismatch error: a reply that is not JSON, or JSON that fails the
@@ -358,9 +393,9 @@ func (g llmGenerator) check(ctx context.Context, operation, text string, schema 
 	var violations []string
 	switch {
 	case candidate == "":
-		reason = "empty"
+		reason = replyCheckEmpty
 	case !json.Valid([]byte(candidate)):
-		reason = "not_json"
+		reason = replyCheckNotJSON
 	default:
 		var lifted int
 		if candidate, lifted = liftToolInputWrapper(candidate, schema.wire); lifted > 0 {
@@ -386,10 +421,10 @@ func (g llmGenerator) check(ctx context.Context, operation, text string, schema 
 		}
 		result, err := schema.compiled.Validate(gojsonschema.NewStringLoader(checked))
 		if err != nil {
-			reason = "not_json"
+			reason = replyCheckNotJSON
 		} else if !result.Valid() {
-			reason = "schema"
-			violations = schemaViolations(result)
+			reason = replyCheckSchema
+			violations = schemaViolations(result, schema.wire)
 		}
 	}
 	if reason == "" {
@@ -402,20 +437,67 @@ func (g llmGenerator) check(ctx context.Context, operation, text string, schema 
 }
 
 // schemaViolations names where a reply broke the output schema: the JSON
-// path and the rule only, never a value, at most five.
-func schemaViolations(result *gojsonschema.Result) []string {
+// path and the rule only, never a value, at most five. A path segment the
+// schema does not name (a key under an open map) is the model's own text and
+// is logged as violationKeyClass.
+func schemaViolations(result *gojsonschema.Result, schema map[string]any) []string {
 	var out []string
 	for _, violation := range result.Errors() {
 		if len(out) == 5 {
 			break
 		}
-		out = append(out, violation.Field()+":"+violation.Type())
+		out = append(out, violationPath(violation.Field(), schema)+":"+violation.Type())
 	}
 	return out
 }
 
+// violationKeyClass stands in for a path segment the schema does not name.
+const violationKeyClass = "unrecognised"
+
+// violationPath keeps each segment of a violation path the schema names (a
+// declared property or an array position) and writes violationKeyClass for
+// any other; past a segment the schema cannot follow, every segment is the
+// class.
+func violationPath(field string, schema map[string]any) string {
+	if field == "" || field == "(root)" {
+		return field
+	}
+	segments := strings.Split(field, ".")
+	node := schema
+	for i, segment := range segments {
+		if node == nil {
+			segments[i] = violationKeyClass
+			continue
+		}
+		properties, _ := node["properties"].(map[string]any)
+		if child, declared := properties[segment].(map[string]any); declared {
+			node = child
+			continue
+		}
+		if items, ok := node["items"].(map[string]any); ok && isArrayIndex(segment) {
+			node = items
+			continue
+		}
+		segments[i] = violationKeyClass
+		node, _ = node["additionalProperties"].(map[string]any)
+	}
+	return strings.Join(segments, ".")
+}
+
+func isArrayIndex(segment string) bool {
+	if segment == "" {
+		return false
+	}
+	for _, r := range segment {
+		if r < '0' || r > '9' {
+			return false
+		}
+	}
+	return true
+}
+
 func (g llmGenerator) Interpret(ctx context.Context, request generationRequest) (interpretationOutput, contextfabric.ModelUsage, error) {
-	text, usage, err := g.complete(ctx, "interpret", request, g.interpretation)
+	text, usage, err := g.complete(ctx, llmOperationInterpret, request, g.interpretation)
 	if err != nil {
 		return interpretationOutput{}, usage, err
 	}
@@ -436,7 +518,7 @@ func (g llmGenerator) Interpret(ctx context.Context, request generationRequest) 
 }
 
 func (g llmGenerator) Synthesize(ctx context.Context, request generationRequest) (synthesisOutput, contextfabric.ModelUsage, error) {
-	text, usage, err := g.complete(ctx, "synthesize", request, g.synthesis)
+	text, usage, err := g.complete(ctx, llmOperationSynthesize, request, g.synthesis)
 	if err != nil {
 		return synthesisOutput{}, usage, err
 	}
@@ -461,7 +543,7 @@ func (g llmGenerator) Synthesize(ctx context.Context, request generationRequest)
 }
 
 func (g llmGenerator) Phrase(ctx context.Context, request generationRequest) (phrasingOutput, contextfabric.ModelUsage, error) {
-	text, usage, err := g.complete(ctx, "phrase", request, g.phrasing)
+	text, usage, err := g.complete(ctx, llmOperationPhrase, request, g.phrasing)
 	if err != nil {
 		return phrasingOutput{}, usage, err
 	}
@@ -477,7 +559,7 @@ func (g llmGenerator) Phrase(ctx context.Context, request generationRequest) (ph
 }
 
 func (g llmGenerator) PlanReads(ctx context.Context, request generationRequest) (planReadsOutput, contextfabric.ModelUsage, error) {
-	text, usage, err := g.complete(ctx, "plan_reads", request, g.planReads)
+	text, usage, err := g.complete(ctx, llmOperationPlanReads, request, g.planReads)
 	if err != nil {
 		return planReadsOutput{}, usage, err
 	}

@@ -578,6 +578,32 @@ func goVarName(e Event) string {
 		return "SharedEdgeBudget"
 	case RemovedTeamLookup.ID:
 		return "RemovedTeamLookup"
+	case ModelReplySchemaFailed.ID:
+		return "ModelReplySchemaFailed"
+	case ModelReplyToolInputLifted.ID:
+		return "ModelReplyToolInputLifted"
+	case ModelReplyUndeclaredDropped.ID:
+		return "ModelReplyUndeclaredDropped"
+	case ModelAnswerFormatPathDebug.ID:
+		return "ModelAnswerFormatPathDebug"
+	case ModelAnswerFormatPath.ID:
+		return "ModelAnswerFormatPath"
+	case ModelCallFailed.ID:
+		return "ModelCallFailed"
+	case ModelCallSeedDropped.ID:
+		return "ModelCallSeedDropped"
+	case ModelReplyOutputCap.ID:
+		return "ModelReplyOutputCap"
+	case ModelRefused.ID:
+		return "ModelRefused"
+	case LLMCall.ID:
+		return "LLMCall"
+	case ModelAttemptStarted.ID:
+		return "ModelAttemptStarted"
+	case ModelCallRetryDecision.ID:
+		return "ModelCallRetryDecision"
+	case UnknownWindowPickDropped.ID:
+		return "UnknownWindowPickDropped"
 	default:
 		panic("eventspec: goVarName has no mapping for " + e.ID + " -- add one before regenerating")
 	}
@@ -728,7 +754,7 @@ func writeTypedConstruction(b *bytes.Buffer, e Event) {
 	// malformed `null` JSON for a "constructed" value.
 	hasSliceCheck := false
 	for _, f := range e.Fields {
-		if isFixedStageField(f) || f.Presence != PresenceRequired {
+		if isFixedStageField(f) || f.Presence != PresenceRequired || f.Nullable {
 			continue
 		}
 		if f.Type != FieldStringSlice && f.Type != FieldObjectSlice && f.Type != FieldIntSlice {
@@ -740,7 +766,7 @@ func writeTypedConstruction(b *bytes.Buffer, e Event) {
 	if hasSliceCheck {
 		b.WriteString("\tvalid := true\n")
 		for _, f := range e.Fields {
-			if isFixedStageField(f) || f.Presence != PresenceRequired {
+			if isFixedStageField(f) || f.Presence != PresenceRequired || f.Nullable {
 				continue
 			}
 			if f.Type != FieldStringSlice && f.Type != FieldObjectSlice && f.Type != FieldIntSlice {

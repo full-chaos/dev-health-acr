@@ -3041,6 +3041,12 @@ const (
 	retrySkipDeadline      = "deadline_too_short"
 )
 
+// RetryDecisionReasonVocabulary returns every reason the retry decision line
+// carries.
+func RetryDecisionReasonVocabulary() []string {
+	return []string{retryAfterWait, retrySkipCap, retrySkipAttemptBudget, retrySkipClass, retrySkipWaitOverBound, retrySkipDeadline}
+}
+
 // logAttemptStarted is one content-safe line per model attempt that passed
 // its pre-call cancellation check (CHAOS-11911): the request id, the attempt
 // number and its start time. With the event stream's `cancel effective` line

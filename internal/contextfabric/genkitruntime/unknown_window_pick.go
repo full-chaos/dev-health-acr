@@ -27,6 +27,10 @@ const unknownWindowPickDroppedMessage = "context fabric interpretation reply had
 // rather than refused. Each has a closed enum in the interpretation schema.
 var windowPickFields = []string{"window_class", "window_confidence"}
 
+// WindowPickFieldVocabulary returns the window pick fields the drop line may
+// name.
+func WindowPickFieldVocabulary() []string { return slices.Clone(windowPickFields) }
+
 // withoutUnknownWindowPicks returns candidate with each top-level window pick
 // whose value is a string outside its schema enum removed, and the names of the
 // fields it removed. Anything else is returned as written, so the schema still
