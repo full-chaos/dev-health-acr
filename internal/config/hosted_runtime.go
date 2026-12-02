@@ -187,12 +187,12 @@ func loadHostedRuntimeValues(lookup lookupEnv, cfg *Config, defaultRequireStores
 	if cfg.ContextFabricInvestmentSunburstEnabled, err = boolValue(lookup, ContextFabricInvestmentSunburstEnabledEnvVar, false); err != nil {
 		return err
 	}
-	// CHAOS-12690: default OFF -- see Config.ContextFabricInvestmentRepositoryFromOpsEnabled.
-	if cfg.ContextFabricInvestmentRepositoryFromOpsEnabled, err = boolValue(lookup, ContextFabricInvestmentRepositoryFromOpsEnabledEnvVar, false); err != nil {
+	// CHAOS-13070: default ON -- see Config.ContextFabricInvestmentRepositoryFromOpsEnabled.
+	if cfg.ContextFabricInvestmentRepositoryFromOpsEnabled, err = boolValue(lookup, ContextFabricInvestmentRepositoryFromOpsEnabledEnvVar, true); err != nil {
 		return err
 	}
-	// CHAOS-12690 I2: default OFF -- see Config.ContextFabricInvestmentTeamFromOpsEnabled.
-	if cfg.ContextFabricInvestmentTeamFromOpsEnabled, err = boolValue(lookup, ContextFabricInvestmentTeamFromOpsEnabledEnvVar, false); err != nil {
+	// CHAOS-13070: default ON -- see Config.ContextFabricInvestmentTeamFromOpsEnabled.
+	if cfg.ContextFabricInvestmentTeamFromOpsEnabled, err = boolValue(lookup, ContextFabricInvestmentTeamFromOpsEnabledEnvVar, true); err != nil {
 		return err
 	}
 	// CHAOS-12582: default OFF -- see Config.ContextFabricInvestmentSankeyEnabled.

@@ -1194,7 +1194,7 @@ remove a stored sunburst.
 `ACR_CONTEXT_FABRIC_INVESTMENT_REPOSITORY_FROM_OPS_ENABLED` and
 `ACR_CONTEXT_FABRIC_INVESTMENT_TEAM_FROM_OPS_ENABLED` (chart:
 `contextFabric.investmentRepositoryFromOpsEnabled` and
-`investmentTeamFromOpsEnabled`, default `false`, the restricted-caller breakdown) make the
+`investmentTeamFromOpsEnabled`, default `true`; set `false` to read the mix from ACR's SQL) make the
 repository and the team investment fact the ops answer of
 `investmentBreakdownRepository` and `investmentBreakdownTeam` (THEME and
 SUBCATEGORY under `ISSUE_SIZE`, plus `evidenceQualityStats`): ACR writes no SQL
@@ -1202,8 +1202,8 @@ for the number. The facts say so in `mix_source` (`ops.investmentBreakdown...`)
 and `attribution_basis` (`ops_repo_effort_lines_changed`,
 `ops_team_owner_share_lines_changed`). Each switch moves the stamped version
 (`QueryVersionFor` adds `+repository_from_ops` or `+team_from_ops`), so stored
-answers of the other source are not reused. Set them after the ops pin and the
-proofs are re-run. Differences from the SQL read, measured on askdev-1 (ACR
+answers of the other source are not reused. A deployment that must stay on the SQL
+read sets them `false`. Differences from the SQL read, measured on askdev-1 (ACR
 b396b7d4, ops 9559a382, org 70d529e0, trailing 30 days, switches off then on):
 
 - A unit is split across repositories by lines changed (ops
@@ -1220,8 +1220,12 @@ b396b7d4, ops 9559a382, org 70d529e0, trailing 30 days, switches off then on):
   A team whose repositories have only a sliver of a unit's effort (team
   gl:full.chaos, 533 units, denominator 34.93) now has a mix where the SQL read
   had none.
-- Not emitted: `owned_repository_count`, the project-reached fields,
-  `repository_theme_breakdown` and the SQL empty-cause tokens. A subject with no
+- Not emitted: `owned_repository_count`, the project-reached fields and the SQL
+  empty-cause tokens. `repository_theme_breakdown` is emitted on a one-team read
+  only with the sankey switch on: a narrow SQL reader builds it (the absolute
+  effort per repository is not an ops answer); with the switch off no work-unit
+  statement runs. A past-window team read carries no
+  `investment_ownership_as_synced` note on this path. A subject with no
   ops answer gets one closed `investment_mix_from_ops_withheld` reason
   (`window_not_whole_days`, `not_served`, `incomplete`, `unreadable`,
   `unknown_key`, `theme_cross_check`, `unit_counts_disagree`, `no_data`,

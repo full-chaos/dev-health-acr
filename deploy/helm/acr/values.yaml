@@ -313,16 +313,16 @@ contextFabric:
   # investment_subcategory_share rule). selected_by is a closed enum, so keep
   # false until web's and ask-dev's pins hold the rule.
   investmentSunburstEnabled: false
-  # CHAOS-12690: read a repository's investment mix from the ops
+  # CHAOS-12690, CHAOS-13070: read a repository's investment mix from the ops
   # investmentBreakdownRepository answers (the ops lines-changed split of a
-  # work unit across repositories). Numbers move for units that span
-  # repositories; keep false until the ops pin holds sizedUnitCount and the
-  # proofs are re-run.
-  investmentRepositoryFromOpsEnabled: false
-  # CHAOS-12690 I2: read a team's investment mix from the ops
-  # investmentBreakdownTeam answers (owner-share weighted). Keep false until
-  # the ops pin holds sizedUnitCount and the team proofs are re-run.
-  investmentTeamFromOpsEnabled: false
+  # work unit across repositories). Default true; set false to read the mix
+  # from ACR's SQL.
+  investmentRepositoryFromOpsEnabled: true
+  # CHAOS-12690 I2, CHAOS-13070: read a team's investment mix from the ops
+  # investmentBreakdownTeam answers (owner-share weighted). Default true; set
+  # false to read the mix from ACR's SQL. The team's repository_theme_breakdown
+  # table is read from SQL only while investmentSankeyEnabled is true.
+  investmentTeamFromOpsEnabled: true
   # CHAOS-12582: serves the investment_repository_flow sankey (one team's effort
   # from its repositories to the themes). selected_by is a closed enum, so keep
   # false until web's and ask-dev's pins hold the rule. Its own switch: the

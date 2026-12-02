@@ -810,6 +810,9 @@ func buildContextFabricInvestigator(ctx context.Context, request buildRequest, p
 				// CHAOS-12690: the repository mix from the ops breakdown.
 				InvestmentRepositoryFromOps: request.config.ContextFabricInvestmentRepositoryFromOpsEnabled,
 				InvestmentTeamFromOps:       request.config.ContextFabricInvestmentTeamFromOpsEnabled,
+				// CHAOS-13070: the team table of the sankey, read from SQL
+				// beside the ops mix (Config.ContextFabricInvestmentSankeyEnabled).
+				InvestmentSankeyEnabled: request.config.ContextFabricInvestmentSankeyEnabled,
 			}),
 		// CHAOS-4099 stage 2: the real ScopeExpander over the SAME
 		// ClickHouse client every FactProvider above shares -- activating
