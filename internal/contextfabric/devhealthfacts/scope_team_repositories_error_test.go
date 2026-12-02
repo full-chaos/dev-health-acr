@@ -23,7 +23,11 @@ type repositoryErrorClient struct {
 	honorsContext bool
 	// holdOthers, when set, keeps every other statement waiting, so the scope
 	// phase is still running when the cancel of the count is looked for.
-	holdOthers    chan struct{}
+	holdOthers chan struct{}
+	// countRunning closes when the count starts. The repository read waits for
+	// it, so the read never fails before the count goroutine has begun.
+	countRunning  chan struct{}
+	startOnce     sync.Once
 	mu            sync.Mutex
 	countStarted  bool
 	countCanceled bool
@@ -32,11 +36,17 @@ type repositoryErrorClient struct {
 func (c *repositoryErrorClient) Query(ctx context.Context, statement string, _ []contextpacket.ClickHouseBinding) (contextpacket.ClickHouseRowScanner, error) {
 	switch {
 	case strings.Contains(statement, "best_origin_team_id"):
+		select {
+		case <-c.countRunning:
+		case <-time.After(2 * time.Second):
+		case <-ctx.Done():
+		}
 		return nil, errors.New("repository read failed")
 	case strings.Contains(statement, "SELECT uniqExact"):
 		c.mu.Lock()
 		c.countStarted = true
 		c.mu.Unlock()
+		c.startOnce.Do(func() { close(c.countRunning) })
 		if c.honorsContext {
 			select {
 			case <-ctx.Done():
@@ -83,7 +93,7 @@ func readTeamTurnWith(t *testing.T, client contextpacket.ClickHouseQueryClient) 
 // A failed repository read ends the turn's scope phase as fast as the serial
 // walk did, even when the count beside it never answers.
 func TestTeamRepositoryReadErrorDoesNotWaitForTheUnlinkedCount(t *testing.T) {
-	client := &repositoryErrorClient{release: make(chan struct{})}
+	client := &repositoryErrorClient{release: make(chan struct{}), countRunning: make(chan struct{})}
 	defer close(client.release)
 	done := readTeamTurnWith(t, client)
 	select {
@@ -99,7 +109,7 @@ func TestTeamRepositoryReadErrorDoesNotWaitForTheUnlinkedCount(t *testing.T) {
 // The count that is left behind is told to stop at once, while the rest of the
 // turn's scope phase is still running.
 func TestTeamRepositoryReadErrorCancelsTheUnlinkedCount(t *testing.T) {
-	client := &repositoryErrorClient{release: make(chan struct{}), honorsContext: true, holdOthers: make(chan struct{})}
+	client := &repositoryErrorClient{release: make(chan struct{}), countRunning: make(chan struct{}), honorsContext: true, holdOthers: make(chan struct{})}
 	defer close(client.release)
 	done := readTeamTurnWith(t, client)
 	cancelled := false
