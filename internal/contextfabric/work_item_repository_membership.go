@@ -86,17 +86,11 @@ func (m *TreeWorkItemMembership) read(ctx context.Context, principal storage.Pri
 		if m.filter == nil {
 			return WorkItemMembershipResult{}, errTreeWorkItemMembershipUnavailable
 		}
-		if request.TimeColumn != "" && request.TimeColumn != "completed_at" {
-			return WorkItemMembershipResult{}, errors.New("repository work items are filtered on completion only")
-		}
 		// E3: the walk applied the requested repository scope to each member's
 		// link; the fact read must not apply it again to the issue's own
 		// repository, which would drop an issue of another repository linked
 		// to a pull request in scope.
-		filterRequest := TreeWorkItemFilterRequest{Status: request.Status}
-		if request.TimeColumn == "completed_at" {
-			filterRequest.CompletedStart, filterRequest.CompletedEnd = request.TimeStart, request.TimeEnd
-		}
+		filterRequest := TreeWorkItemFilterRequest{Status: request.Status, TimeColumn: request.TimeColumn, TimeStart: request.TimeStart, TimeEnd: request.TimeEnd}
 		for _, member := range walked {
 			filterRequest.Members = append(filterRequest.Members, member.Subject)
 		}

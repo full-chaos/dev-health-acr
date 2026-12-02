@@ -1535,7 +1535,12 @@ import (
 // investment_ownership_as_synced note, and its repository_theme_breakdown table
 // is read by a narrow reader with the sankey switch on. An answer saved under
 // v298 holds the SQL mix or the old note.
-const QueryVersion = "devhealthfacts.clickhouse.v299"
+//
+// v299 -> v300: a created or updated period over the work items of a
+// repository is applied on each linked issue's work_items.created_at or
+// updated_at (a new times read), where v299 refused it and listed no members.
+// An answer saved under v299 holds the refusal.
+const QueryVersion = "devhealthfacts.clickhouse.v300"
 
 // repositoryFromOpsVersionSuffix marks the version of a deployment that reads
 // the repository investment mix from ops (CHAOS-12690): the numbers differ for

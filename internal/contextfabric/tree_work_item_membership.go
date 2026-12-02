@@ -96,9 +96,10 @@ type TreeWorkItemFilterRequest struct {
 	RequestedRepositoryScope []string
 	// Status, when set, keeps the members whose current status is Status.
 	Status string
-	// CompletedStart and CompletedEnd, when both set, keep the members
-	// completed in [CompletedStart, CompletedEnd).
-	CompletedStart, CompletedEnd time.Time
+	// TimeColumn, when set, names the work_items time column (created_at,
+	// completed_at or updated_at) whose value must fall in [TimeStart, TimeEnd).
+	TimeColumn         string
+	TimeStart, TimeEnd time.Time
 }
 
 // TreeWorkItemFilter reads the canonical facts of walked members.

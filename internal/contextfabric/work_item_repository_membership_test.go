@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/full-chaos/dev-health-acr/internal/storage"
 )
@@ -49,10 +50,10 @@ func TestTheTreeMembershipFailsLoudlyWhenItCannotMeasure(t *testing.T) {
 		filter  TreeWorkItemFilter
 		request WorkItemMembershipRequest
 	}{
-		"walk error":                      {&treeGraphFake{err: errors.New("down")}, nil, WorkItemMembershipRequest{}},
-		"filter missing":                  {&treeGraphFake{walk: TreeWorkItemWalk{Members: member}}, nil, WorkItemMembershipRequest{Status: "todo"}},
-		"filter error":                    {&treeGraphFake{walk: TreeWorkItemWalk{Members: member}}, &treeFilterFake{err: errors.New("down")}, WorkItemMembershipRequest{Status: "todo"}},
-		"created time has no fact filter": {&treeGraphFake{walk: TreeWorkItemWalk{Members: member}}, &treeFilterFake{}, WorkItemMembershipRequest{TimeColumn: "created_at"}},
+		"walk error":                   {&treeGraphFake{err: errors.New("down")}, nil, WorkItemMembershipRequest{}},
+		"filter missing":               {&treeGraphFake{walk: TreeWorkItemWalk{Members: member}}, nil, WorkItemMembershipRequest{Status: "todo"}},
+		"filter error":                 {&treeGraphFake{walk: TreeWorkItemWalk{Members: member}}, &treeFilterFake{err: errors.New("down")}, WorkItemMembershipRequest{Status: "todo"}},
+		"created time, filter missing": {&treeGraphFake{walk: TreeWorkItemWalk{Members: member}}, nil, WorkItemMembershipRequest{TimeColumn: "created_at"}},
 	} {
 		lease, result, err := beginTreeMembership(t, tc.graph, tc.filter, tc.request)
 		if lease != nil {
@@ -60,6 +61,18 @@ func TestTheTreeMembershipFailsLoudlyWhenItCannotMeasure(t *testing.T) {
 		}
 		if err == nil || result.Census.State != WorkItemMembershipCensusUnmeasured || result.Census.PopulationMeasured || len(result.Members) != 0 {
 			t.Errorf("%s: err=%v result=%+v, want an unmeasured census with no member", name, err, result)
+		}
+	}
+	// A created or updated window reaches the fact filter on its own column.
+	for _, column := range []string{"created_at", "updated_at"} {
+		start := time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)
+		filter := &treeFilterFake{}
+		lease, result, err := beginTreeMembership(t, &treeGraphFake{walk: TreeWorkItemWalk{Members: member}}, filter, WorkItemMembershipRequest{TimeColumn: column, TimeStart: start, TimeEnd: start.AddDate(0, 1, 0)})
+		if lease != nil {
+			lease.Release()
+		}
+		if err != nil || len(result.Members) != 1 || len(filter.requests) != 1 || filter.requests[0].TimeColumn != column || !filter.requests[0].TimeStart.Equal(start) {
+			t.Errorf("%s: err=%v members=%d filter requests=%+v, want one read on the column", column, err, len(result.Members), filter.requests)
 		}
 	}
 	if _, result, err := NewTreeWorkItemMembership(nil, nil, nil).Begin(context.Background(), storage.Principal{OrgID: "org-1"}, ResolvedGraphBinding{}, RequestedScope{}, WorkItemMembershipRequest{Anchor: WorkItemMembershipAnchor{Subject: repositoryWorkItemAnchor}}); err == nil || result.Census.State != WorkItemMembershipCensusUnmeasured {
