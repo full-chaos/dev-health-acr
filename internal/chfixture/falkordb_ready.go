@@ -225,9 +225,7 @@ func awaitFalkorServingInside(ctx context.Context, addr string, budget, tryLimit
 	servedTry, inFlight := 0, ""
 	for try := 1; ; try++ {
 		tryBegan := time.Now()
-		client := newFalkorClient(addr, tryLimit)
-		last = probeFalkor(ctx, client, graph, tryLimit)
-		_ = client.Close()
+		last = probeFalkor(ctx, addr, graph, tryLimit)
 		if last == nil {
 			logf("falkordb serving on %s after %dms, %d tries", addr, time.Since(began).Milliseconds(), try)
 			return nil
@@ -394,7 +392,14 @@ func deleteProbeGraph(client *redis.Client, graph string, tryLimit time.Duration
 	}
 }
 
-func probeFalkor(ctx context.Context, client *redis.Client, graph string, tryLimit time.Duration) error {
+// falkorIndexTryFactor is how many tries long the first index command may run. A fresh server builds its first graph
+// and index on this command (CHAOS-14810: a CI server went silent for good right after a 3s try cut this command
+// off mid-build), so the probe lets it finish instead of closing the connection under it.
+const falkorIndexTryFactor = 6
+
+func probeFalkor(ctx context.Context, addr, graph string, tryLimit time.Duration) error {
+	client := newFalkorClient(addr, tryLimit)
+	defer func() { _ = client.Close() }()
 	tryCtx, cancel := context.WithTimeout(ctx, tryLimit)
 	defer cancel()
 	if err := client.Ping(tryCtx).Err(); err != nil {
@@ -403,7 +408,12 @@ func probeFalkor(ctx context.Context, client *redis.Client, graph string, tryLim
 	if err := client.Do(tryCtx, "GRAPH.LIST").Err(); err != nil {
 		return &probeStepError{statement: "GRAPH.LIST", err: fmt.Errorf("GRAPH.LIST: %w", err)}
 	}
-	if err := client.Do(tryCtx, "GRAPH.QUERY", graph, probeIndexStatement).Err(); err != nil && !alreadyIndexed(err) {
+	indexLimit := falkorIndexTryFactor * tryLimit
+	indexClient := newFalkorClient(addr, indexLimit)
+	defer func() { _ = indexClient.Close() }()
+	indexCtx, indexCancel := context.WithTimeout(ctx, indexLimit)
+	defer indexCancel()
+	if err := indexClient.Do(indexCtx, "GRAPH.QUERY", graph, probeIndexStatement).Err(); err != nil && !alreadyIndexed(err) {
 		return &probeStepError{statement: fmt.Sprintf("GRAPH.QUERY %s %q", graph, probeIndexStatement), err: fmt.Errorf("GRAPH.QUERY CREATE INDEX: %w", err)}
 	}
 	return nil

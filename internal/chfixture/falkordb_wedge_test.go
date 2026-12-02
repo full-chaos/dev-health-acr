@@ -382,3 +382,55 @@ func TestAwaitFalkorServingNamesAStalledServerAfterTheWedgeWindowInsideALongBudg
 		t.Fatalf("the early verdict must say it came before the budget ended: %v", err)
 	}
 }
+
+// CHAOS-14810: a first index command that takes longer than one try must be waited for, not cut off.
+func TestAwaitFalkorServingWaitsOutASlowFirstIndexCommandInsteadOfCuttingItOff(t *testing.T) {
+	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = ln.Close() })
+	var cutOff atomic.Int32
+	go func() {
+		for {
+			c, err := ln.Accept()
+			if err != nil {
+				return
+			}
+			go func() {
+				defer c.Close()
+				buf := make([]byte, 4096)
+				for {
+					n, err := c.Read(buf)
+					if err != nil {
+						cutOff.Add(1)
+						return
+					}
+					req := strings.ToUpper(string(buf[:n]))
+					switch {
+					case strings.Contains(req, "PING"):
+						_, _ = c.Write([]byte("+PONG\r\n"))
+					case strings.Contains(req, "GRAPH.LIST"):
+						_, _ = c.Write([]byte("*0\r\n"))
+					case strings.Contains(req, "GRAPH.QUERY"):
+						time.Sleep(250 * time.Millisecond)
+						_, _ = c.Write([]byte("*1\r\n$18\r\nIndices created: 1\r\n"))
+					case strings.Contains(req, "GRAPH.DELETE"):
+						_, _ = c.Write([]byte("+Graph removed\r\n"))
+					case strings.Contains(req, "HELLO"), strings.Contains(req, "CLIENT"):
+						_, _ = c.Write([]byte("-ERR unknown command\r\n"))
+					}
+				}
+			}()
+		}
+	}()
+	var pl probeLog
+	if err := awaitFalkorServing(context.Background(), ln.Addr().String(), 10*time.Second, 100*time.Millisecond, 20*time.Millisecond, pl.logf); err != nil {
+		t.Fatalf("a first index command slower than one try must finish: %v", err)
+	}
+	for _, line := range pl.lines {
+		if strings.Contains(line, "not serving") {
+			t.Fatalf("the probe must not fail a try over a slow index command: %v", pl.lines)
+		}
+	}
+}

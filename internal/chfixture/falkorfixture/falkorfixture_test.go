@@ -142,6 +142,7 @@ func TestStartDoesNotRetryAnyOtherFailureOrMoreThanOnce(t *testing.T) {
 		"not up inside":     {errors.New("falkordb not serving within 2m0s: PING: i/o timeout\ntry 1 at 0ms: PING: EOF; inside the container: exit 1")},
 		"unreachable twice": {chfixture.ErrPublishedPortUnreachable, chfixture.ErrPublishedPortUnreachable, nil},
 		"create failed":     {errors.New("create container: no daemon")},
+		"server stalled":    {&chfixture.ServerWedgedError{Graph: "acr_ready_probe_1", ServedTry: 2, Tries: 5, Err: fmt.Errorf("w: %w: PING: i/o timeout", chfixture.ErrServerWedged)}},
 	} {
 		var calls int
 		_, err := startRetrying(context.Background(), &recordingT{}, "falkordb/falkordb", nil, func(context.Context, testcontainers.GenericContainerRequest) (testcontainers.Container, error) {
@@ -225,35 +226,5 @@ func TestStartDoesNotRetryWhenLessThanTheFloorIsLeft(t *testing.T) {
 	}
 	if len(rt.logs) != 0 {
 		t.Fatalf("no restart line when no restart happens: %v", rt.logs)
-	}
-}
-
-func TestStartRestartsOnceWhenTheServerStoppedAnsweringAfterItServed(t *testing.T) {
-	first, second := &fakeContainer{}, &fakeContainer{}
-	var calls int
-	rt := &recordingT{}
-	got, err := startRetrying(context.Background(), rt, "falkordb/falkordb", nil, func(context.Context, testcontainers.GenericContainerRequest) (testcontainers.Container, error) {
-		calls++
-		if calls == 1 {
-			return first, &chfixture.ServerWedgedError{Graph: "acr_ready_probe_1", ServedTry: 2, Tries: 5, Silent: 40 * time.Second, Elapsed: 45 * time.Second, Err: fmt.Errorf("w: %w: PING: i/o timeout", chfixture.ErrServerWedged)}
-		}
-		return second, nil
-	})
-	if err != nil || got != testcontainers.Container(second) || calls != 2 || first.terminated.Load() != 1 {
-		t.Fatalf("one restart must hand back the second container: err=%v calls=%d terminated=%d", err, calls, first.terminated.Load())
-	}
-	if len(rt.logs) != 2 || rt.logs[0] != "falkordb-fixture: server stopped answering after it served, restarting once tries=5 silent=40s elapsed=45s" {
-		t.Fatalf("the restart must be logged with the first failure: %v", rt.logs)
-	}
-}
-
-func TestStartStopsAfterTheSecondServerStalls(t *testing.T) {
-	var calls int
-	_, err := startRetrying(context.Background(), &recordingT{}, "falkordb/falkordb", nil, func(context.Context, testcontainers.GenericContainerRequest) (testcontainers.Container, error) {
-		calls++
-		return &fakeContainer{}, &chfixture.ServerWedgedError{Graph: "g", ServedTry: 1, Tries: 2, Err: fmt.Errorf("w: %w", chfixture.ErrServerWedged)}
-	})
-	if err == nil || calls != 2 || !errors.Is(err, chfixture.ErrServerWedged) {
-		t.Fatalf("a second stall is final: err=%v calls=%d", err, calls)
 	}
 }
