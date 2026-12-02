@@ -356,6 +356,31 @@ func TestACreatedOrUpdatedPeriodOnARepositoryIsRefusedAndNamed(t *testing.T) {
 	}
 }
 
+func TestACreatedOrUpdatedPeriodOnARepositoryFiltersTheWalkedMembers(t *testing.T) {
+	defer reportWorkItemMutationPanic(t)
+	a, b := treeMember(t, "ENG-1", TreeLinkTierNative), treeMember(t, "ENG-2", TreeLinkTierNative)
+	walk := TreeWorkItemWalk{Members: []TreeWorkItemMember{a, b}, PullRequests: 2, LinkedIssues: 2}
+	for _, question := range []string{
+		"Which work items of acme/api were created in the last 30 days?",
+		"Which work items of acme/api were updated in the last 30 days?",
+	} {
+		filter := &treeFilterFake{keep: map[string]bool{b.Subject.CanonicalID: true}}
+		run := runRepositoryTree(t, repositoryTreeCase{frame: periodTupleFrame(), request: statedPeriodRequest(question), walk: walk, filter: filter})
+		if run.err != nil {
+			t.Fatal(run.err)
+		}
+		if limitationsContain(run.result.Limitations, contractsv1.ContextFabricWorkItemRepositoryPeriodRoleRefusalLimitation) {
+			t.Fatalf("%q: the period is still refused: %v", question, run.result.Limitations)
+		}
+		if run.graph.calls != 1 || len(filter.requests) != 1 || len(filter.requests[0].Members) != 2 || filter.requests[0].Status != "" {
+			t.Fatalf("%q: walks=%d filter requests=%+v, want one window read over the two walked members", question, run.graph.calls, filter.requests)
+		}
+		if got := cohortReasons(run.result); len(got) != 1 || got["ENG-2"] == "" {
+			t.Fatalf("%q: cohort = %v, want only the member the filter kept", question, got)
+		}
+	}
+}
+
 func TestACutWalkIsAFloorAndAnUnreadMemberMakesTheCountALowerBound(t *testing.T) {
 	defer reportWorkItemMutationPanic(t)
 	many := make([]TreeWorkItemMember, 0, WorkItemMembershipCensusLimit+1)
