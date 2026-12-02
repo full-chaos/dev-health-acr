@@ -295,6 +295,7 @@ func (r *wcgRig) minter(t *testing.T, method, path string, body []byte) wcgMint 
 // baseline carrier, or a live or forged credential of an acr class.
 type wcgSpec struct {
 	class    *wcgClass
+	carrier  int
 	baseline *wcgCarrier
 	form     bool
 	live     string
@@ -343,10 +344,11 @@ func wcgServe(t *testing.T, row wcgRow, spec wcgSpec) wcgCell {
 		base, _ := wcgBody(input, wcgCarrier{}, false)
 		var ok bool
 		var err error
-		carrier, ok, err = wcgCarrierFor(*spec.class, rig.minter(t, row.Method, path, base))
-		if err != nil || !ok {
-			t.Fatalf("class %s: carrier ok %v err %v", spec.class.ID, ok, err)
+		carriers, ok, err := wcgCarriersFor(*spec.class, rig.minter(t, row.Method, path, base))
+		if err != nil || !ok || spec.carrier >= len(carriers) {
+			t.Fatalf("class %s: carrier %d of %d ok %v err %v", spec.class.ID, spec.carrier, len(carriers), ok, err)
 		}
+		carrier = carriers[spec.carrier]
 	case spec.baseline != nil:
 		carrier = *spec.baseline
 	}
@@ -435,8 +437,9 @@ func wcgContractInputs(t *testing.T) (classes, schema []byte) {
 }
 
 type wcgDriven struct {
-	class wcgClass
-	shape wcgCarrier
+	class   wcgClass
+	carrier int
+	shape   wcgCarrier
 }
 
 func TestWrongClassGate(t *testing.T) {
@@ -472,7 +475,7 @@ func TestWrongClassGate(t *testing.T) {
 	var driven []wcgDriven
 	census := wcgCensus{Service: wcgService, Rows: len(inventory.Rows), Classes: len(registry.Classes)}
 	for _, class := range classes {
-		shape, ok, err := wcgCarrierFor(class, shapeMint)
+		shapes, ok, err := wcgCarriersFor(class, shapeMint)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -483,7 +486,9 @@ func TestWrongClassGate(t *testing.T) {
 			census.NotDriven = append(census.NotDriven, class.ID)
 			continue
 		}
-		driven = append(driven, wcgDriven{class: class, shape: shape})
+		for i, shape := range shapes {
+			driven = append(driven, wcgDriven{class: class, carrier: i, shape: shape})
+		}
 	}
 	if len(driven) == 0 {
 		t.Fatal("no class has a carrier: the matrix would drive nothing")
@@ -576,10 +581,13 @@ func wcgDriveRow(t *testing.T, row wcgRow, driven []wcgDriven) (problems []strin
 		}
 		for _, form := range transports {
 			name := class.ID
+			if driven[i].carrier > 0 {
+				name += " [" + driven[i].shape.Header + "]"
+			}
 			if form {
 				name += " (form)"
 			}
-			cell := wcgServe(t, row, wcgSpec{class: &class, form: form})
+			cell := wcgServe(t, row, wcgSpec{class: &class, carrier: driven[i].carrier, form: form})
 			key, reference := baselineFor(driven[i].shape, form)
 			compare(name, cell, key, reference)
 		}

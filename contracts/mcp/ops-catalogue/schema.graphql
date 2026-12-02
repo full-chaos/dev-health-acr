@@ -740,6 +740,23 @@ type CompoundingRiskComponents {
   ownershipGini: Float
   singleOwnerRatio: Float
   reviewLatencyP90h: Float
+  """
+  The pull requests merged in the 30 days that end on the row's day: the window
+  behind reviewLatencyP90h. A team row adds the counts of its repositories, each
+  at the team's ownership share of the repository, so it can hold a fraction.
+  Null when the row holds no window (a row written before the window was stored).
+  """
+  mergedPrs30d: Float
+  """
+  Of mergedPrs30d, the pull requests that had a first review (same window, same
+  team rule). Null when the row holds no window.
+  """
+  reviewedPrs30d: Float
+  """
+  reviewedPrs30d over mergedPrs30d, from 0 to 1. Null when no pull request merged
+  in the window (no merge is not a share of 0) and when the row holds no window.
+  """
+  reviewShare30d: Float
 }
 
 input CompoundingRiskFilterInput {
@@ -1167,7 +1184,7 @@ type HomeResult {
   dataConfidence: HomeDataConfidence!
   """Coverage and ingestion quality for the selected repository scope; distinct from org-wide dataConfidence."""
   scopeDataConfidence: HomeScopeDataConfidence!
-  "Why the repositories the request names (a repo-level scope's ids, or what.repos) matched nothing, one value for the whole answer (CHAOS-9098). repository_not_in_team: every named repository exists and none is held by the selected teams. repository_not_found: a named repository resolved to nothing and no named repository matched. Null when the request names no repository and whenever something matched: also when only part of the named repositories is in the team or resolves (the value covers the part that matched), and when the scope resolved and the window has no rows. Filters AND and never widen. An unresolved service or developer scope (its ids name nothing) answers no rows and says service_not_found or developer_not_found (CHAOS-13707)."
+  "Why the repositories the request names (a repo-level scope's ids, or what.repos) matched nothing, one value for the whole answer (CHAOS-9098). repository_not_in_team: every named repository exists and none is held by the selected teams. repository_not_found: a named repository resolved to nothing and no named repository matched. team_owns_no_repository: the request names no repository and its team scope selects teams that together own no repository (team_repo_ownership, as of now), so every repository metric is empty; the work-item metrics read the stored team column and are not changed by it (CHAOS-13870). Null when the request names no repository and has no team scope or one whose teams own a repository, and whenever something matched: also when only part of the named repositories is in the team or resolves (the value covers the part that matched), and when the scope resolved and the window has no rows. Filters AND and never widen. An unresolved service or developer scope (its ids name nothing) answers no rows and says service_not_found or developer_not_found (CHAOS-13707)."
   filterEmptyReason: String
 }
 
@@ -2404,6 +2421,8 @@ type TestOpsRiskResult {
   dragDelta: Float
   stabilitySpark: [TestOpsRiskSparkPoint!]!
   stabilityDelta: Float
+  "Why the answer is empty, one value for the whole answer, set by the server and never derived by a client (CHAOS-9098). team_owns_no_repository: ``teamIds`` selects teams that together own no repository (team_repo_ownership, as of now). Null when ``teamIds`` is not set, and when the selected teams own one or more repositories, also when the window has no rows."
+  filterEmptyReason: String
 }
 
 type TestOpsRiskSparkPoint {

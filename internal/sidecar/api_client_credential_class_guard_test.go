@@ -21,7 +21,7 @@ import (
 
 // The class ids below are a copy of the class_id values in the ops-owned
 // contracts/auth/v1/credential-classes.json at the dev-health-ops commit named
-// in ci/ops-contract.pin (4d2810dccf9d6236fa65f0fe1f763257bb96363a, 41 classes). acr does not vendor that
+// in ci/ops-contract.pin (c8aab7c66b31e4df9a07c0b6b18f842681c8de65, 41 classes). acr does not vendor that
 // file. The gate in ci/checkendpointprofiles compares this table with the pinned file in both
 // directions, so a pin bump that adds, removes or renames a class fails CI until
 // this table follows.

@@ -1,7 +1,7 @@
 {
   "source": {
     "repository": "full-chaos/dev-health-ops",
-    "commit": "8f69ec74436db2e15b1602e4906b4d6d43229328",
+    "commit": "c8aab7c66b31e4df9a07c0b6b18f842681c8de65",
     "tool": "go run ./cmd/registrydump -file internal/queryapi/server/query_route.go",
     "schema_path": "contracts/graphql/v1/schema.graphql"
   },

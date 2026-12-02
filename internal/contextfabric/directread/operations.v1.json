@@ -3,10 +3,10 @@
   "generator": "cmd/operationpolicy",
   "source": {
     "repository": "full-chaos/dev-health-ops",
-    "commit": "8f69ec74436db2e15b1602e4906b4d6d43229328",
+    "commit": "c8aab7c66b31e4df9a07c0b6b18f842681c8de65",
     "tool": "go run ./cmd/registrydump -file internal/queryapi/server/query_route.go",
-    "schema_digest": "sha256:2558595062327b3a67faa443c6543f65538fbfd87d4ab764e0c2d1779df94c1a",
-    "registry_sha256": "5d30f21e7699e138990484e14c4da33171cc87f38362f7f13ee7002d1033a746",
+    "schema_digest": "sha256:6d9c1c9546682d8aeecce34002a66f5fc10651606e76da9bc625bba7de9d51ec",
+    "registry_sha256": "70e593a387aae3eab0f18417aa5695e2accde0afc88cf1206968b424af59b39a",
     "registry_rows": 67
   },
   "person_name_tokens": [

@@ -324,12 +324,38 @@ func TestRegistryWatch_older_prod_registry_golden_drifts_from_the_new_pin(t *tes
 	}
 }
 
-// Fixture: the GET /registry body of ops 8f69ec74 (the query-api prod serves), taken from the
-// production handler constructor (newQueryHandler, as buildQueryRoute builds it, with the schema
-// digest digest.Schema(schemav1.SDL)): HTTP 200. The catalogue pinned from that commit must match
-// it with the schema digest of the pin and exactly the two documents the pin holds back. ops main
-// b0d78118 has no change to query_route.go or schema.graphql since 8f69ec74, so it serves the same.
+// Fixture: the GET /registry body of ops c8aab7c6 (the query-api prod serves since STEP 359), built as
+// newRegistryHandler builds it: the schema digest digest.Schema(schemav1.SDL) of that commit and, per
+// operation, the digestByOperation document digest (the registrydump row with no V<n> suffix). The
+// catalogue pinned from that commit must match it with no schema digest drift and exactly the
+// documents the pin holds back.
 func TestRegistryWatch_registry_of_the_vendored_commit_shows_only_the_held_back_documents(t *testing.T) {
+	body, err := os.ReadFile("testdata/query_registry_c8aab7c6.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	f := newRegistryFixture(t)
+	f.set(200, body)
+	w, cat, buf := newWatch(t, f, nil)
+	w.Start()
+	w.Wait()
+	const want = "sha256:6d9c1c9546682d8aeecce34002a66f5fc10651606e76da9bc625bba7de9d51ec"
+	if got := cat.StampedSchemaDigest(); got != want || cat.SchemaDigest() != want {
+		t.Fatalf("stamp %s pinned %s, want %s", got, cat.SchemaDigest(), want)
+	}
+	out := buf.String()
+	held := registryDriftHeldBack()
+	if ws := warns(out); len(ws) != len(held) || strings.Contains(out, "registry digest drift") {
+		t.Fatalf("want %d operation drift lines and no schema digest drift: %q", len(held), ws)
+	}
+	if got := driftReasons(t, out); !maps.Equal(got, held) {
+		t.Fatalf("drift %v, want %v", got, held)
+	}
+}
+
+// The registry ops 8f69ec74 served (the prod fact before STEP 359) against the catalogue pinned
+// now: the schema digest drift and the held-back documents whose current text moved after 8f69ec74.
+func TestRegistryWatch_8f69ec74_served_registry_against_the_new_pin_shows_digest_drift(t *testing.T) {
 	body, err := os.ReadFile("testdata/query_registry_8f69ec74.json")
 	if err != nil {
 		t.Fatal(err)
@@ -340,23 +366,31 @@ func TestRegistryWatch_registry_of_the_vendored_commit_shows_only_the_held_back_
 	w.Start()
 	w.Wait()
 	const served = "sha256:ec82d672ec74bdcf6a105fba75f1a2fa6a9f51249bb76063b31c69ea2c34d369"
-	if got := cat.StampedSchemaDigest(); got != served || cat.SchemaDigest() != "sha256:2558595062327b3a67faa443c6543f65538fbfd87d4ab764e0c2d1779df94c1a" {
-		t.Fatalf("stamp %s pinned %s, want stamp %s and pin sha256:2558595062327b3a67faa443c6543f65538fbfd87d4ab764e0c2d1779df94c1a", got, cat.SchemaDigest(), served)
+	if got := cat.StampedSchemaDigest(); got != served {
+		t.Fatalf("stamp %s, want %s", got, served)
 	}
+	want := registryDrift8f69ec74Served()
 	out := buf.String()
-	if ws := warns(out); len(ws) != 3 || !strings.Contains(ws[0], "registry digest drift") || !strings.Contains(ws[0], "served_digest="+served) || !strings.Contains(ws[0], "drifted_ops=2") {
-		t.Fatalf("want the digest drift line (the pin adds the five pipeline run count measures to MeasureInput) and 2 operation drift lines: %q", ws)
+	if ws := warns(out); len(ws) != len(want)+1 || !strings.Contains(ws[0], "registry digest drift") || !strings.Contains(ws[0], "served_digest="+served) {
+		t.Fatalf("want the digest drift line and %d operation drift lines: %q", len(want), ws)
 	}
-	if got, want := driftReasons(t, out), registryDriftHeldBack(); !maps.Equal(got, want) {
+	if got := driftReasons(t, out); !maps.Equal(got, want) {
 		t.Fatalf("drift %v, want %v", got, want)
 	}
 }
 
-// The two documents of ops 8f69ec74 that the pin does not take yet: cognitiveLoad (developerState,
-// a served path the person scan refuses; CHAOS-14735 keeps the pin without it, so this drift line
-// stays by decision) and throughputForecast (the review and incident overlay read states). The pin
-// keeps the d3772725 text of each; ops accepts it as a legacy text.
+// The documents of ops c8aab7c6 that the pin does not take yet; the pin keeps the older text of each,
+// and ops c8aab7c6 still accepts it as a legacy text. cognitiveLoad: developerState, a served path
+// the person scan refuses (CHAOS-14735 keeps the pin without it, so this drift line stays by
+// decision). throughputForecast: the review and incident overlay read states. compoundingRisk: the
+// review window. testopsRisk: its v3 document.
 func registryDriftHeldBack() map[string]string {
+	return map[string]string{"cognitiveLoad": "changed", "compoundingRisk": "changed", "testopsRisk": "changed", "throughputForecast": "changed"}
+}
+
+// The registry ops 8f69ec74 served differs from the pin only in the two documents the pin already
+// held back at 8f69ec74.
+func registryDrift8f69ec74Served() map[string]string {
 	return map[string]string{"cognitiveLoad": "changed", "throughputForecast": "changed"}
 }
 
