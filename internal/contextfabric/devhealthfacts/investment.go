@@ -44,6 +44,9 @@ type InvestmentProvider struct {
 	repositoryFromOps bool
 	// teamFromOps reads a team's mix from ops (ProviderOptions.InvestmentTeamFromOps).
 	teamFromOps bool
+	// sankey lets a team mix read from ops carry repository_theme_breakdown,
+	// read by readTeamRepositoryFlow (ProviderOptions.InvestmentSankeyEnabled).
+	sankey bool
 }
 
 func newInvestmentProvider(client contextpacket.ClickHouseQueryClient) *InvestmentProvider {
@@ -190,6 +193,11 @@ func (p *InvestmentProvider) ReadFacts(ctx context.Context, principal storage.Pr
 			rejected, withheld := p.readTeamMixFromOps(ctx, principal, teamSubjects, &facts, timeBound)
 			teamRejected = rejected
 			opsMixWithheldSubjects = append(opsMixWithheldSubjects, withheld...)
+			if p.sankey {
+				if flowErr := p.attachTeamRepositoryFlow(ctx, orgID, teamSubjects, facts, timeBound); flowErr != nil {
+					return contextfabric.FactProviderResult{}, readFailure("query team repository flow", flowErr)
+				}
+			}
 		} else {
 			var scanErr error
 			teamRejected, unavailable, noOwned, noUnit, noEffort, noUnitCause, noLinked, linksUnwindowed, scanErr = p.readTeamThemeMix(ctx, orgID, teamSubjects, &facts, timeBound)
@@ -351,7 +359,7 @@ func (p *InvestmentProvider) ReadFacts(ctx context.Context, principal storage.Pr
 		addRequestNote(&result, investmentProjectMixCutReason(len(projectsMixCut), len(subjectsOfKind(query.Subjects, contextfabric.SubjectProject))-rejectedProjectCount(query.Subjects)))
 		addSubjectReasons(&result, projectsMixCut, investmentProjectMixCutOwnReason)
 	}
-	if timeBound.active && !timeBound.currentAxis {
+	if timeBound.active && !timeBound.currentAxis && !p.teamFromOps {
 		addScopedReason(&result, query.Subjects, subjectsOfKind(query.Subjects, contextfabric.SubjectTeam), investmentOwnershipAsSynced)
 	}
 	if defaultWindow {

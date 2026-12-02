@@ -45,6 +45,11 @@ type ProviderOptions struct {
 	// investmentBreakdownTeam answers (CHAOS-12690 I2; config
 	// ACR_CONTEXT_FABRIC_INVESTMENT_TEAM_FROM_OPS_ENABLED, default off).
 	InvestmentTeamFromOps bool
+	// InvestmentSankeyEnabled lets a team mix read from ops carry the
+	// repository_theme_breakdown table, read from the work-unit SQL by a narrow
+	// reader (CHAOS-13070; config ACR_CONTEXT_FABRIC_INVESTMENT_SANKEY_ENABLED,
+	// default off). Off, that read makes no statement.
+	InvestmentSankeyEnabled bool
 }
 
 // NewProvidersWithOptions is NewProviders with the deployment switches.
@@ -57,6 +62,7 @@ func NewProvidersWithOptions(client contextpacket.ClickHouseQueryClient, options
 	investment.subcategoryBreakdown = options.InvestmentSunburstEnabled
 	investment.repositoryFromOps = options.InvestmentRepositoryFromOps
 	investment.teamFromOps = options.InvestmentTeamFromOps
+	investment.sankey = options.InvestmentSankeyEnabled
 	return []contextfabric.FactProvider{
 		newIdentityProvider(client),
 		newMembershipProvider(client),

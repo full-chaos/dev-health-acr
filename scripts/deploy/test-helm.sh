@@ -58,6 +58,7 @@ Usage: test-helm.sh --values <path> [--image <ref>] [--chart <path>] [--scenario
               embed-api-off-by-default, embed-api-enabled, embed-api-enabled-no-base-url,
               embed-api-bad-port, embed-api-default-values, embed-api-override-values,
               embed-api-projector-unchanged, embed-api-bad-retries, embed-api-timeout-bounds.
+              The investment from-ops switches (CHAOS-13070): investment-from-ops-defaults.
               The acr-api ServiceAccount scenarios: api-service-account-dedicated (positive),
               api-service-account-shared, api-service-account-default, api-service-account-default-exchange-off,
               service-account-name-collision.
@@ -730,6 +731,36 @@ case "$scenario" in
     negative projector-replicas-two "projector-replicas: contextFabric.projector.replicaCount 2 exceeds 1" \
       --set contextFabric.projector.enabled=true \
       --set contextFabric.projector.replicaCount=2
+    exit 0 ;;
+  investment-from-ops-defaults)
+    printf 'scenario: investment-from-ops-defaults (both switches render "true" unset; an explicit false renders "false")\n'
+    from_ops_env() { # from_ops_env <rendered-file> <ENV NAME>: the value the acr-api Deployment gives the variable
+      python3 - "$1" "$2" <<'PY'
+import re, sys
+docs = open(sys.argv[1]).read().split('\n---\n')
+deploy = next((d for d in docs if '\nkind: Deployment' in '\n' + d and 'component: api' in d and 'name: acr-api' in d), '')
+m = re.search(r'name: ' + re.escape(sys.argv[2]) + r'\n\s+value: (.*)', deploy)
+print(m.group(1) if m else 'MISSING')
+PY
+    }
+    from_ops_expect() { # from_ops_expect <label> <ENV NAME> <want> <render args...>
+      local label="$1" env="$2" want="$3" got; shift 3
+      render "$@" >"$workdir/from-ops.yaml"
+      got="$(from_ops_env "$workdir/from-ops.yaml" "$env")"
+      [[ "$got" == "\"$want\"" ]] || fail_gate "investment-from-ops-defaults: $label: $env renders $got, want \"$want\""
+      pass "investment-from-ops-defaults: $label: $env renders \"$want\""
+    }
+    repo_env=ACR_CONTEXT_FABRIC_INVESTMENT_REPOSITORY_FROM_OPS_ENABLED
+    team_env=ACR_CONTEXT_FABRIC_INVESTMENT_TEAM_FROM_OPS_ENABLED
+    from_ops_expect "unset" "$repo_env" true
+    from_ops_expect "unset" "$team_env" true
+    from_ops_expect "repository false" "$repo_env" false --set contextFabric.investmentRepositoryFromOpsEnabled=false
+    from_ops_expect "repository false leaves team" "$team_env" true --set contextFabric.investmentRepositoryFromOpsEnabled=false
+    from_ops_expect "team false" "$team_env" false --set contextFabric.investmentTeamFromOpsEnabled=false
+    from_ops_expect "team false leaves repository" "$repo_env" true --set contextFabric.investmentTeamFromOpsEnabled=false
+    from_ops_expect "repository true" "$repo_env" true --set contextFabric.investmentRepositoryFromOpsEnabled=true
+    from_ops_expect "team true" "$team_env" true --set contextFabric.investmentTeamFromOpsEnabled=true
+    printf 'RESULT: scenario investment-from-ops-defaults passed\n'
     exit 0 ;;
   embed-api-off-by-default)
     printf 'scenario: embed-api-off-by-default (baseURL set for the projector, apiEnabled unset)\n'
