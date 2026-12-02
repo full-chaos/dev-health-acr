@@ -81,7 +81,6 @@ func TestPrincipalAccessNullFieldsReadAsTheirAbsentForm(t *testing.T) {
 		"user_id":                   {strings.Replace(plain, `"`+accessUser+`"`, `null`, 1), ""},
 		"impersonating":             {strings.Replace(plain, `"impersonating":false`, `"impersonating":null`, 1), ""},
 		"entitlements":              {strings.Replace(plain, `{"ask_dev":true,"agent_context_runtime":false}`, `null`, 1), ""},
-		"agent_context_runtime":     {strings.Replace(plain, `"agent_context_runtime":false`, `"agent_context_runtime":null`, 1), ""},
 		"repository_scope":          {strings.Replace(plain, `{"kind":"none"}`, `null`, 1), ""},
 		"repository_scope.kind":     {strings.Replace(plain, `{"kind":"none"}`, `{"kind":null}`, 1), ""},
 		"repos of kind repos":       {strings.Replace(plain, `{"kind":"none"}`, `{"kind":"repos","repos":null}`, 1), ""},

@@ -223,12 +223,14 @@ type projectScopeProject struct {
 }
 
 // decodePrincipalAccess accepts exactly one acr_principal_access.v1 object
-// for orgID and userID: every field present with its type, no unknown field,
-// no key named twice in any object (case-folded), a session object exactly
-// when one was asked for, a repository scope of kind "repos" with a non-empty
-// repos array or kind "none" or "organization" with no repos key (null
-// included), and, when present, a project scope of kind "projects" with 1 to
-// maxProjectScopeProjects valid, distinct pairs or kind "none" with none.
+// for orgID and userID: every field present with its type (only
+// entitlements.agent_context_runtime may be absent or null: it is then
+// ask_dev), no unknown field, no key named twice in any object (case-folded),
+// a session object exactly when one was asked for, a repository scope of kind
+// "repos" with a non-empty repos array or kind "none" or "organization" with no
+// repos key (null included), and, when present, a project scope of kind
+// "projects" with 1 to maxProjectScopeProjects valid, distinct pairs or kind
+// "none" with none.
 func decodePrincipalAccess(payload []byte, orgID, userID string, sessionAsked bool) (PrincipalAccess, error) {
 	decoder := json.NewDecoder(bytes.NewReader(payload))
 	decoder.DisallowUnknownFields()
@@ -251,14 +253,19 @@ func decodePrincipalAccess(payload []byte, orgID, userID string, sessionAsked bo
 		document.OrgID == nil || *document.OrgID != orgID,
 		document.UserID == nil || *document.UserID != userID,
 		document.Member == nil, document.Impersonating == nil,
-		document.Entitlements == nil || document.Entitlements.AskDev == nil || document.Entitlements.AgentContextRuntime == nil,
+		document.Entitlements == nil || document.Entitlements.AskDev == nil,
 		document.RepositoryScope == nil || document.RepositoryScope.Kind == nil,
 		(document.Session != nil) != sessionAsked:
 		return PrincipalAccess{}, invalid
 	}
 	access := PrincipalAccess{
 		Member: *document.Member, Impersonating: *document.Impersonating,
-		AskDev: *document.Entitlements.AskDev, AgentContextRuntime: *document.Entitlements.AgentContextRuntime,
+		AskDev: *document.Entitlements.AskDev, AgentContextRuntime: *document.Entitlements.AskDev,
+	}
+	// CHAOS-12291: ops sends agent_context_runtime as ask_dev OR the legacy
+	// grant until CHAOS-12292 migrates those grants and drops the field.
+	if document.Entitlements.AgentContextRuntime != nil {
+		access.AgentContextRuntime = *document.Entitlements.AgentContextRuntime
 	}
 	if document.Session != nil {
 		if document.Session.Live == nil || document.Session.Impersonating == nil {
