@@ -366,7 +366,7 @@ func quickAnswerSentence(result InvestigationResult) string {
 }
 
 func quickAnswerOf(drivers []DriverJudgment, cohort *Cohort) string {
-	ordered := principalDriversInAnswerOrder(drivers, cohort)
+	ordered := leadDriversFor(drivers, cohort)
 	if len(ordered) == 0 {
 		return ""
 	}

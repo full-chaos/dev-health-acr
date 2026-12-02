@@ -3364,7 +3364,7 @@ func composeDeterministicAnswerFrom(status InvestigationStatus, drivers []Driver
 // ones these fields already carried. A complete answer has no status sentence
 // (CHAOS-12286), so with no principal driver it composes nothing.
 func composeLeadProse(status InvestigationStatus, drivers []DriverJudgment, cohort *Cohort, resolution SubjectResolution, detailsLabel string) string {
-	ordered := principalDriversInAnswerOrder(drivers, cohort)
+	ordered := leadDriversFor(drivers, cohort)
 	parts := make([]string, 0, 3)
 	if len(ordered) > 0 && statusAnswers(status) {
 		parts = append(parts, leadDriverSentence(ordered[0]))
@@ -3462,6 +3462,17 @@ func leadDriverSentence(driver DriverJudgment) string {
 		sentence += "."
 	}
 	return sentence
+}
+
+// leadDriversFor is the drivers a lead states. A cohort ranked by a measure
+// other than the one asked (JudgmentMismatch, CHAOS-13069) states none: its
+// top driver answers the ranking's measure, so the lead is the status
+// sentence (CHAOS-4690: no new display language).
+func leadDriversFor(drivers []DriverJudgment, cohort *Cohort) []DriverJudgment {
+	if cohort != nil && cohort.JudgmentMismatch {
+		return nil
+	}
+	return principalDriversInAnswerOrder(drivers, cohort)
 }
 
 // principalDriversInAnswerOrder is the order lead prose states principal
