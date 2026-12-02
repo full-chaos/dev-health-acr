@@ -3,6 +3,8 @@ package devhealthfacts
 import (
 	"context"
 	"encoding/json"
+	"maps"
+	"slices"
 
 	"github.com/full-chaos/dev-health-acr/internal/auth"
 	"github.com/full-chaos/dev-health-acr/internal/contextfabric"
@@ -25,6 +27,25 @@ const (
 	sourceHealthUnreadableReason = "source health answer could not be read"
 	sourceHealthIncompleteReason = "source health answer is incomplete"
 )
+
+// sourceHealthCallerRefusals are the not-served reasons (call status and
+// refusal code) that are about the caller, not a row: served unauthorized.
+// row_outside_grant is not one of them: unauthorized there would tell that a
+// row exists outside the grant, so it is served as every other refusal is.
+// operation_unavailable is any 404 of the query service, a listener reason
+// of unknown included, so it is not exactly "not set up" and stays
+// unavailable.
+var sourceHealthCallerRefusals = map[string]struct{}{
+	"refused:no_granted_scope":                {},
+	"refused:scope_required":                  {},
+	"refused:operation_not_served_for_caller": {},
+}
+
+// SourceHealthCallerRefusals returns the not-served reasons served
+// unauthorized, sorted.
+func SourceHealthCallerRefusals() []string {
+	return slices.Sorted(maps.Keys(sourceHealthCallerRefusals))
+}
 
 // SourceHealthProvider implements contextfabric.FactProvider for
 // FactSourceHealth from the ops GraphQL root sourceHealth: one fact per sync
@@ -117,7 +138,11 @@ func (p *SourceHealthProvider) read(ctx context.Context, principal storage.Princ
 		if reason == "" {
 			reason = "unknown"
 		}
-		return limitation(contextfabric.SourceUnavailable, sourceHealthNotServedReason+reason)
+		state := contextfabric.SourceUnavailable
+		if _, ok := sourceHealthCallerRefusals[reason]; ok {
+			state = contextfabric.SourceUnauthorized
+		}
+		return limitation(state, sourceHealthNotServedReason+reason)
 	}
 	var data sourceHealthData
 	if err := json.Unmarshal(outcome.Data, &data); err != nil {

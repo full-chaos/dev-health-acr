@@ -154,3 +154,17 @@ func TestFactOperationCallerNamesTheBrowserUserToTheQueryService(t *testing.T) {
 		t.Fatalf("principal header per call = %v, want one call with [%s]", headers, want)
 	}
 }
+
+// The reasons source_health serves unauthorized are the tokens this caller
+// builds for the three refusals about the caller, and nothing else.
+func TestSourceHealthCallerRefusalsAreRunnerTokens(t *testing.T) {
+	want := []string{
+		string(directread.CallRefused) + ":" + string(directread.RefusalNoGrantedScope),
+		string(directread.CallRefused) + ":" + string(directread.RefusalOperationNotServedForCaller),
+		string(directread.CallRefused) + ":" + string(directread.RefusalScopeRequired),
+	}
+	got := devhealthfacts.SourceHealthCallerRefusals()
+	if strings.Join(got, ",") != strings.Join(want, ",") {
+		t.Fatalf("SourceHealthCallerRefusals() = %v, want %v", got, want)
+	}
+}

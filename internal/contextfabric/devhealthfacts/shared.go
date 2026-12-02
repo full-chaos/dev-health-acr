@@ -1522,7 +1522,13 @@ import (
 // says "no theme weights" instead of "zero persisted effort" (a unit weighs 1).
 // The token and the rows are unchanged. An answer saved under v296 states the
 // old text.
-const QueryVersion = "devhealthfacts.clickhouse.v297"
+//
+// v297 -> v298: source_health serves a refusal about the caller
+// (no_granted_scope, scope_required, operation_not_served_for_caller) as
+// unauthorized, not unavailable. A row outside the grant and every other
+// not-served reason stay unavailable. An answer saved under v297 states the
+// old state.
+const QueryVersion = "devhealthfacts.clickhouse.v298"
 
 // repositoryFromOpsVersionSuffix marks the version of a deployment that reads
 // the repository investment mix from ops (CHAOS-12690): the numbers differ for
