@@ -194,10 +194,21 @@ jobs:
       # note), so reusing the identical, already-proven-working template file end to end is
       # the only way to be sure warmup exercises the real path rather than a close-but-subtly-
       # different one.
+      - name: Print runner memory and disk (before the pre-warm)
+        run: |
+          free -m || true
+          df -h / "$(docker info --format '{{.DockerRootDir}}' 2>/dev/null || echo /var/lib/docker)" || true
+          docker stats --no-stream || true
+
       - name: Pre-warm the OpenCode and provider caches
         timeout-minutes: 12
         run: |
           set -euo pipefail
+          # CHAOS-14819: two runner-shutdown cancels hit this step. Print memory and disk every
+          # 30 s so a repeat leaves the last reading in the step log.
+          ( while true; do date -u +%T; free -m || true; df -h / || true; sleep 30; done ) &
+          sampler_pid=$!
+          trap 'kill "$sampler_pid" 2>/dev/null || true' EXIT
           npm_cache_added=0
           for attempt in 1 2 3; do
             if timeout 120 npm cache add "$PROVIDER_NPM_SPEC"; then
@@ -245,6 +256,13 @@ jobs:
           else
             echo "::warning::OpenCode provider package cache did not materialise during warmup; the offline graded run may fail to initialize its provider"
           fi
+
+      - name: Print runner memory and disk (after the pre-warm)
+        if: always()
+        run: |
+          free -m || true
+          df -h / "$(docker info --format '{{.DockerRootDir}}' 2>/dev/null || echo /var/lib/docker)" || true
+          docker stats --no-stream || true
 
       # scripts/e2e/opencode-runtime-fixture.sh's OPENCODE_RUNTIME_FIXTURE mechanism: a
       # pre-verified node_modules tree the driver publishes into each task's client root,
