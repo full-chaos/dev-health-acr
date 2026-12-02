@@ -23,7 +23,7 @@ type repositoryErrorClient struct {
 	honorsContext bool
 	// holdOthers, when set, keeps every other statement waiting, so the scope
 	// phase is still running when the cancel of the count is looked for.
-	holdOthers    chan struct{}
+	holdOthers chan struct{}
 	// countRunning closes when the count starts. The repository read waits for
 	// it, so the read never fails before the count goroutine has begun.
 	countRunning  chan struct{}
