@@ -339,13 +339,13 @@ func TestRegistryWatch_registry_of_the_vendored_commit_shows_only_the_held_back_
 	w, cat, buf := newWatch(t, f, nil)
 	w.Start()
 	w.Wait()
-	const want = "sha256:ec82d672ec74bdcf6a105fba75f1a2fa6a9f51249bb76063b31c69ea2c34d369"
-	if got := cat.StampedSchemaDigest(); got != want || cat.SchemaDigest() != want {
-		t.Fatalf("stamp %s pinned %s, want %s", got, cat.SchemaDigest(), want)
+	const served = "sha256:ec82d672ec74bdcf6a105fba75f1a2fa6a9f51249bb76063b31c69ea2c34d369"
+	if got := cat.StampedSchemaDigest(); got != served || cat.SchemaDigest() != "sha256:2558595062327b3a67faa443c6543f65538fbfd87d4ab764e0c2d1779df94c1a" {
+		t.Fatalf("stamp %s pinned %s, want stamp %s and pin sha256:2558595062327b3a67faa443c6543f65538fbfd87d4ab764e0c2d1779df94c1a", got, cat.SchemaDigest(), served)
 	}
 	out := buf.String()
-	if ws := warns(out); len(ws) != 2 {
-		t.Fatalf("want 2 operation drift lines and no schema digest drift: %q", ws)
+	if ws := warns(out); len(ws) != 3 || !strings.Contains(ws[0], "registry digest drift") || !strings.Contains(ws[0], "served_digest="+served) || !strings.Contains(ws[0], "drifted_ops=2") {
+		t.Fatalf("want the digest drift line (the pin adds the five pipeline run count measures to MeasureInput) and 2 operation drift lines: %q", ws)
 	}
 	if got, want := driftReasons(t, out), registryDriftHeldBack(); !maps.Equal(got, want) {
 		t.Fatalf("drift %v, want %v", got, want)
