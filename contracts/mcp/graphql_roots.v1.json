@@ -1,7 +1,7 @@
 {
   "contract": "acr.mcp.graphql_roots.v1",
   "generator": "cmd/operationpolicy",
-  "schema_digest": "sha256:2558595062327b3a67faa443c6543f65538fbfd87d4ab764e0c2d1779df94c1a",
+  "schema_digest": "sha256:6d9c1c9546682d8aeecce34002a66f5fc10651606e76da9bc625bba7de9d51ec",
   "operations_source": "contracts/mcp/operations.v1.json",
   "limits": {
     "max_query_bytes": 8192,
