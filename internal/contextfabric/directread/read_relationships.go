@@ -791,6 +791,8 @@ func (r *RelationshipsReader) gateEdges(ctx context.Context, principal storage.P
 				record.LinkTierUnserved++
 			}
 		}
+		basis := ownedByTeamBasis(candidate)
+		fact := contextfabric.RepairRawEdgeFact(graphrank.StringAttribute(candidate.Attributes, "fact"), candidate.RelationType, candidate.From.Subject, candidate.To.Subject)
 		served = append(served, ServedEdge{
 			RelationshipID: candidate.Key.RelationshipID,
 			Type:           candidate.RelationType,
@@ -798,8 +800,8 @@ func (r *RelationshipsReader) gateEdges(ctx context.Context, principal storage.P
 			From:           fromEnd,
 			To:             toEnd,
 			Active:         active,
-			Basis:          ownedByTeamBasis(candidate),
-			Fact:           contextfabric.RepairRawEdgeFact(graphrank.StringAttribute(candidate.Attributes, "fact"), candidate.RelationType, candidate.From.Subject, candidate.To.Subject),
+			Basis:          basis,
+			Fact:           attributionFact(fact, basis),
 			Provenance: RelationshipSource{
 				Source:          "acr_graph",
 				SourceVersion:   graphrank.StringAttribute(candidate.Attributes, "source_version"),
@@ -861,6 +863,18 @@ func ownedByTeamBasis(candidate EdgeCandidate) string {
 		return OwnedByTeamBasisAttribution
 	}
 	return ""
+}
+
+// attributionFact words an attribution edge's stored "<end> owned by team <team>"
+// fact as attribution; the stored text is not rebuilt, so the basis decides.
+func attributionFact(fact, basis string) string {
+	if basis != OwnedByTeamBasisAttribution {
+		return fact
+	}
+	if head, tail, found := strings.Cut(fact, " owned by team "); found {
+		return head + " attributed to team " + tail
+	}
+	return fact
 }
 
 const (
