@@ -1362,6 +1362,44 @@ make coverage-cobertura" || status=1
     "$tool failures -dir .tmp/unit-shards -expect $n -summary \"\$GITHUB_STEP_SUMMARY\" -report .tmp/coverage/failures.json $absent" || status=1
   assert_step "$block" 'Verify the merged reports against the shards' "$cancelled" \
     "$tool crosscheck -dir .tmp/unit-shards -expect $n -junit .tmp/coverage/junit.xml -cover .tmp/coverage/cover.out -cobertura .tmp/coverage/coverage.xml -failures .tmp/coverage/failures.json $absent" || status=1
+
+  # The exact ordered step list: a step slipped in after the crosscheck (one that
+  # rewrites a merged file the upload then publishes) is not caught by any single
+  # step's own assertion. Action pins are normalised so a version bump is not a
+  # contract change.
+  steps_got="$(awk '/^ {4}steps:/ { g=1; next } g' <<<"$block" | grep -E '^ {6}- ' | sed -E -e 's/^ {6}- uses: ([^@ ]+)@.*/- uses: \1/' -e 's/^ {6}- /- /' || true)"
+  steps_want="- uses: actions/checkout
+- uses: actions/setup-go
+- uses: ./.github/actions/go-modcache
+- uses: actions/download-artifact
+- uses: actions/download-artifact
+- name: Recheck the dropped unit legs against the race jobs' observed results
+- uses: actions/download-artifact
+- name: Prune stale artifacts of dropped unit legs left by an earlier attempt
+- name: Merge JUnit reports
+- name: Merge coverage profiles and convert to Cobertura once
+- name: List every shard's failed tests
+- name: Verify the merged reports against the shards
+- uses: actions/upload-artifact
+- uses: actions/upload-artifact
+- uses: actions/download-artifact
+- name: Assert every lane succeeded"
+  if [ "$steps_got" != "$steps_want" ]; then
+    printf 'verify job step list is not the pinned ordered list\n--- got:\n%s\n--- want:\n%s\n' "$steps_got" "$steps_want" >&2
+    status=1
+  fi
+
+  # Each published report is uploaded from exactly one path.
+  for want in go-coverage:.tmp/coverage/coverage.xml go-junit:.tmp/coverage/junit.xml; do
+    if [ "$(awk -v n="          name: ${want%%:*}" '
+      /^ {6}- / { if (hit) print path; hit=0; path="" }
+      $0 == n { hit=1 }
+      /^ {10}path: / { path=$0 }
+      END { if (hit) print path }' <<<"$block")" != "          path: ${want#*:}" ]; then
+      printf 'verify does not upload %s from exactly path %s\n' "${want%%:*}" "${want#*:}" >&2
+      status=1
+    fi
+  done
   return "$status"
 }
 
@@ -3419,6 +3457,21 @@ awk '
 ' "$workflow" > "$download_ungated"
 cmp -s "$workflow" "$download_ungated" && { printf 'NEGATIVE CONTROL SETUP FAILED: download_ungated did not change the workflow\n' >&2; exit 1; }
 assert_check_fails 'removed the unit-not-skipped gate from the shard download' check_reports_steps "$download_ungated"
+
+reports_extra_step="$tmpdir/reports-extra-step.yml"
+awk '{ print } /^ {8}run: go run .\/ci\/mergetestreports crosscheck / { print "      - name: Corrupt the merged JUnit"; print "        run: printf corrupt > .tmp/coverage/junit.xml" }' "$workflow" > "$reports_extra_step"
+cmp -s "$workflow" "$reports_extra_step" && { printf 'NEGATIVE CONTROL SETUP FAILED: reports_extra_step did not change the workflow\n' >&2; exit 1; }
+assert_check_fails 'inserted a step between the crosscheck and the uploads' check_reports_steps "$reports_extra_step"
+
+reports_coverage_path="$tmpdir/reports-coverage-path.yml"
+sed 's|^\( \{10\}\)path: .tmp/coverage/coverage.xml$|\1path: .tmp/coverage/cover.out|' "$workflow" > "$reports_coverage_path"
+cmp -s "$workflow" "$reports_coverage_path" && { printf 'NEGATIVE CONTROL SETUP FAILED: reports_coverage_path did not change the workflow\n' >&2; exit 1; }
+assert_check_fails 'changed the go-coverage upload path' check_reports_steps "$reports_coverage_path"
+
+reports_junit_path="$tmpdir/reports-junit-path.yml"
+sed 's|^\( \{10\}\)path: .tmp/coverage/junit.xml$|\1path: .tmp/coverage/failures.json|' "$workflow" > "$reports_junit_path"
+cmp -s "$workflow" "$reports_junit_path" && { printf 'NEGATIVE CONTROL SETUP FAILED: reports_junit_path did not change the workflow\n' >&2; exit 1; }
+assert_check_fails 'changed the go-junit upload path' check_reports_steps "$reports_junit_path"
 
 reports_coverage_renamed="$tmpdir/reports-coverage-renamed.yml"
 sed 's/^\( \{10\}\)name: go-coverage$/\1name: go-coverage-merged/' "$workflow" > "$reports_coverage_renamed"

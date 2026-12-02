@@ -1254,13 +1254,22 @@ func checkCobertura(doc coberturaDoc, profile map[string]bool, path string, bad 
 	if doc.valid < 1 {
 		bad("cobertura report %s holds no class-level lines", path)
 	}
-	var orphan, disagree []string
+	var orphan, ambiguous, disagree []string
 	for cf := range doc.files {
 		var match string
-		for pf := range profile {
-			if pf == cf || strings.HasSuffix(pf, "/"+cf) {
-				match = pf
-				break
+		if _, ok := profile[cf]; ok {
+			match = cf
+		} else {
+			n := 0
+			for pf := range profile {
+				if strings.HasSuffix(pf, "/"+cf) {
+					match = pf
+					n++
+				}
+			}
+			if n > 1 {
+				ambiguous = append(ambiguous, cf)
+				continue
 			}
 		}
 		switch {
@@ -1270,10 +1279,14 @@ func checkCobertura(doc coberturaDoc, profile map[string]bool, path string, bad 
 			disagree = append(disagree, cf)
 		}
 	}
+	sort.Strings(ambiguous)
 	sort.Strings(orphan)
 	sort.Strings(disagree)
 	if len(orphan) > 0 {
 		bad("cobertura report %s has class file(s) that are not in the merged profile: %v", path, head(orphan))
+	}
+	if len(ambiguous) > 0 {
+		bad("cobertura report %s has class file(s) that match more than one profile file by suffix: %v", path, head(ambiguous))
 	}
 	if len(disagree) > 0 {
 		bad("cobertura report %s disagrees with the merged profile on whether file(s) were hit: %v", path, head(disagree))

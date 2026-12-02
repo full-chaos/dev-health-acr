@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"encoding/xml"
+	"fmt"
 	"os"
 	"path/filepath"
 	"strconv"
@@ -1246,4 +1247,26 @@ func fixtureFrom(t *testing.T, shards map[string]map[string]string) crosscheckFi
 		"-junit", filepath.Join(out, "junit.xml"), "-cover", filepath.Join(out, "cover.out"),
 		"-cobertura", filepath.Join(out, "coverage.xml"), "-failures", filepath.Join(out, "failures.json"),
 	}}
+}
+
+func TestCheckCoberturaRejectsAClassFileThatSuffixesTwoProfileFiles(t *testing.T) {
+	cob := `<coverage lines-valid="1" lines-covered="1"><packages><package><classes>` +
+		`<class name="-" filename="a.go"><lines><line number="1" hits="1"></line></lines></class>` +
+		`</classes></package></packages></coverage>`
+	doc, err := parseCobertura([]byte(cob))
+	if err != nil {
+		t.Fatal(err)
+	}
+	profile := map[string]bool{"example.com/m/a/a.go": true, "example.com/m/x/a.go": true}
+	var problems []string
+	checkCobertura(doc, profile, "coverage.xml", func(f string, a ...any) { problems = append(problems, fmt.Sprintf(f, a...)) })
+	if len(problems) != 1 || !strings.Contains(problems[0], "more than one profile file") {
+		t.Fatalf("problems = %v, want one ambiguity problem", problems)
+	}
+	profile = map[string]bool{"a.go": true, "example.com/m/x/a.go": true}
+	problems = nil
+	checkCobertura(doc, profile, "coverage.xml", func(f string, a ...any) { problems = append(problems, fmt.Sprintf(f, a...)) })
+	if len(problems) != 0 {
+		t.Fatalf("an exact match must win over a suffix match: %v", problems)
+	}
 }
