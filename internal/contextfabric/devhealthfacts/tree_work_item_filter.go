@@ -2,8 +2,10 @@ package devhealthfacts
 
 import (
 	"context"
+	"errors"
 	"log/slog"
 	"sort"
+	"time"
 
 	"github.com/full-chaos/dev-health-acr/internal/contextfabric"
 	"github.com/full-chaos/dev-health-acr/internal/contextfabric/identity"
@@ -13,8 +15,8 @@ import (
 )
 
 // TreeWorkItemFilterReader implements contextfabric.TreeWorkItemFilter: it
-// applies a status or completion-window qualifier to the members of a graph
-// walk, on the canonical work_items facts of those members.
+// applies a status or time-window qualifier to the members of a graph walk,
+// on the canonical work_items facts of those members.
 //
 // STATUS PARITY with the project path (work_item_membership.go,
 // workItemMembershipS1StatementFor: `w.status = {status_filter}`): the status
@@ -29,6 +31,9 @@ import (
 // COMPLETION: completed means completed_at is non-null (the same definition
 // ActualCompletionProvider serves); the window is [start, end), the half-open
 // window the project statement applies to w.completed_at.
+//
+// CREATED / UPDATED: the window is [start, end) on w.created_at or
+// w.updated_at, the same columns and bounds the project statement applies.
 type TreeWorkItemFilterReader struct{ facts clickhouseFacts }
 
 var _ contextfabric.TreeWorkItemFilter = (*TreeWorkItemFilterReader)(nil)
@@ -45,7 +50,12 @@ func (r *TreeWorkItemFilterReader) FilterTreeWorkItems(ctx context.Context, prin
 		return nil, 0, err
 	}
 	wantStatus := request.Status != ""
-	wantWindow := !request.CompletedStart.IsZero() && !request.CompletedEnd.IsZero()
+	wantWindow := request.TimeColumn != ""
+	if wantWindow && (!workItemMembershipTimeColumns[request.TimeColumn] || request.TimeStart.IsZero() || request.TimeEnd.IsZero() || !request.TimeStart.Before(request.TimeEnd)) {
+		return nil, 0, errors.New("tree work item filter time window is invalid")
+	}
+	wantCompletion := request.TimeColumn == "completed_at"
+	wantTimes := wantWindow && !wantCompletion
 
 	ids, bySubject, rejected := v2Index(request.Members, identity.KindWorkItem)
 	unread := rejected
@@ -76,10 +86,11 @@ func (r *TreeWorkItemFilterReader) FilterTreeWorkItems(ctx context.Context, prin
 		batch := keys[start:end]
 
 		// The status read answers presence for the unqualified and the
-		// status-qualified cases; the completion read is added only for a
-		// window, and a member must be present in every read it needs.
+		// status-qualified cases; the completion or times read is added only
+		// for a window, and a member must be present in every read it needs.
 		var statusRows map[string]string
 		var completionRows map[string]readers.WorkItemCompletionRow
+		var timesRows map[string]workItemTimesRow
 		overflow := false
 		if wantStatus || !wantWindow {
 			rows, readErr := readers.ReadWorkItemStatusWithScopeAndRowLimit(ctx, r.facts.client, orgID, batch, scope, settings, maxFactRowsProbe)
@@ -92,7 +103,7 @@ func (r *TreeWorkItemFilterReader) FilterTreeWorkItems(ctx context.Context, prin
 				statusRows[row.RepoID+":"+row.ID] = row.Status
 			}
 		}
-		if wantWindow {
+		if wantCompletion {
 			rows, readErr := readers.ReadWorkItemCompletionWithScopeAndRowLimit(ctx, r.facts.client, orgID, batch, readers.TimeBound{}, scope, settings, maxFactRowsProbe)
 			if readErr != nil {
 				return nil, 0, readFailure("query tree work item completion", readErr)
@@ -101,6 +112,17 @@ func (r *TreeWorkItemFilterReader) FilterTreeWorkItems(ctx context.Context, prin
 			completionRows = make(map[string]readers.WorkItemCompletionRow, len(rows))
 			for _, row := range rows {
 				completionRows[row.RepoID+":"+row.ID] = row
+			}
+		}
+		if wantTimes {
+			rows, readErr := readWorkItemTimes(ctx, r.facts.client, orgID, batch, scope, settings)
+			if readErr != nil {
+				return nil, 0, readFailure("query tree work item times", readErr)
+			}
+			overflow = overflow || len(rows) > maxFactRowsPerQuery
+			timesRows = make(map[string]workItemTimesRow, len(rows))
+			for _, row := range rows {
+				timesRows[row.RepoID+":"+row.ID] = row
 			}
 		}
 
@@ -120,7 +142,7 @@ func (r *TreeWorkItemFilterReader) FilterTreeWorkItems(ctx context.Context, prin
 				}
 			}
 			var completion readers.WorkItemCompletionRow
-			if wantWindow {
+			if wantCompletion {
 				row, ok := completionRows[key]
 				if !ok {
 					unread++
@@ -128,12 +150,27 @@ func (r *TreeWorkItemFilterReader) FilterTreeWorkItems(ctx context.Context, prin
 				}
 				completion = row
 			}
+			var times workItemTimesRow
+			if wantTimes {
+				row, ok := timesRows[key]
+				if !ok {
+					unread++
+					continue
+				}
+				times = row
+			}
 			if wantStatus && statusRows[key] != request.Status {
 				continue
 			}
-			if wantWindow {
-				completedAt := completion.CompletedAt
-				if completion.IsCompleted == 0 || completedAt.Before(request.CompletedStart) || !completedAt.Before(request.CompletedEnd) {
+			if wantCompletion && (completion.IsCompleted == 0 || !inWindow(completion.CompletedAt, request)) {
+				continue
+			}
+			if wantTimes {
+				at := times.CreatedAt
+				if request.TimeColumn == "updated_at" {
+					at = times.UpdatedAt
+				}
+				if !inWindow(at, request) {
 					continue
 				}
 			}
@@ -150,4 +187,8 @@ func (r *TreeWorkItemFilterReader) FilterTreeWorkItems(ctx context.Context, prin
 		slog.Warn("context_fabric_tree_work_item_filter_truncated", "truncated_batches", truncatedBatches)
 	}
 	return kept, unread, nil
+}
+
+func inWindow(at time.Time, request contextfabric.TreeWorkItemFilterRequest) bool {
+	return !at.Before(request.TimeStart) && at.Before(request.TimeEnd)
 }

@@ -3630,15 +3630,6 @@ func (e *Engine) Investigate(ctx context.Context, principal storage.Principal, r
 				resolution = withoutSubjects(resolution)
 				return e.terminalResult(ctx, principal, request, interpretation, familyOutcome, resolution, substitutionForTelemetry.Outcome, GraphContext{}, reuseWatermarkSnapshot, reuseEpoch, *subjectCandidatesAuthzDropped, binding, windowCanon, structureCanon, structureMaterial, effectiveWindow, windowCarried, carriedStructureEntriesForServed, &plan, ancestryRoot(request, receiptsValidated(priorValidatedReceipts), driftRefusedParent), e.captureAcceptedReading(request, continuation, familyOutcome, acceptedShape, &plan, derivedRequirements, postVetoLedgerBase).withAnchorShadow(anchorShadow))
 			}
-			if memberFilter.AnchorKind == SubjectRepository && windowBasis.Role != MemberTimeRoleCompleted {
-				// No canonical fact carries the created or updated time of a
-				// walked member, so the period cannot be applied: refused, in
-				// a sentence that names why.
-				familyOutcome.Gate = FrameGate{Outcome: FrameGateRefusedBasis, RefuseBasis: CohortMemberKindUnservable, DeclaredMemberKind: SubjectWorkItem}
-				familyOutcome.RepositoryPeriodRoleRefused = true
-				resolution = withoutSubjects(resolution)
-				return e.terminalResult(ctx, principal, request, interpretation, familyOutcome, resolution, substitutionForTelemetry.Outcome, GraphContext{}, reuseWatermarkSnapshot, reuseEpoch, *subjectCandidatesAuthzDropped, binding, windowCanon, structureCanon, structureMaterial, effectiveWindow, windowCarried, carriedStructureEntriesForServed, &plan, ancestryRoot(request, receiptsValidated(priorValidatedReceipts), driftRefusedParent), e.captureAcceptedReading(request, continuation, familyOutcome, acceptedShape, &plan, derivedRequirements, postVetoLedgerBase).withAnchorShadow(anchorShadow))
-			}
 			readStart, readEnd := workItemWindowReadBounds(*effectiveWindow.Start, *effectiveWindow.End)
 			memberFilter.TimeRole, memberFilter.Start, memberFilter.End = windowBasis.Role, readStart, readEnd
 		}

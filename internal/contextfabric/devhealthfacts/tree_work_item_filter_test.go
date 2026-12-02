@@ -18,8 +18,9 @@ import (
 
 // treeFilterRow is one stored work item as the fake serves it.
 type treeFilterRow struct {
-	repo, id, status string
-	completedAt      *time.Time
+	repo, id, status     string
+	completedAt          *time.Time
+	createdAt, updatedAt time.Time
 }
 
 // treeFilterClient answers the status and completion reads from stored rows,
@@ -49,13 +50,16 @@ func (c *treeFilterClient) Query(_ context.Context, statement string, bindings [
 		want[id] = true
 	}
 	completion := strings.Contains(statement, "isNotNull(w.completed_at)")
+	times := strings.Contains(statement, "toTimeZone(w.created_at, 'UTC'), toTimeZone(w.updated_at, 'UTC')")
 	var out [][]any
 	for _, r := range c.rows {
 		key := r.repo + ":" + r.id
 		if !want[key] || c.hidden[key] {
 			continue
 		}
-		if completion {
+		if times {
+			out = append(out, []any{r.id, r.repo, r.createdAt, r.updatedAt})
+		} else if completion {
 			done, at := uint8(0), time.Unix(0, 0).UTC()
 			if r.completedAt != nil {
 				done, at = 1, *r.completedAt
@@ -141,7 +145,7 @@ func TestTreeWorkItemFilterCompletedWindowBoundaries(t *testing.T) {
 	}
 	members := treeMembers(rows)
 	kept, unread, err := runTreeFilter(t, &treeFilterClient{rows: rows}, members, func(r *contextfabric.TreeWorkItemFilterRequest) {
-		r.CompletedStart, r.CompletedEnd = start, end
+		r.TimeColumn, r.TimeStart, r.TimeEnd = "completed_at", start, end
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -149,6 +153,52 @@ func TestTreeWorkItemFilterCompletedWindowBoundaries(t *testing.T) {
 	// inside and at-start kept; at-end (exclusive), before-start and not
 	// completed excluded.
 	assertTreeFilter(t, kept, unread, treeIDs(members, 0, 1), 0)
+}
+
+func TestTreeWorkItemFilterCreatedAndUpdatedWindowBoundaries(t *testing.T) {
+	t.Parallel()
+	start := time.Date(2026, 9, 1, 0, 0, 0, 0, time.UTC)
+	end := time.Date(2026, 10, 1, 0, 0, 0, 0, time.UTC)
+	inside := start.Add(48 * time.Hour)
+	before := start.Add(-time.Nanosecond)
+	rows := []treeFilterRow{
+		{repo: "r1", id: "inside", createdAt: inside, updatedAt: before},
+		{repo: "r1", id: "atstart", createdAt: start, updatedAt: end},
+		{repo: "r1", id: "atend", createdAt: end, updatedAt: inside},
+		{repo: "r1", id: "before", createdAt: before, updatedAt: start},
+	}
+	members := treeMembers(rows)
+	for column, want := range map[string][]int{"created_at": {0, 1}, "updated_at": {2, 3}} {
+		client := &treeFilterClient{rows: rows}
+		kept, unread, err := runTreeFilter(t, client, members, func(r *contextfabric.TreeWorkItemFilterRequest) {
+			r.TimeColumn, r.TimeStart, r.TimeEnd = column, start, end
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		// [start, end): at-start kept, at-end and before-start excluded.
+		assertTreeFilter(t, kept, unread, treeIDs(members, want...), 0)
+		if len(client.batches) != 1 {
+			t.Fatalf("%s: %d reads, want the times read alone", column, len(client.batches))
+		}
+	}
+	// With a status, a member must match both.
+	statusRows := []treeFilterRow{{repo: "r1", id: "both", status: "done", createdAt: inside}, {repo: "r1", id: "wrongstatus", status: "todo", createdAt: inside}}
+	statusMembers := treeMembers(statusRows)
+	kept, unread, err := runTreeFilter(t, &treeFilterClient{rows: statusRows}, statusMembers, func(r *contextfabric.TreeWorkItemFilterRequest) {
+		r.Status, r.TimeColumn, r.TimeStart, r.TimeEnd = "done", "created_at", start, end
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	assertTreeFilter(t, kept, unread, treeIDs(statusMembers, 0), 0)
+	// A column outside the closed set is refused before any read.
+	client := &treeFilterClient{rows: rows}
+	if _, _, err := runTreeFilter(t, client, members, func(r *contextfabric.TreeWorkItemFilterRequest) {
+		r.TimeColumn, r.TimeStart, r.TimeEnd = "closed_at", start, end
+	}); err == nil || len(client.batches) != 0 {
+		t.Fatalf("an unknown time column read %d batches, err=%v", len(client.batches), err)
+	}
 }
 
 func TestTreeWorkItemFilterBothQualifiers(t *testing.T) {
@@ -165,7 +215,7 @@ func TestTreeWorkItemFilterBothQualifiers(t *testing.T) {
 	}
 	members := treeMembers(rows)
 	kept, unread, err := runTreeFilter(t, &treeFilterClient{rows: rows}, members, func(r *contextfabric.TreeWorkItemFilterRequest) {
-		r.Status, r.CompletedStart, r.CompletedEnd = "done", start, end
+		r.Status, r.TimeColumn, r.TimeStart, r.TimeEnd = "done", "completed_at", start, end
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -231,7 +281,7 @@ func TestTreeWorkItemFilterHiddenMemberCountsUnreadNotKept(t *testing.T) {
 		nil,
 		func(r *contextfabric.TreeWorkItemFilterRequest) { r.Status = "open" },
 		func(r *contextfabric.TreeWorkItemFilterRequest) {
-			r.CompletedStart, r.CompletedEnd = time.Unix(0, 0).UTC(), time.Now().UTC()
+			r.TimeColumn, r.TimeStart, r.TimeEnd = "completed_at", time.Unix(0, 0).UTC(), time.Now().UTC()
 		},
 	} {
 		kept, unread, err := runTreeFilter(t, client, members, qualifier)

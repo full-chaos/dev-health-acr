@@ -5,7 +5,7 @@ package devhealthfacts_test
 // whether the readers' SQL (FINAL, ifNull(status), isNotNull(completed_at))
 // agrees with the predicates the project path pushes down in
 // work_item_membership.go (`w.status = {status_filter}` and the half-open
-// window on `w.completed_at`). This test seeds work items shaped like four
+// window on `w.completed_at`, `w.created_at` or `w.updated_at`). This test seeds work items shaped like four
 // providers and asserts the filter keeps exactly the rows those predicates
 // keep, with the predicates evaluated by the server itself as the oracle.
 //
@@ -44,22 +44,25 @@ func TestTreeWorkItemFilterMatchesProjectStatementPredicatesAgainstRealClickHous
 	type seed struct {
 		id, provider, status string
 		completedAt          *time.Time
+		createdAt, updatedAt time.Time
 	}
+	// completed_at, created_at and updated_at each take the four window
+	// positions (inside, at start, at end, just before) on different rows.
 	seeds := []seed{
-		{"gh-1", "github", "done", &inside},
-		{"gh-2", "github", "in_progress", nil},
-		{"gl-1", "gitlab", "done", &start},       // at window start: kept
-		{"gl-2", "gitlab", "done", &end},         // at window end: excluded
-		{"ln-1", "linear", "done", &beforeStart}, // just before: excluded
-		{"ln-2", "linear", "canceled", &inside},  // completed_at present, other status
-		{"jr-1", "jira", "todo", nil},
-		{"jr-2", "jira", "done", &inside},
-		{"jr-3", "jira", "unknown", nil},
+		{"gh-1", "github", "done", &inside, inside, beforeStart},
+		{"gh-2", "github", "in_progress", nil, start, end},
+		{"gl-1", "gitlab", "done", &start, end, inside},        // completed at window start: kept
+		{"gl-2", "gitlab", "done", &end, beforeStart, start},   // completed at window end: excluded
+		{"ln-1", "linear", "done", &beforeStart, inside, at},   // completed just before: excluded
+		{"ln-2", "linear", "canceled", &inside, start, inside}, // completed_at present, other status
+		{"jr-1", "jira", "todo", nil, end, beforeStart},
+		{"jr-2", "jira", "done", &inside, beforeStart, end},
+		{"jr-3", "jira", "unknown", nil, at, start},
 	}
 	var members []contextfabric.SubjectRef
 	for _, s := range seeds {
 		if err := direct.Exec(ctx, `INSERT INTO work_items (work_item_id, repo_id, org_id, provider, title, status, created_at, updated_at, completed_at, project_id, last_synced) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-			s.id, repoID, orgID, s.provider, "t "+s.id, s.status, at, at, s.completedAt, "", at); err != nil {
+			s.id, repoID, orgID, s.provider, "t "+s.id, s.status, s.createdAt, s.updatedAt, s.completedAt, "", at); err != nil {
 			t.Fatalf("seed %s: %v", s.id, err)
 		}
 		members = append(members, workItemSubject(repoID, s.id))
@@ -71,7 +74,7 @@ func TestTreeWorkItemFilterMatchesProjectStatementPredicatesAgainstRealClickHous
 
 	// The oracle: the project statement's own predicates, run by the server
 	// over the same FINAL rows.
-	oracle := func(status string, windowed bool) []string {
+	oracle := func(status, column string) []string {
 		t.Helper()
 		statement := `SELECT w.work_item_id FROM work_items AS w FINAL
 WHERE w.org_id = {org_id:String}
@@ -80,8 +83,8 @@ WHERE w.org_id = {org_id:String}
 			{Name: "org_id", Value: orgID},
 			{Name: "status_filter", Value: status},
 		}
-		if windowed {
-			statement += ` AND w.completed_at >= {time_start:DateTime64(6, 'UTC')} AND w.completed_at < {time_end:DateTime64(6, 'UTC')}`
+		if column != "" {
+			statement += ` AND w.` + column + ` >= {time_start:DateTime64(6, 'UTC')} AND w.` + column + ` < {time_end:DateTime64(6, 'UTC')}`
 			bindings = append(bindings,
 				contextpacket.ClickHouseBinding{Name: "time_start", Value: start},
 				contextpacket.ClickHouseBinding{Name: "time_end", Value: end})
@@ -109,25 +112,28 @@ WHERE w.org_id = {org_id:String}
 	filter := devhealthfacts.NewTreeWorkItemFilterReader(client)
 	principal := storage.Principal{OrgID: orgID, RepositoryScopes: []string{"*"}}
 	cases := []struct {
-		name     string
-		status   string
-		windowed bool
+		name   string
+		status string
+		column string
 	}{
-		{"status only", "done", false},
-		{"window only", "", true},
-		{"status and window", "done", true},
-		{"no qualifier", "", false},
+		{"status only", "done", ""},
+		{"no qualifier", "", ""},
+	}
+	for _, column := range []string{"completed_at", "created_at", "updated_at"} {
+		cases = append(cases,
+			struct{ name, status, column string }{column + " window only", "", column},
+			struct{ name, status, column string }{"status and " + column + " window", "done", column})
 	}
 	for _, tc := range cases {
 		request := contextfabric.TreeWorkItemFilterRequest{Members: members, Status: tc.status}
-		if tc.windowed {
-			request.CompletedStart, request.CompletedEnd = start, end
+		if tc.column != "" {
+			request.TimeColumn, request.TimeStart, request.TimeEnd = tc.column, start, end
 		}
 		kept, unread, err := filter.FilterTreeWorkItems(ctx, principal, request)
 		if err != nil {
 			t.Fatalf("%s: %v", tc.name, err)
 		}
-		want := oracle(tc.status, tc.windowed)
+		want := oracle(tc.status, tc.column)
 		if !reflect.DeepEqual(kept, want) || unread != 0 {
 			t.Errorf("%s: kept=%v unread=%d, project-statement predicates keep %v", tc.name, kept, unread, want)
 		}

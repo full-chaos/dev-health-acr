@@ -1161,8 +1161,9 @@ const (
 	// ContextFabricWorkItemRepositoryStrongestFirstLimitation: more members
 	// than the answer lists; the list keeps the strongest links.
 	ContextFabricWorkItemRepositoryStrongestFirstLimitation = "Not every member is listed: members are kept by the strength of their link (native, then stated in text, then heuristic), so members of the lower link tiers were cut first."
-	// ContextFabricWorkItemRepositoryPeriodRoleRefusalLimitation refuses a
-	// created or updated period over the work items of a repository.
+	// ContextFabricWorkItemRepositoryPeriodRoleRefusalLimitation refused a
+	// created or updated period over the work items of a repository. No longer
+	// emitted; kept because stored results carry it.
 	ContextFabricWorkItemRepositoryPeriodRoleRefusalLimitation = "No canonical fact carries the created or last updated time of the work items linked to a repository, so a period on those times cannot be applied and no members are listed. Ask for work items completed in that period, or ask without a period."
 
 	contextFabricWorkItemRepositoryHeuristicPrefix = " of these members are linked only by a heuristic match "
