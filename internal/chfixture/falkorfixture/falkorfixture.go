@@ -79,8 +79,9 @@ func startRetrying(ctx context.Context, t logger, image string, opts []Option, c
 }
 
 // startRetryingWithin starts a container and, only when the wait proved the server answers inside the container
-// while its published port never did and the failed container was terminated cleanly, starts one more on a new port
-// mapping with what is left of total, provided at least floor is left. Every other failure is final.
+// while its published port never did, or that it answered and then stopped answering everywhere (CHAOS-14810), and
+// the failed container was terminated cleanly, starts one more with what is left of total, provided at least floor
+// is left. Every other failure is final.
 func startRetryingWithin(ctx context.Context, t logger, image string, opts []Option, create startFunc, strategy strategyFunc, total, floor time.Duration) (testcontainers.Container, error) {
 	t.Helper()
 	began := time.Now()
@@ -94,7 +95,8 @@ func startRetryingWithin(ctx context.Context, t logger, image string, opts []Opt
 		// Joined as startterm's terminate failure, which startterm.StartUntilImageServes never retries over.
 		return container, startterm.JoinTerminateFailure(err, cleanupErr)
 	}
-	if !errors.Is(err, chfixture.ErrPublishedPortUnreachable) {
+	stalled := errors.Is(err, chfixture.ErrServerWedged)
+	if !stalled && !errors.Is(err, chfixture.ErrPublishedPortUnreachable) {
 		return container, err
 	}
 	budget := total - time.Since(began)
@@ -102,7 +104,10 @@ func startRetryingWithin(ctx context.Context, t logger, image string, opts []Opt
 		return container, fmt.Errorf("no restart: %s of the %s budget left, less than %s: %w", budget.Round(time.Millisecond), total, floor, err)
 	}
 	var unreachable *chfixture.PortUnreachableError
-	if errors.As(err, &unreachable) {
+	var wedged *chfixture.ServerWedgedError
+	if errors.As(err, &wedged) {
+		t.Logf("falkordb-fixture: server stopped answering after it served, restarting once tries=%d silent=%s elapsed=%s", wedged.Tries, wedged.Silent, wedged.Elapsed)
+	} else if errors.As(err, &unreachable) {
 		t.Logf("falkordb-fixture: published port unreachable, restarting once port=%s tries=%d elapsed=%s", unreachable.Port, unreachable.Tries, unreachable.Elapsed)
 	} else {
 		t.Logf("falkordb-fixture: published port unreachable, restarting once port=unknown tries=0 elapsed=%s", time.Since(began).Round(time.Millisecond))

@@ -56,9 +56,9 @@ func (e *PortUnreachableError) Unwrap() error        { return e.Err }
 func (e *PortUnreachableError) Is(target error) bool { return target == ErrPublishedPortUnreachable }
 
 // ErrServerWedged marks a failed wait where the server answered PING on the mapped port and then stopped answering
-// both there and inside the container, and was still silent when the budget ended. The wait keeps the whole budget,
-// so a server that recovers passes; this error only names the state and carries the diagnostics. It is never retried,
-// because the stall is the server's, not the port's.
+// both there and inside the container, and was still silent when the budget ended or after falkorWedgeAfter of silence.
+// A server that recovers before then passes; this error names the state and carries the diagnostics. A caller may start
+// one fresh container over it: the stall is the server's, and a new server starts clean.
 var ErrServerWedged = errors.New("server answered and then stopped answering on the mapped port and inside the container")
 
 // ServerWedgedError is the ErrServerWedged failure. Graph and InFlight name the probe graph and the statement that got
@@ -84,6 +84,11 @@ func (e *ServerWedgedError) Unwrap() error        { return e.Err }
 func (e *ServerWedgedError) Is(target error) bool { return target == ErrServerWedged }
 
 const falkorUnreachableAfter = 10 * time.Second
+
+// falkorWedgeAfter is how long a server that served and then went silent everywhere is given before the wait names
+// it stalled and returns, so a caller that restarts a stalled server still has budget left to do it. A wait whose
+// budget is shorter never reaches it. It is a variable only so a test can shorten it.
+var falkorWedgeAfter = 40 * time.Second
 
 type falkorServing struct {
 	budget time.Duration
@@ -205,7 +210,7 @@ func awaitFalkorServing(ctx context.Context, addr string, budget, tryLimit, poll
 // from inside the container, so a dead published port is told apart from a server that is not up, and a server that
 // answered PING and then went silent everywhere is told apart from both. unreachableAfter is how long either state
 // must hold: a dead published port ends the wait early with ErrPublishedPortUnreachable; a silent server is named
-// ErrServerWedged only when the budget ends.
+// ErrServerWedged when the budget ends or after falkorWedgeAfter of silence.
 func awaitFalkorServingInside(ctx context.Context, addr string, budget, tryLimit, poll, unreachableAfter time.Duration, inside func(context.Context) error, logf func(string, ...any)) error {
 	began := time.Now()
 	deadline := began.Add(budget)
@@ -266,13 +271,18 @@ func awaitFalkorServingInside(ctx context.Context, addr string, budget, tryLimit
 			_, port, _ := net.SplitHostPort(addr)
 			return &PortUnreachableError{Port: port, Tries: try, Elapsed: time.Since(began).Round(time.Millisecond), Err: fmt.Errorf("falkordb not serving on %s after %s: %w: %w\n%s", addr, time.Since(began).Round(time.Millisecond), ErrPublishedPortUnreachable, last, summarizeTries(history))}
 		}
-		if time.Now().Add(poll).After(deadline) {
-			if inside != nil && !silentSince.IsZero() && time.Since(silentSince) >= unreachableAfter {
-				silent, elapsed := time.Since(silentSince).Round(time.Millisecond), time.Since(began).Round(time.Millisecond)
-				return &ServerWedgedError{Graph: graph, InFlight: inFlight, ServedTry: servedTry, Tries: try, Silent: silent, Elapsed: elapsed,
-					Err: fmt.Errorf("falkordb on %s stopped answering after it served and was still silent when the %s budget ended: try %d answered PING, then %s got no reply; host PING and the in-container ping have both failed for the last %s (%d tries, %s elapsed): %w: %w\n%s",
-						addr, budget, servedTry, inFlight, silent, try, elapsed, ErrServerWedged, last, summarizeTries(history))}
+		budgetEnds := time.Now().Add(poll).After(deadline)
+		if inside != nil && !silentSince.IsZero() && time.Since(silentSince) >= unreachableAfter && (budgetEnds || time.Since(silentSince) >= falkorWedgeAfter) {
+			silent, elapsed := time.Since(silentSince).Round(time.Millisecond), time.Since(began).Round(time.Millisecond)
+			ended := fmt.Sprintf("when the %s budget ended", budget)
+			if !budgetEnds {
+				ended = fmt.Sprintf("after %s of silence inside the %s budget", silent, budget)
 			}
+			return &ServerWedgedError{Graph: graph, InFlight: inFlight, ServedTry: servedTry, Tries: try, Silent: silent, Elapsed: elapsed,
+				Err: fmt.Errorf("falkordb on %s stopped answering after it served and was still silent %s: try %d answered PING, then %s got no reply; host PING and the in-container ping have both failed for the last %s (%d tries, %s elapsed): %w: %w\n%s",
+					addr, ended, servedTry, inFlight, silent, try, elapsed, ErrServerWedged, last, summarizeTries(history))}
+		}
+		if budgetEnds {
 			return fmt.Errorf("falkordb not serving on %s within %s: %w\n%s", addr, budget, last, summarizeTries(history))
 		}
 		select {

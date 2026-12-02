@@ -363,3 +363,22 @@ func TestFalkorReadyStillFailsInBoundedTimeWhenTheDiagnosticReadsHang(t *testing
 		t.Fatalf("diagnostics must be bounded per read: %s", took)
 	}
 }
+
+func TestAwaitFalkorServingNamesAStalledServerAfterTheWedgeWindowInsideALongBudget(t *testing.T) {
+	prev := falkorWedgeAfter
+	falkorWedgeAfter = 600 * time.Millisecond
+	t.Cleanup(func() { falkorWedgeAfter = prev })
+	s := newWedgingServer(t)
+	var pl probeLog
+	began := time.Now()
+	err := awaitFalkorServingInside(context.Background(), s.addr, 30*time.Second, 100*time.Millisecond, 20*time.Millisecond, 300*time.Millisecond, insideNoReply, pl.logf)
+	if !errors.Is(err, ErrServerWedged) {
+		t.Fatalf("a stalled server must be named once the wedge window passes: %v", err)
+	}
+	if took := time.Since(began); took > 10*time.Second {
+		t.Fatalf("a stalled server must not hold the whole 30s budget: %s", took)
+	}
+	if !strings.Contains(err.Error(), "of silence inside the 30s budget") {
+		t.Fatalf("the early verdict must say it came before the budget ended: %v", err)
+	}
+}
