@@ -195,9 +195,21 @@ jobs:
       # the only way to be sure warmup exercises the real path rather than a close-but-subtly-
       # different one.
       - name: Pre-warm the OpenCode and provider caches
+        timeout-minutes: 12
         run: |
           set -euo pipefail
-          npm cache add "$PROVIDER_NPM_SPEC"
+          npm_cache_added=0
+          for attempt in 1 2 3; do
+            if timeout 120 npm cache add "$PROVIDER_NPM_SPEC"; then
+              npm_cache_added=1
+              break
+            fi
+            echo "pre-warm stalled or failed: 'npm cache add $PROVIDER_NPM_SPEC' attempt $attempt/3 (120 s bound)" >&2
+          done
+          if [ "$npm_cache_added" != 1 ]; then
+            echo "pre-warm failed: 'npm cache add $PROVIDER_NPM_SPEC' did not finish in 3 attempts" >&2
+            exit 1
+          fi
           warm="$RUNNER_TEMP/opencode-warm"
           mkdir -p "$warm"/config/opencode "$warm"/{data,cache,state}
           sed \
@@ -213,7 +225,11 @@ jobs:
           export HOME="$warm"
           export XDG_CONFIG_HOME="$warm/config" XDG_DATA_HOME="$warm/data"
           export XDG_CACHE_HOME="$warm/cache" XDG_STATE_HOME="$warm/state"
-          timeout 300 opencode --pure run --format json --model contextfabric/oracle "warmup" || true
+          warm_rc=0
+          timeout 300 opencode --pure run --format json --model contextfabric/oracle "warmup" || warm_rc=$?
+          if [ "$warm_rc" = 124 ]; then
+            echo "pre-warm stalled: 'opencode --pure run ... warmup' hit its 300 s bound" >&2
+          fi
           test -d "$warm/.npm" || echo "note: npm cache did not materialise" >&2
           # OpenCode's provider loader keeps its own resolved-package cache under
           # <XDG_CACHE_HOME>/opencode/packages/<name>@<version>/, entirely separate from any
