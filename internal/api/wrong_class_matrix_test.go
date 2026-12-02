@@ -189,6 +189,26 @@ func wcgCarrierFor(class wcgClass, mint wcgMint) (wcgCarrier, bool, error) {
 	return carrier, true, nil
 }
 
+// wcgCarriersFor is ops wrongclass.CarriersFor: wcgCarrierFor with one
+// carrier for EVERY dedicated header of a class, each alone on its request.
+// acr_web_assertion is presented in X-ACR-Web-Assertion and in
+// X-ACR-Approver-Reference and is refused in each.
+func wcgCarriersFor(class wcgClass, mint wcgMint) ([]wcgCarrier, bool, error) {
+	first, ok, err := wcgCarrierFor(class, mint)
+	if err != nil || !ok {
+		return nil, ok, err
+	}
+	out := []wcgCarrier{first}
+	names := class.names("dedicated_header")
+	if len(names) < 2 || first.Header != names[0] {
+		return out, true, nil
+	}
+	for _, name := range names[1:] {
+		out = append(out, wcgCarrier{Class: class.ID, Header: name, Value: wcgFiller})
+	}
+	return out, true, nil
+}
+
 func wcgShaped(shape string) (string, error) {
 	switch {
 	case shape == "jwt":
