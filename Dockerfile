@@ -100,7 +100,7 @@ EXPOSE 8080
 ENTRYPOINT ["/usr/local/bin/acr-api"]
 CMD ["serve"]
 
-FROM cgr.dev/chainguard/git:latest@sha256:caa7647e036b43c39a0d47a8fe6730bc0f75627841eff3df2ba60a1fc6357341 AS acr-mcp-base
+FROM cgr.dev/chainguard/git:latest@sha256:0968a92a5e0620c772ff6d7527a64d504385eb408cfe75e83e5bfeef4ac66415 AS acr-mcp-base
 
 FROM build AS acr-mcp-root
 COPY --from=acr-mcp-base / /mcp-root
