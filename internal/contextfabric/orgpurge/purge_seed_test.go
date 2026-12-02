@@ -3,12 +3,14 @@ package orgpurge_test
 import (
 	"context"
 	"database/sql"
+	"errors"
+	"fmt"
 	"strings"
 	"testing"
 	"time"
 
+	"github.com/full-chaos/dev-health-acr/internal/chfixture"
 	"github.com/full-chaos/dev-health-acr/internal/contextfabric"
-	"github.com/full-chaos/dev-health-acr/internal/contextfabric/falkorgraph"
 	"github.com/stretchr/testify/require"
 )
 
@@ -94,7 +96,7 @@ func seedStatements() []string {
 	}
 }
 
-func seedGraph(t *testing.T, adapter *falkorgraph.Adapter, org string) {
+func seedGraph(t *testing.T, r *rig, org string) {
 	t.Helper()
 	observed := time.Date(2026, 8, 12, 12, 0, 0, 0, time.UTC)
 	authz := contextfabric.AuthorizationScope{RepositorySlugs: []string{"example-org/widget-service"}}
@@ -106,6 +108,39 @@ func seedGraph(t *testing.T, adapter *falkorgraph.Adapter, org string) {
 		Relationships: []contextfabric.RelationshipProjection{}, Contents: []contextfabric.ContentProjection{},
 		Episodes: []contextfabric.EpisodeProjection{}, Tombstones: []contextfabric.ProjectionTombstone{},
 	}
-	_, err := adapter.ApplyProjectionBatch(context.Background(), batch)
-	require.NoError(t, err)
+	if _, err := r.adapter.ApplyProjectionBatch(context.Background(), batch); err != nil {
+		t.Fatal(graphSeedFailure(err, func() string { return chfixture.DiagnoseFalkorContainer(r.falkor) }))
+	}
+}
+
+// graphSeedFailure names a failed graph seed with the driver cause the served error text leaves out and the state of
+// the FalkorDB container, so a server that dropped the connection is told apart from one that exited or was killed.
+func graphSeedFailure(err error, diagnose func() string) string {
+	cause := "none"
+	var classified interface{ DependencyCause() string }
+	if errors.As(err, &classified) {
+		cause = classified.DependencyCause()
+	}
+	return fmt.Sprintf("graph seed failed: %v\ndriver cause: %s\nfalkordb container:\n%s", err, cause, diagnose())
+}
+
+type causedError struct{ cause string }
+
+func (e causedError) Error() string {
+	return "context fabric graph dependency error during bootstrap relationship index: context fabric dependency unavailable"
+}
+func (e causedError) Unwrap() error           { return contextfabric.ErrUnavailable }
+func (e causedError) DependencyCause() string { return e.cause }
+
+func TestAGraphSeedFailureNamesTheDriverCauseAndTheFalkorContainerState(t *testing.T) {
+	err := fmt.Errorf("apply projection batch: %w", causedError{cause: "eof"})
+	got := graphSeedFailure(err, func() string { return "container state: status=exited running=false oom_killed=true" })
+	for _, want := range []string{"bootstrap relationship index", "driver cause: eof", "oom_killed=true"} {
+		if !strings.Contains(got, want) {
+			t.Errorf("seed failure text misses %q:\n%s", want, got)
+		}
+	}
+	if got := graphSeedFailure(errors.New("plain"), func() string { return "" }); !strings.Contains(got, "driver cause: none") {
+		t.Errorf("an error with no driver cause must say so:\n%s", got)
+	}
 }

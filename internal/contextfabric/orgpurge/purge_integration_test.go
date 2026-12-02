@@ -19,6 +19,7 @@ import (
 	runtimepostgres "github.com/full-chaos/dev-health-acr/internal/runtime/postgres"
 	migrations "github.com/full-chaos/dev-health-acr/migrations/postgres"
 	"github.com/stretchr/testify/require"
+	"github.com/testcontainers/testcontainers-go"
 	tcpostgres "github.com/testcontainers/testcontainers-go/modules/postgres"
 )
 
@@ -44,6 +45,7 @@ func (f *fakeEntitlements) OrganizationUnknown(_ context.Context, org string) (b
 type rig struct {
 	db      *sql.DB
 	adapter *falkorgraph.Adapter
+	falkor  testcontainers.Container
 	set     *fakeSet
 	ent     *fakeEntitlements
 	purger  *orgpurge.Purger
@@ -82,7 +84,7 @@ func newRig(t *testing.T) *rig {
 
 	locker, err := projectionrun.NewPostgresOrgLocker(db)
 	require.NoError(t, err)
-	r := &rig{db: db, adapter: adapter, set: &fakeSet{}, ent: &fakeEntitlements{known: map[string]bool{}}}
+	r := &rig{db: db, adapter: adapter, falkor: fk, set: &fakeSet{}, ent: &fakeEntitlements{known: map[string]bool{}}}
 	r.purger = &orgpurge.Purger{DB: db, Graph: adapter, Set: r.set, Entitlements: r.ent, Locker: locker}
 	return r
 }
@@ -96,9 +98,9 @@ func TestPurgeRemovesOneOrganizationAndNothingElse(t *testing.T) {
 	ctx := context.Background()
 	seedPostgres(t, r.db, orgGone)
 	seedPostgres(t, r.db, orgKept)
-	seedGraph(t, r.adapter, orgGone)
-	seedGraph(t, r.adapter, strings.ToUpper(orgGone))
-	seedGraph(t, r.adapter, orgKept)
+	seedGraph(t, r, orgGone)
+	seedGraph(t, r, strings.ToUpper(orgGone))
+	seedGraph(t, r, orgKept)
 
 	beforeGone := rowCounts(t, r.db, orgGone)
 	beforeKept := rowCounts(t, r.db, orgKept)
@@ -275,7 +277,7 @@ func TestInterruptedPurgeIsIncompleteAndTheRetryCompletes(t *testing.T) {
 	r := newRig(t)
 	ctx := context.Background()
 	seedPostgres(t, r.db, orgBroken)
-	seedGraph(t, r.adapter, orgBroken)
+	seedGraph(t, r, orgBroken)
 	before := rowCounts(t, r.db, orgBroken)
 	opts := orgpurge.Options{ConfirmOrgKey: orgpurge.OrgKey(orgBroken)}
 
@@ -321,7 +323,7 @@ CREATE TRIGGER purge_test_fail BEFORE DELETE ON acr.context_fabric_structure_pri
 func TestGraphOnlyPurgeIsAudited(t *testing.T) {
 	r := newRig(t)
 	const orgGraphOnly = "dddddddd-0000-4000-8000-000000000004"
-	seedGraph(t, r.adapter, orgGraphOnly)
+	seedGraph(t, r, orgGraphOnly)
 	report, err := r.run(t, orgGraphOnly, orgpurge.Options{ConfirmOrgKey: orgpurge.OrgKey(orgGraphOnly)})
 	require.NoError(t, err)
 	require.Equal(t, 1, report.Graphs)

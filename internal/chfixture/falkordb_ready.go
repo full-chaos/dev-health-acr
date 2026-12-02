@@ -134,6 +134,12 @@ func (f falkorServing) WaitUntilReady(ctx context.Context, target wait.StrategyT
 
 const falkorLogTail = 4096
 
+// DiagnoseFalkorContainer reads the same state as a stalled wait reports, for a test whose FalkorDB failed a command
+// after the start passed, so the failure says whether the server exited, was killed or is still up.
+func DiagnoseFalkorContainer(target wait.StrategyTarget) string {
+	return diagnoseFalkorContainer(target, falkorServeTryLimit)
+}
+
 // diagnoseFalkorContainer reads what a stalled server leaves behind: the image, the container state, the main
 // process status and per-thread state and wait channel, and the tail of the container log. Each read has its own
 // deadline and a failed read is reported in place, so a stalled daemon cannot hold the failure back.
