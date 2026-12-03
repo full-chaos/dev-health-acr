@@ -421,7 +421,7 @@ func declaredPolicyFor(scoped bool) policyDeclaration {
 					"input.limit":       between(1, pageSize),
 				},
 				RefusedPaths: map[string]dr.Refusal{
-					"input.teamIds": notApplied("[ops] graph/schema.resolvers.go:1033 does not pass TeamIds (RM §6, design D.3)"),
+					"input.teamIds": refuse(dr.RefusalVariableNotAllowed, "acr does not accept a client team scope for this operation; scope by input.repoIds (design D.3)"),
 				},
 				Constraints:  []dr.Constraint{window("input.sinceUtc", "input.untilUtc", windowDays, false)},
 				Unrestricted: served("[ops] complexitytimeseries/complexitytimeseries.go:151-156,222-225 apply repoIds (RM §6)"),
