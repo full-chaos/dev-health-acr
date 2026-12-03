@@ -38,8 +38,8 @@ func TestScopeExpanderAsOf_NativeEventStoredAtTwoOccurredAtIsOneTouch(t *testing
 			t.Fatalf("seed %s: %v", label, err)
 		}
 	}
-	mustExec("project A", `INSERT INTO projects (id, org_id, name, project_key, provider, state, url, is_active, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-		projectAID, orgID, "Project A", "", "linear", "backlog", "", uint8(1), t1)
+	mustExec("project A", `INSERT INTO projects (id, org_id, name, project_key, provider, state, url, is_active, updated_at, last_synced) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		projectAID, orgID, "Project A", "", "linear", "backlog", "", uint8(1), t1, t1)
 	mustExec("repo", `INSERT INTO repos (id, org_id, repo, provider, last_synced) VALUES (?, ?, ?, ?, ?)`,
 		repoID, orgID, repoSlug, "linear", t1)
 	mustExec("work item", `INSERT INTO work_items (work_item_id, repo_id, org_id, title, status, url, parent_id, provider, project_id, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
@@ -48,10 +48,10 @@ func TestScopeExpanderAsOf_NativeEventStoredAtTwoOccurredAtIsOneTouch(t *testing
 	// TWO ADD touches of the same (work_item, project A) pair, no REMOVE in
 	// between -- the continuation membershipTouchesAsOfSQL flags via
 	// is_duplicate_add.
-	mustExec("transition add A (1)", `INSERT INTO project_membership_transitions (org_id, source_id, repo_id, subject_kind, subject_id, provider, from_project_id, to_project_id, from_project_key, to_project_key, actor, occurred_at, last_synced, event_id) VALUES (?, NULL, ?, 'work_item', ?, 'linear', '', ?, '', '', '', ?, ?, ?)`,
-		orgID, repoID, workItemID, projectAID, t1, t1, "linear:H-moved")
-	mustExec("transition add A (2, duplicate)", `INSERT INTO project_membership_transitions (org_id, source_id, repo_id, subject_kind, subject_id, provider, from_project_id, to_project_id, from_project_key, to_project_key, actor, occurred_at, last_synced, event_id) VALUES (?, NULL, ?, 'work_item', ?, 'linear', '', ?, '', '', '', ?, ?, ?)`,
-		orgID, repoID, workItemID, projectAID, t2, t2, "linear:H-moved")
+	mustExec("transition add A (1)", `INSERT INTO project_membership_transitions (org_id, source_id, repo_id, subject_kind, subject_id, provider, from_project_id, to_project_id, from_project_key, to_project_key, actor, occurred_at, last_synced, event_id, ingested_at) VALUES (?, NULL, ?, 'work_item', ?, 'linear', '', ?, '', '', '', ?, ?, ?, ?)`,
+		orgID, repoID, workItemID, projectAID, t1, t1, "linear:H-moved", t1)
+	mustExec("transition add A (2, duplicate)", `INSERT INTO project_membership_transitions (org_id, source_id, repo_id, subject_kind, subject_id, provider, from_project_id, to_project_id, from_project_key, to_project_key, actor, occurred_at, last_synced, event_id, ingested_at) VALUES (?, NULL, ?, 'work_item', ?, 'linear', '', ?, '', '', '', ?, ?, ?, ?)`,
+		orgID, repoID, workItemID, projectAID, t2, t2, "linear:H-moved", t2)
 
 	expander := devhealthfacts.NewScopeExpander(query)
 	result, err := expander.ExpandFactScope(ctx, contextfabric.FactScopeExpansionRequest{

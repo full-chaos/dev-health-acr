@@ -74,9 +74,9 @@ FROM (SELECT intDiv(number, 2) AS u, number %% 2 AS v FROM numbers(%d))`,
 		strings.Join(quoted, ","), readers.BugfixSubcategoryKey, splitMemoryRepos, splitMemoryRepos, prs, commits, edges, orgID, 2*units))
 	// One team owns a project whose issues link to every pull request the
 	// units name in the first five repositories: a high fan-out linked set.
-	exec(fmt.Sprintf(`INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, url, updated_at) VALUES ('proj-mem', '%s', 'linear', NULL, 'proj-mem', 1, 'active', '', toDateTime64('2026-08-20 00:00:00', 3, 'UTC'))`, orgID))
-	exec(fmt.Sprintf(`INSERT INTO teams (id, name, description, updated_at, org_id, provider, project_keys, is_active) VALUES ('team-mem', 'team-mem', NULL, toDateTime64('2026-08-20 00:00:00', 3, 'UTC'), '%s', 'linear', [], 1)`, orgID))
-	exec(fmt.Sprintf(`INSERT INTO team_project_ownership (org_id, provider, team_id, project_id, project_key, source, valid_from, valid_to, updated_at) VALUES ('%s', 'linear', 'team-mem', 'proj-mem', NULL, 'native', toDateTime64('2026-01-01 00:00:00', 3, 'UTC'), NULL, toDateTime64('2026-08-20 00:00:00', 3, 'UTC'))`, orgID))
+	exec(fmt.Sprintf(`INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, url, updated_at, last_synced) VALUES ('proj-mem', '%s', 'linear', NULL, 'proj-mem', 1, 'active', '', toDateTime64('2026-08-20 00:00:00', 3, 'UTC'), toDateTime64('2026-08-20 00:00:00', 3, 'UTC'))`, orgID))
+	exec(fmt.Sprintf(`INSERT INTO teams (id, name, description, updated_at, org_id, provider, project_keys, is_active, last_synced) VALUES ('team-mem', 'team-mem', NULL, toDateTime64('2026-08-20 00:00:00', 3, 'UTC'), '%s', 'linear', [], 1, toDateTime64('2026-08-20 00:00:00', 3, 'UTC'))`, orgID))
+	exec(fmt.Sprintf(`INSERT INTO team_project_ownership (org_id, provider, team_id, project_id, project_key, source, valid_from, valid_to, updated_at, last_synced) VALUES ('%s', 'linear', 'team-mem', 'proj-mem', NULL, 'native', toDateTime64('2026-01-01 00:00:00', 3, 'UTC'), NULL, toDateTime64('2026-08-20 00:00:00', 3, 'UTC'), toDateTime64('2026-08-20 00:00:00', 3, 'UTC'))`, orgID))
 	links := fmt.Sprintf(`WITH [%s] AS repos_arr
 SELECT u, j, repos_arr[1 + (u * 7 + j * 13) %% %d] AS repo, toUInt32(u * 16 + j) AS number
 FROM (SELECT number AS u FROM numbers(%d)) ARRAY JOIN range(%d) AS j

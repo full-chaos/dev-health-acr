@@ -97,8 +97,8 @@ func newProjectRollupSeed(t *testing.T, ctx context.Context, direct clickhousedr
 		if project.key != "" {
 			key = project.key
 		}
-		s.exec(`INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, url, updated_at) VALUES (?,?,?,?,?,?,?,?,?)`,
-			project.id, projectRollupOrg, "linear", key, project.id, uint8(1), "active", "", s.at)
+		s.exec(`INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, url, updated_at, last_synced) VALUES (?,?,?,?,?,?,?,?,?, ?)`,
+			project.id, projectRollupOrg, "linear", key, project.id, uint8(1), "active", "", s.at, s.at)
 	}
 	return s
 }

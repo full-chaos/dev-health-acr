@@ -36,12 +36,12 @@ func TestIdentityUniverseReadsSliceOneKindsForOneOrganization(t *testing.T) {
 		repoID, orgID, "full-chaos/dev-health-acr", "github", at); err != nil {
 		t.Fatalf("seed repos: %v", err)
 	}
-	if err := direct.Exec(ctx, `INSERT INTO projects (id, org_id, name, project_key, provider, state, url, is_active, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-		"project-1", orgID, "Ask Dev", "ASKDEV", "linear", "active", "", uint8(1), at); err != nil {
+	if err := direct.Exec(ctx, `INSERT INTO projects (id, org_id, name, project_key, provider, state, url, is_active, updated_at, last_synced) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		"project-1", orgID, "Ask Dev", "ASKDEV", "linear", "active", "", uint8(1), at, at); err != nil {
 		t.Fatalf("seed projects: %v", err)
 	}
-	if err := direct.Exec(ctx, `INSERT INTO teams (id, org_id, name, description, provider, native_team_key, project_keys, is_active, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-		"team-1", orgID, "Chaos Team", "", "linear", "CHAOS", []string{}, uint8(1), at); err != nil {
+	if err := direct.Exec(ctx, `INSERT INTO teams (id, org_id, name, description, provider, native_team_key, project_keys, is_active, updated_at, last_synced) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		"team-1", orgID, "Chaos Team", "", "linear", "CHAOS", []string{}, uint8(1), at, at); err != nil {
 		t.Fatalf("seed teams: %v", err)
 	}
 	if err := direct.Exec(ctx, `INSERT INTO work_items (work_item_id, repo_id, org_id, title, status, url, updated_at, parent_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,

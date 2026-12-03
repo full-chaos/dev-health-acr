@@ -73,8 +73,8 @@ func seedMembershipResolutionEdges(t *testing.T, seed changedSeeder) {
 	for _, p := range []struct{ id, key, provider string }{
 		{"AMB-A", "AMB", "linear"}, {"AMB-B", "AMB", "linear"}, {"SAME", "SAME", "linear"}, {changedProjectID(0), "", "github"},
 	} {
-		seed("edge project", `INSERT INTO projects (id, org_id, name, project_key, provider, state, url, is_active, updated_at) VALUES (?, ?, ?, ?, ?, 'backlog', '', 1, ?)`,
-			p.id, changedOrg, p.id, p.key, p.provider, at)
+		seed("edge project", `INSERT INTO projects (id, org_id, name, project_key, provider, state, url, is_active, updated_at, last_synced) VALUES (?, ?, ?, ?, ?, 'backlog', '', 1, ?, ?)`,
+			p.id, changedOrg, p.id, p.key, p.provider, at, at)
 	}
 	for i, tr := range []struct{ subject, from, to string }{
 		{"linear:E-amb", "", "AMB"},

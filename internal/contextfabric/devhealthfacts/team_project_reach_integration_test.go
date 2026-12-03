@@ -40,19 +40,19 @@ func TestTeamRollups_ReachWorkThroughOwnedProjectLinks(t *testing.T) {
 		exec(`INSERT INTO repos (id, org_id, repo, provider, last_synced) VALUES (?,?,?,?,?)`, repoUUID(label), projectReachOrg, "acme/"+label, "github", at)
 	}
 	for _, project := range []string{"proj-1", "proj-2"} {
-		exec(`INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, url, updated_at) VALUES (?,?,?,?,?,?,?,?,?)`,
-			project, projectReachOrg, "linear", nil, project, uint8(1), "active", "", at)
+		exec(`INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, url, updated_at, last_synced) VALUES (?,?,?,?,?,?,?,?,?, ?)`,
+			project, projectReachOrg, "linear", nil, project, uint8(1), "active", "", at, at)
 	}
 	for _, team := range []string{"team-both", "team-project-only", "team-ended"} {
-		exec(`INSERT INTO teams (id, name, description, updated_at, org_id, provider, project_keys, is_active) VALUES (?, ?, NULL, ?, ?, ?, [], ?)`,
-			team, team, at, projectReachOrg, "linear", uint8(1))
+		exec(`INSERT INTO teams (id, name, description, updated_at, org_id, provider, project_keys, is_active, last_synced) VALUES (?, ?, NULL, ?, ?, ?, [], ?, ?)`,
+			team, team, at, projectReachOrg, "linear", uint8(1), at)
 		// team-ended's ownership of proj-1 ended inside the past window below.
 		var validTo any
 		if team == "team-ended" {
 			validTo = ts(2026, 6, 20, 0, 0, 0)
 		}
-		exec(`INSERT INTO team_project_ownership (org_id, provider, team_id, project_id, project_key, source, valid_from, valid_to, updated_at) VALUES (?,?,?,?,?,?,?,?,?)`,
-			projectReachOrg, "linear", team, "proj-1", nil, "native", ts(2026, 1, 1, 0, 0, 0), validTo, at)
+		exec(`INSERT INTO team_project_ownership (org_id, provider, team_id, project_id, project_key, source, valid_from, valid_to, updated_at, last_synced) VALUES (?,?,?,?,?,?,?,?,?, ?)`,
+			projectReachOrg, "linear", team, "proj-1", nil, "native", ts(2026, 1, 1, 0, 0, 0), validTo, at, at)
 	}
 	// team-both also owns repo-a directly; team-project-only owns no repository.
 	exec(`INSERT INTO team_repo_ownership (org_id, provider, team_id, repo_id, repo_full_name, match_type, source, is_primary, specificity, priority, valid_from, valid_to, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)`,

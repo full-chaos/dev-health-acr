@@ -44,8 +44,8 @@ func TestCHAOS5931ProjectWorkloadP50AgainstRealClickHouse(t *testing.T) {
 
 	seedProject := func(id, orgID, provider, projectKey string) {
 		t.Helper()
-		if err := direct.Exec(ctx, `INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, url, updated_at) VALUES (?,?,?,?,?,?,?,?,?)`,
-			id, orgID, provider, projectKey, "Project", uint8(1), "active", "", ts(2026, 1, 1, 0, 0, 0)); err != nil {
+		if err := direct.Exec(ctx, `INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, url, updated_at, last_synced) VALUES (?,?,?,?,?,?,?,?,?, ?)`,
+			id, orgID, provider, projectKey, "Project", uint8(1), "active", "", ts(2026, 1, 1, 0, 0, 0), ts(2026, 1, 1, 0, 0, 0)); err != nil {
 			t.Fatalf("seed projects row: %v", err)
 		}
 	}

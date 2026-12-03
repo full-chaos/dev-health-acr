@@ -35,15 +35,15 @@ func TestCHAOS13741ProjectMixDuplicateBugfixKeyKeepsEveryUnitAgainstRealClickHou
 	}
 	exec("stop merges", `SYSTEM STOP MERGES work_unit_investments`)
 	for _, id := range []string{"n-d", "proj-d"} {
-		exec("project "+id, `INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, url, updated_at) VALUES (?,?,?,?,?,?,?,?,?)`,
-			id, orgID, "linear", nil, "Project "+id, uint8(1), "active", "", at)
+		exec("project "+id, `INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, url, updated_at, last_synced) VALUES (?,?,?,?,?,?,?,?,?, ?)`,
+			id, orgID, "linear", nil, "Project "+id, uint8(1), "active", "", at, at)
 	}
 	exec("work item", `INSERT INTO work_items (repo_id, work_item_id, provider, title, type, status, project_key, project_id, native_team_key, project_name, created_at, updated_at, completed_at, parent_id, url, last_synced, org_id) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
 		"00000000-0000-0000-0000-000000000000", "linear:D-1", "linear", "title", "issue", "open", "", "n-d", "", "", at, at, nil, "", "", at, orgID)
-	exec("team", `INSERT INTO teams (id, name, description, updated_at, org_id, provider, project_keys, is_active) VALUES (?, ?, NULL, ?, ?, ?, [], ?)`,
-		"team-d", "team-d", at, orgID, "linear", uint8(1))
-	exec("project ownership", `INSERT INTO team_project_ownership (org_id, provider, team_id, project_id, project_key, source, valid_from, valid_to, updated_at) VALUES (?,?,?,?,?,?,?,?,?)`,
-		orgID, "linear", "team-d", "proj-d", nil, "native", long, nil, at)
+	exec("team", `INSERT INTO teams (id, name, description, updated_at, org_id, provider, project_keys, is_active, last_synced) VALUES (?, ?, NULL, ?, ?, ?, [], ?, ?)`,
+		"team-d", "team-d", at, orgID, "linear", uint8(1), at)
+	exec("project ownership", `INSERT INTO team_project_ownership (org_id, provider, team_id, project_id, project_key, source, valid_from, valid_to, updated_at, last_synced) VALUES (?,?,?,?,?,?,?,?,?, ?)`,
+		orgID, "linear", "team-d", "proj-d", nil, "native", long, nil, at, at)
 	exec("repo", `INSERT INTO repos (id, org_id, repo, provider, last_synced) VALUES (?,?,?,?,?)`, repoUUID("rd"), orgID, "acme/rd", "github", at)
 	exec("repo ownership", `INSERT INTO team_repo_ownership (org_id, provider, team_id, repo_id, repo_full_name, match_type, source, is_primary, specificity, priority, valid_from, valid_to, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)`,
 		orgID, "linear", "team-d", repoUUID("rd"), "acme/rd", "exact", "native", uint8(1), uint16(100), int32(0), long, nil, at)

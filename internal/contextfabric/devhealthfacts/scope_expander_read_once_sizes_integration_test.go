@@ -78,8 +78,8 @@ func (h *readOnceHarness) seedRequestedWorkItems(t *testing.T, since time.Time, 
 SELECT concat('req-', repeat('x', 64), '-', toString(number)), ?, ?, 'linear', 'requested', 'open', '', '', 'P', fromUnixTimestamp64Milli(?, 'UTC') FROM numbers(?, ?)`, []any{h.fixture.shared, h.fixture.orgID, sinceMilli, from, count}},
 		{`INSERT INTO work_graph_issue_pr (repo_id, work_item_id, pr_number, confidence, provenance, evidence, last_synced, org_id)
 SELECT ?, concat('req-', repeat('x', 64), '-', toString(number)), toUInt32(number % 1000 + 10), 1, 'native', '', fromUnixTimestamp64Milli(?, 'UTC'), ? FROM numbers(?, ?)`, []any{h.fixture.shared, sinceMilli, h.fixture.orgID, from, count}},
-		{`INSERT INTO project_membership_transitions (org_id, source_id, repo_id, subject_kind, subject_id, provider, from_project_id, to_project_id, from_project_key, to_project_key, actor, occurred_at, last_synced, event_id)
-SELECT ?, NULL, ?, 'work_item', concat('req-', repeat('x', 64), '-', toString(number)), 'linear', '', 'P', '', '', '', fromUnixTimestamp64Milli(?, 'UTC'), fromUnixTimestamp64Milli(?, 'UTC'), concat('req-event-', toString(number)) FROM numbers(?, ?)`, []any{h.fixture.orgID, h.fixture.shared, sinceMilli, sinceMilli, from, count}},
+		{`INSERT INTO project_membership_transitions (org_id, source_id, repo_id, subject_kind, subject_id, provider, from_project_id, to_project_id, from_project_key, to_project_key, actor, occurred_at, last_synced, event_id, ingested_at)
+SELECT ?, NULL, ?, 'work_item', concat('req-', repeat('x', 64), '-', toString(number)), 'linear', '', 'P', '', '', '', fromUnixTimestamp64Milli(?, 'UTC'), fromUnixTimestamp64Milli(?, 'UTC'), concat('req-event-', toString(number)), fromUnixTimestamp64Milli(?, 'UTC') FROM numbers(?, ?)`, []any{h.fixture.orgID, h.fixture.shared, sinceMilli, sinceMilli, sinceMilli, from, count}},
 	} {
 		if err := h.direct.Exec(h.ctx, seed.sql, seed.args...); err != nil {
 			t.Fatalf("seed: %v\n%s", err, seed.sql)

@@ -60,11 +60,11 @@ func TestTeamLinkCandidatesFollowDistinctIssuesNotRowVersionsOnRealClickHouse(t 
 	}
 	exec(`SYSTEM STOP MERGES work_items`)
 	const teamID, project = "team-owner", "proj-owner"
-	exec(`INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, url, updated_at) VALUES (?,?,?,?,?,?,?,?,?)`,
-		project, org, "linear", nil, project, uint8(1), "active", "", at)
+	exec(`INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, url, updated_at, last_synced) VALUES (?,?,?,?,?,?,?,?,?, ?)`,
+		project, org, "linear", nil, project, uint8(1), "active", "", at, at)
 	// devhealthschema:not-a-production-replica the table names here select or fill what devhealthschema.DDL renders; no schema is defined in this file
-	exec(`INSERT INTO team_project_ownership (org_id, provider, team_id, project_id, project_key, source, valid_from, valid_to, updated_at) VALUES (?,?,?,?,?,?,?,?,?)`,
-		org, "linear", teamID, project, nil, "native", ts(2026, 1, 1, 0, 0, 0), nil, at)
+	exec(`INSERT INTO team_project_ownership (org_id, provider, team_id, project_id, project_key, source, valid_from, valid_to, updated_at, last_synced) VALUES (?,?,?,?,?,?,?,?,?, ?)`,
+		org, "linear", teamID, project, nil, "native", ts(2026, 1, 1, 0, 0, 0), nil, at, at)
 	exec(`INSERT INTO work_graph_issue_pr (repo_id, work_item_id, pr_number, confidence, provenance, evidence, last_synced, org_id)
 SELECT ?, concat('owned-', repeat('x', 96), '-', toString(number)), toUInt32(number + 1000), 1, 'native', '', ?, ? FROM numbers(?)`,
 		repoUUID("repo-reached"), at, org, uint64(candidateVersionsIssues))

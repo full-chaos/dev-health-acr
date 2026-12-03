@@ -35,8 +35,8 @@ func (s *linkTierSeeder) exec(label, statement string, args ...any) {
 
 func (s *linkTierSeeder) project(provider, id, key, name string) contextfabric.SubjectRef {
 	s.t.Helper()
-	s.exec("project "+provider+":"+id, `INSERT INTO projects (id, org_id, name, project_key, provider, state, url, is_active, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-		id, s.orgID, name, key, provider, "", "https://example.invalid/"+key, uint8(1), s.at)
+	s.exec("project "+provider+":"+id, `INSERT INTO projects (id, org_id, name, project_key, provider, state, url, is_active, updated_at, last_synced) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		id, s.orgID, name, key, provider, "", "https://example.invalid/"+key, uint8(1), s.at, s.at)
 	canonicalID, omitted, err := identity.Derive(identity.KindProject, []string{provider, id}, nil)
 	if err != nil || omitted {
 		s.t.Fatalf("derive project canonical id: err=%v omitted=%v", err, omitted)

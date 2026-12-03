@@ -104,8 +104,8 @@ func seedChaos4108DualArmFixture(t *testing.T, ctx context.Context, direct inter
 	// The gitlab project: id space (a) and project_key space (b) are BOTH
 	// present, and deliberately differ from each other -- exactly the
 	// production shape.
-	mustSeed("gitlab project", `INSERT INTO projects (id, org_id, name, project_key, provider, state, url, is_active, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-		chaos4108GitLabProjectID, chaos4108OrgID, "dev-health-ops", chaos4108GitLabProjectKey, "gitlab", "", "https://gitlab.com/"+chaos4108GitLabProjectKey, uint8(1), at)
+	mustSeed("gitlab project", `INSERT INTO projects (id, org_id, name, project_key, provider, state, url, is_active, updated_at, last_synced) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		chaos4108GitLabProjectID, chaos4108OrgID, "dev-health-ops", chaos4108GitLabProjectKey, "gitlab", "", "https://gitlab.com/"+chaos4108GitLabProjectKey, uint8(1), at, at)
 	mustSeed("gitlab repo", `INSERT INTO repos (id, org_id, repo, provider, last_synced) VALUES (?, ?, ?, ?, ?)`,
 		chaos4108GitLabRepoID, chaos4108OrgID, chaos4108GitLabRepoSlug, "gitlab", at)
 	// project_id holds the PROJECT_KEY value, never projects.id -- the exact
@@ -122,8 +122,8 @@ func seedChaos4108DualArmFixture(t *testing.T, ctx context.Context, direct inter
 
 	// The Linear project/work item: project_id holds projects.id verbatim --
 	// the id arm, unaffected by this fix, seeded to prove it still resolves.
-	mustSeed("linear project", `INSERT INTO projects (id, org_id, name, project_key, provider, state, url, is_active, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-		chaos4108LinearProjectID, chaos4108OrgID, "Chaos Draw", "", "linear", "backlog", "https://linear.app/fullchaos/project/chaos-draw", uint8(1), at)
+	mustSeed("linear project", `INSERT INTO projects (id, org_id, name, project_key, provider, state, url, is_active, updated_at, last_synced) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		chaos4108LinearProjectID, chaos4108OrgID, "Chaos Draw", "", "linear", "backlog", "https://linear.app/fullchaos/project/chaos-draw", uint8(1), at, at)
 	mustSeed("linear work item", `INSERT INTO work_items (work_item_id, repo_id, org_id, title, status, url, parent_id, provider, project_id, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 		"linear:CHAOS-9001", zeroRepositoryUUID, chaos4108OrgID, "Linear issue", "open", "", "", "linear", chaos4108LinearProjectID, at)
 }
@@ -281,10 +281,10 @@ func TestAmbiguousProjectKeyIsCountedOncePerPresenceRow(t *testing.T) {
 	// Project A's raw id IS project B's project_key -- one join_key value,
 	// two distinct projects, same provider (key_resolution_count's
 	// PARTITION BY provider, join_key requires both to match for ambiguity).
-	mustSeed("project A", `INSERT INTO projects (id, org_id, name, project_key, provider, state, url, is_active, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-		chaos4193AmbiguousFanoutProjectA, chaos4193AmbiguousFanoutOrgID, "Project A", "", "linear", "backlog", "", uint8(1), at)
-	mustSeed("project B sharing A's raw id as its own project_key", `INSERT INTO projects (id, org_id, name, project_key, provider, state, url, is_active, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-		chaos4193AmbiguousFanoutProjectB, chaos4193AmbiguousFanoutOrgID, "Project B", chaos4193AmbiguousFanoutSharedKey, "linear", "backlog", "", uint8(1), at)
+	mustSeed("project A", `INSERT INTO projects (id, org_id, name, project_key, provider, state, url, is_active, updated_at, last_synced) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		chaos4193AmbiguousFanoutProjectA, chaos4193AmbiguousFanoutOrgID, "Project A", "", "linear", "backlog", "", uint8(1), at, at)
+	mustSeed("project B sharing A's raw id as its own project_key", `INSERT INTO projects (id, org_id, name, project_key, provider, state, url, is_active, updated_at, last_synced) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		chaos4193AmbiguousFanoutProjectB, chaos4193AmbiguousFanoutOrgID, "Project B", chaos4193AmbiguousFanoutSharedKey, "linear", "backlog", "", uint8(1), at, at)
 	// ONE work item, ONE presence row (the view's work_item_column arm --
 	// provider=linear passes its provider guard unconditionally), whose
 	// project_id is the ambiguous shared key. Pre-fix this single row
@@ -459,10 +459,10 @@ func TestCensusProjectAnchorRefusesAnAmbiguousProjectKey(t *testing.T) {
 			t.Fatalf("seed %s: %v", label, err)
 		}
 	}
-	mustSeed("gitlab project", `INSERT INTO projects (id, org_id, name, project_key, provider, state, url, is_active, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-		chaos4108AmbiguousKeyProjectID, chaos4108OrgID, "colliding-a", chaos4108SharedProjectKey, "gitlab", "", "https://gitlab.com/"+chaos4108SharedProjectKey, uint8(1), at)
-	mustSeed("github project sharing the same key", `INSERT INTO projects (id, org_id, name, project_key, provider, state, url, is_active, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-		chaos4108AmbiguousKeyCollidingProjectID, chaos4108OrgID, "colliding-b", chaos4108SharedProjectKey, "github", "", "https://github.com/"+chaos4108SharedProjectKey, uint8(1), at)
+	mustSeed("gitlab project", `INSERT INTO projects (id, org_id, name, project_key, provider, state, url, is_active, updated_at, last_synced) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		chaos4108AmbiguousKeyProjectID, chaos4108OrgID, "colliding-a", chaos4108SharedProjectKey, "gitlab", "", "https://gitlab.com/"+chaos4108SharedProjectKey, uint8(1), at, at)
+	mustSeed("github project sharing the same key", `INSERT INTO projects (id, org_id, name, project_key, provider, state, url, is_active, updated_at, last_synced) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		chaos4108AmbiguousKeyCollidingProjectID, chaos4108OrgID, "colliding-b", chaos4108SharedProjectKey, "github", "", "https://github.com/"+chaos4108SharedProjectKey, uint8(1), at, at)
 	mustSeed("foreign repo", `INSERT INTO repos (id, org_id, repo, provider, last_synced) VALUES (?, ?, ?, ?, ?)`,
 		chaos4108ForeignRepoID, chaos4108OrgID, chaos4108SharedProjectKey, "gitlab", at)
 	mustSeed("foreign work item", `INSERT INTO work_items (work_item_id, repo_id, org_id, title, status, url, parent_id, project_id, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
@@ -557,10 +557,10 @@ func TestCensusProjectAnchorRefusesAnAmbiguousRawID(t *testing.T) {
 			t.Fatalf("seed %s: %v", label, err)
 		}
 	}
-	mustSeed("provider-a project", `INSERT INTO projects (id, org_id, name, project_key, provider, state, url, is_active, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-		chaos4108CollidingIDProjectA, chaos4108OrgID, "colliding-id-a", chaos4108CollidingIDProjectAKey, "providera", "", "https://providera.example/"+chaos4108CollidingIDProjectAKey, uint8(1), at)
-	mustSeed("provider-b project sharing the same raw id", `INSERT INTO projects (id, org_id, name, project_key, provider, state, url, is_active, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-		chaos4108CollidingIDProjectB, chaos4108OrgID, "colliding-id-b", chaos4108CollidingIDProjectBKey, "providerb", "", "https://providerb.example/"+chaos4108CollidingIDProjectBKey, uint8(1), at)
+	mustSeed("provider-a project", `INSERT INTO projects (id, org_id, name, project_key, provider, state, url, is_active, updated_at, last_synced) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		chaos4108CollidingIDProjectA, chaos4108OrgID, "colliding-id-a", chaos4108CollidingIDProjectAKey, "providera", "", "https://providera.example/"+chaos4108CollidingIDProjectAKey, uint8(1), at, at)
+	mustSeed("provider-b project sharing the same raw id", `INSERT INTO projects (id, org_id, name, project_key, provider, state, url, is_active, updated_at, last_synced) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		chaos4108CollidingIDProjectB, chaos4108OrgID, "colliding-id-b", chaos4108CollidingIDProjectBKey, "providerb", "", "https://providerb.example/"+chaos4108CollidingIDProjectBKey, uint8(1), at, at)
 	mustSeed("foreign repo", `INSERT INTO repos (id, org_id, repo, provider, last_synced) VALUES (?, ?, ?, ?, ?)`,
 		chaos4108CollidingIDForeignRepoID, chaos4108OrgID, chaos4108CollidingIDProjectBKey, "providerb", at)
 	mustSeed("foreign work item (provider-b's own key)", `INSERT INTO work_items (work_item_id, repo_id, org_id, title, status, url, parent_id, project_id, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
@@ -621,10 +621,10 @@ func TestCensusProjectAnchorRefusesACrossSpaceCollision(t *testing.T) {
 			t.Fatalf("seed %s: %v", label, err)
 		}
 	}
-	mustSeed("gitlab target project", `INSERT INTO projects (id, org_id, name, project_key, provider, state, url, is_active, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-		chaos4108CrossSpaceProjectID, chaos4108OrgID, "cross-space-gitlab", chaos4108CrossSpaceProjectKey, "gitlab", "", "https://gitlab.com/"+chaos4108CrossSpaceProjectKey, uint8(1), at)
-	mustSeed("linear foreign project whose id equals the gitlab project's key", `INSERT INTO projects (id, org_id, name, project_key, provider, state, url, is_active, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-		chaos4108CrossSpaceForeignProjectID, chaos4108OrgID, "cross-space-linear", "", "linear", "backlog", "https://linear.app/cross-space", uint8(1), at)
+	mustSeed("gitlab target project", `INSERT INTO projects (id, org_id, name, project_key, provider, state, url, is_active, updated_at, last_synced) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		chaos4108CrossSpaceProjectID, chaos4108OrgID, "cross-space-gitlab", chaos4108CrossSpaceProjectKey, "gitlab", "", "https://gitlab.com/"+chaos4108CrossSpaceProjectKey, uint8(1), at, at)
+	mustSeed("linear foreign project whose id equals the gitlab project's key", `INSERT INTO projects (id, org_id, name, project_key, provider, state, url, is_active, updated_at, last_synced) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		chaos4108CrossSpaceForeignProjectID, chaos4108OrgID, "cross-space-linear", "", "linear", "backlog", "https://linear.app/cross-space", uint8(1), at, at)
 	mustSeed("gitlab repo", `INSERT INTO repos (id, org_id, repo, provider, last_synced) VALUES (?, ?, ?, ?, ?)`,
 		chaos4108CrossSpaceGitLabRepoID, chaos4108OrgID, "cross-space/own-repo", "gitlab", at)
 	// The gitlab project's OWN genuine work item, matched via its OWN raw id

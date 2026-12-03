@@ -112,17 +112,17 @@ func seedCHAOS7257ProdShape(t *testing.T, ctx context.Context, direct clickhouse
 	for i := 0; i < chaos7257Projects; i++ {
 		project := repoUUID(fmt.Sprintf("project-%d", i))
 		shape.projects = append(shape.projects, project)
-		exec("project", `INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, url, updated_at) VALUES (?,?,?,?,?,?,?,?,?)`,
-			project, orgID, "linear", nil, "Project "+project, uint8(1), "active", "", at)
-		exec("team", `INSERT INTO teams (id, name, description, updated_at, org_id, provider, project_keys, is_active) VALUES (?, ?, NULL, ?, ?, ?, [], ?)`,
-			shape.team(i), shape.team(i), at, orgID, "linear", uint8(1))
-		exec("project ownership", `INSERT INTO team_project_ownership (org_id, provider, team_id, project_id, project_key, source, valid_from, valid_to, updated_at) VALUES (?,?,?,?,?,?,?,?,?)`,
-			orgID, "linear", shape.team(i), project, nil, "native", at, nil, at)
+		exec("project", `INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, url, updated_at, last_synced) VALUES (?,?,?,?,?,?,?,?,?, ?)`,
+			project, orgID, "linear", nil, "Project "+project, uint8(1), "active", "", at, at)
+		exec("team", `INSERT INTO teams (id, name, description, updated_at, org_id, provider, project_keys, is_active, last_synced) VALUES (?, ?, NULL, ?, ?, ?, [], ?, ?)`,
+			shape.team(i), shape.team(i), at, orgID, "linear", uint8(1), at)
+		exec("project ownership", `INSERT INTO team_project_ownership (org_id, provider, team_id, project_id, project_key, source, valid_from, valid_to, updated_at, last_synced) VALUES (?,?,?,?,?,?,?,?,?, ?)`,
+			orgID, "linear", shape.team(i), project, nil, "native", at, nil, at, at)
 	}
 	// The last project is ALSO owned by team-0: a team owning more than one
 	// project and a project owned by more than one team.
-	exec("second project owner", `INSERT INTO team_project_ownership (org_id, provider, team_id, project_id, project_key, source, valid_from, valid_to, updated_at) VALUES (?,?,?,?,?,?,?,?,?)`,
-		orgID, "linear", shape.team(0), shape.projects[chaos7257Projects-1], nil, "native", at, nil, at)
+	exec("second project owner", `INSERT INTO team_project_ownership (org_id, provider, team_id, project_id, project_key, source, valid_from, valid_to, updated_at, last_synced) VALUES (?,?,?,?,?,?,?,?,?, ?)`,
+		orgID, "linear", shape.team(0), shape.projects[chaos7257Projects-1], nil, "native", at, nil, at, at)
 	for j := 0; j < chaos7257Repos; j++ {
 		label := fmt.Sprintf("mix-%d", j)
 		shape.repos = append(shape.repos, label)

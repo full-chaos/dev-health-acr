@@ -58,10 +58,10 @@ func chaos4109Seed(t *testing.T, ctx context.Context, direct interface {
 	}
 	mustSeed("repo", `INSERT INTO repos (id, org_id, repo, provider, last_synced) VALUES (?, ?, ?, ?, ?)`,
 		chaos4109RepoID, chaos4109OrgID, chaos4109RepoSlug, "linear", t1)
-	mustSeed("project A", `INSERT INTO projects (id, org_id, name, project_key, provider, state, url, is_active, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-		chaos4109ProjectAID, chaos4109OrgID, "Project A", "", "linear", "backlog", "", uint8(1), t1)
-	mustSeed("project B", `INSERT INTO projects (id, org_id, name, project_key, provider, state, url, is_active, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-		chaos4109ProjectBID, chaos4109OrgID, "Project B", "", "linear", "backlog", "", uint8(1), t1)
+	mustSeed("project A", `INSERT INTO projects (id, org_id, name, project_key, provider, state, url, is_active, updated_at, last_synced) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		chaos4109ProjectAID, chaos4109OrgID, "Project A", "", "linear", "backlog", "", uint8(1), t1, t1)
+	mustSeed("project B", `INSERT INTO projects (id, org_id, name, project_key, provider, state, url, is_active, updated_at, last_synced) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		chaos4109ProjectBID, chaos4109OrgID, "Project B", "", "linear", "backlog", "", uint8(1), t1, t1)
 	// project_id here is a decoy: the whole point of this producer's
 	// transition-arm read is that it must NEVER be consulted once a subject
 	// has transition history (querySubjectProjectMemberships' own doc
@@ -70,12 +70,12 @@ func chaos4109Seed(t *testing.T, ctx context.Context, direct interface {
 	// value cannot leak into an as-of answer.
 	mustSeed("work item", `INSERT INTO work_items (work_item_id, repo_id, org_id, title, status, url, parent_id, provider, project_id, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 		chaos4109WorkItemID, chaos4109RepoID, chaos4109OrgID, "Temporal issue", "open", "", "", "linear", chaos4109ProjectAID, t3)
-	mustSeed("transition: add to A", `INSERT INTO project_membership_transitions (org_id, source_id, repo_id, subject_kind, subject_id, provider, from_project_id, to_project_id, from_project_key, to_project_key, actor, occurred_at, last_synced, event_id) VALUES (?, NULL, ?, 'work_item', ?, 'linear', '', ?, '', '', '', ?, ?, ?)`,
-		chaos4109OrgID, chaos4109RepoID, chaos4109WorkItemID, chaos4109ProjectAID, t1, t1, "ev-4109-1")
-	mustSeed("transition: move A->B", `INSERT INTO project_membership_transitions (org_id, source_id, repo_id, subject_kind, subject_id, provider, from_project_id, to_project_id, from_project_key, to_project_key, actor, occurred_at, last_synced, event_id) VALUES (?, NULL, ?, 'work_item', ?, 'linear', ?, ?, '', '', '', ?, ?, ?)`,
-		chaos4109OrgID, chaos4109RepoID, chaos4109WorkItemID, chaos4109ProjectAID, chaos4109ProjectBID, t2, t2, "ev-4109-2")
-	mustSeed("transition: move B->A", `INSERT INTO project_membership_transitions (org_id, source_id, repo_id, subject_kind, subject_id, provider, from_project_id, to_project_id, from_project_key, to_project_key, actor, occurred_at, last_synced, event_id) VALUES (?, NULL, ?, 'work_item', ?, 'linear', ?, ?, '', '', '', ?, ?, ?)`,
-		chaos4109OrgID, chaos4109RepoID, chaos4109WorkItemID, chaos4109ProjectBID, chaos4109ProjectAID, t3, t3, "ev-4109-3")
+	mustSeed("transition: add to A", `INSERT INTO project_membership_transitions (org_id, source_id, repo_id, subject_kind, subject_id, provider, from_project_id, to_project_id, from_project_key, to_project_key, actor, occurred_at, last_synced, event_id, ingested_at) VALUES (?, NULL, ?, 'work_item', ?, 'linear', '', ?, '', '', '', ?, ?, ?, ?)`,
+		chaos4109OrgID, chaos4109RepoID, chaos4109WorkItemID, chaos4109ProjectAID, t1, t1, "ev-4109-1", t1)
+	mustSeed("transition: move A->B", `INSERT INTO project_membership_transitions (org_id, source_id, repo_id, subject_kind, subject_id, provider, from_project_id, to_project_id, from_project_key, to_project_key, actor, occurred_at, last_synced, event_id, ingested_at) VALUES (?, NULL, ?, 'work_item', ?, 'linear', ?, ?, '', '', '', ?, ?, ?, ?)`,
+		chaos4109OrgID, chaos4109RepoID, chaos4109WorkItemID, chaos4109ProjectAID, chaos4109ProjectBID, t2, t2, "ev-4109-2", t2)
+	mustSeed("transition: move B->A", `INSERT INTO project_membership_transitions (org_id, source_id, repo_id, subject_kind, subject_id, provider, from_project_id, to_project_id, from_project_key, to_project_key, actor, occurred_at, last_synced, event_id, ingested_at) VALUES (?, NULL, ?, 'work_item', ?, 'linear', ?, ?, '', '', '', ?, ?, ?, ?)`,
+		chaos4109OrgID, chaos4109RepoID, chaos4109WorkItemID, chaos4109ProjectBID, chaos4109ProjectAID, t3, t3, "ev-4109-3", t3)
 }
 
 // TestTransitionHistoryProjectsClosedAndOpenIntervals is the producer-side
@@ -224,10 +224,10 @@ func TestSameTimestampIntervalsGetDistinctRelationshipIDs(t *testing.T) {
 	}
 	mustSeed("repo", `INSERT INTO repos (id, org_id, repo, provider, last_synced) VALUES (?, ?, ?, ?, ?)`,
 		repoID, orgID, "acme/same-ts", "linear", t0)
-	mustSeed("project", `INSERT INTO projects (id, org_id, name, project_key, provider, state, url, is_active, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-		projectID, orgID, "Project C", "", "linear", "backlog", "", uint8(1), t0)
-	mustSeed("other project", `INSERT INTO projects (id, org_id, name, project_key, provider, state, url, is_active, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-		otherProjectID, orgID, "Project D", "", "linear", "backlog", "", uint8(1), t0)
+	mustSeed("project", `INSERT INTO projects (id, org_id, name, project_key, provider, state, url, is_active, updated_at, last_synced) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		projectID, orgID, "Project C", "", "linear", "backlog", "", uint8(1), t0, t0)
+	mustSeed("other project", `INSERT INTO projects (id, org_id, name, project_key, provider, state, url, is_active, updated_at, last_synced) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		otherProjectID, orgID, "Project D", "", "linear", "backlog", "", uint8(1), t0, t0)
 	mustSeed("work item", `INSERT INTO work_items (work_item_id, repo_id, org_id, title, status, url, parent_id, provider, project_id, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 		workItemID, repoID, orgID, "Same-timestamp issue", "open", "", "", "linear", projectID, t0)
 	// Three touches of project C, ALL sharing the identical occurred_at t0,
@@ -235,12 +235,12 @@ func TestSameTimestampIntervalsGetDistinctRelationshipIDs(t *testing.T) {
 	// e3 (ADD C / move back from D). This is a well-formed
 	// add-remove-re-add sequence -- not the malformed two-ADDs-in-a-row
 	// case -- because e2 sorts between e1 and e3 by event_id.
-	mustSeed("transition: add to C (e1)", `INSERT INTO project_membership_transitions (org_id, source_id, repo_id, subject_kind, subject_id, provider, from_project_id, to_project_id, from_project_key, to_project_key, actor, occurred_at, last_synced, event_id) VALUES (?, NULL, ?, 'work_item', ?, 'linear', '', ?, '', '', '', ?, ?, ?)`,
-		orgID, repoID, workItemID, projectID, t0, t0, "e1")
-	mustSeed("transition: move C->D (e2)", `INSERT INTO project_membership_transitions (org_id, source_id, repo_id, subject_kind, subject_id, provider, from_project_id, to_project_id, from_project_key, to_project_key, actor, occurred_at, last_synced, event_id) VALUES (?, NULL, ?, 'work_item', ?, 'linear', ?, ?, '', '', '', ?, ?, ?)`,
-		orgID, repoID, workItemID, projectID, otherProjectID, t0, t0, "e2")
-	mustSeed("transition: move D->C (e3)", `INSERT INTO project_membership_transitions (org_id, source_id, repo_id, subject_kind, subject_id, provider, from_project_id, to_project_id, from_project_key, to_project_key, actor, occurred_at, last_synced, event_id) VALUES (?, NULL, ?, 'work_item', ?, 'linear', ?, ?, '', '', '', ?, ?, ?)`,
-		orgID, repoID, workItemID, otherProjectID, projectID, t0, t0, "e3")
+	mustSeed("transition: add to C (e1)", `INSERT INTO project_membership_transitions (org_id, source_id, repo_id, subject_kind, subject_id, provider, from_project_id, to_project_id, from_project_key, to_project_key, actor, occurred_at, last_synced, event_id, ingested_at) VALUES (?, NULL, ?, 'work_item', ?, 'linear', '', ?, '', '', '', ?, ?, ?, ?)`,
+		orgID, repoID, workItemID, projectID, t0, t0, "e1", t0)
+	mustSeed("transition: move C->D (e2)", `INSERT INTO project_membership_transitions (org_id, source_id, repo_id, subject_kind, subject_id, provider, from_project_id, to_project_id, from_project_key, to_project_key, actor, occurred_at, last_synced, event_id, ingested_at) VALUES (?, NULL, ?, 'work_item', ?, 'linear', ?, ?, '', '', '', ?, ?, ?, ?)`,
+		orgID, repoID, workItemID, projectID, otherProjectID, t0, t0, "e2", t0)
+	mustSeed("transition: move D->C (e3)", `INSERT INTO project_membership_transitions (org_id, source_id, repo_id, subject_kind, subject_id, provider, from_project_id, to_project_id, from_project_key, to_project_key, actor, occurred_at, last_synced, event_id, ingested_at) VALUES (?, NULL, ?, 'work_item', ?, 'linear', ?, ?, '', '', '', ?, ?, ?, ?)`,
+		orgID, repoID, workItemID, otherProjectID, projectID, t0, t0, "e3", t0)
 
 	source, err := devhealthsource.NewTeamsProjectsSource(newStoredGroupsClient(query, direct), true)
 	if err != nil {
@@ -321,19 +321,19 @@ func TestDuplicateAddIsAContinuationNotMalformed(t *testing.T) {
 	}
 	mustSeed("repo", `INSERT INTO repos (id, org_id, repo, provider, last_synced) VALUES (?, ?, ?, ?, ?)`,
 		chaos4109RepoID, chaos4109OrgID, chaos4109RepoSlug, "linear", t1)
-	mustSeed("project", `INSERT INTO projects (id, org_id, name, project_key, provider, state, url, is_active, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-		projectID, chaos4109OrgID, "Project E", "", "linear", "backlog", "", uint8(1), t1)
+	mustSeed("project", `INSERT INTO projects (id, org_id, name, project_key, provider, state, url, is_active, updated_at, last_synced) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		projectID, chaos4109OrgID, "Project E", "", "linear", "backlog", "", uint8(1), t1, t1)
 	mustSeed("work item", `INSERT INTO work_items (work_item_id, repo_id, org_id, title, status, url, parent_id, provider, project_id, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 		workItemID, chaos4109RepoID, chaos4109OrgID, "Duplicate-add issue", "open", "", "", "linear", projectID, t3)
 	// THREE ADD touches in a row, no REMOVE between any of them -- proves
 	// the filter-out-then-recompute algorithm handles a run, not just one
 	// repeated touch.
-	mustSeed("transition: add (1)", `INSERT INTO project_membership_transitions (org_id, source_id, repo_id, subject_kind, subject_id, provider, from_project_id, to_project_id, from_project_key, to_project_key, actor, occurred_at, last_synced, event_id) VALUES (?, NULL, ?, 'work_item', ?, 'linear', '', ?, '', '', '', ?, ?, ?)`,
-		chaos4109OrgID, chaos4109RepoID, workItemID, projectID, t1, t1, "ev-dup-1")
-	mustSeed("transition: add (2, duplicate)", `INSERT INTO project_membership_transitions (org_id, source_id, repo_id, subject_kind, subject_id, provider, from_project_id, to_project_id, from_project_key, to_project_key, actor, occurred_at, last_synced, event_id) VALUES (?, NULL, ?, 'work_item', ?, 'linear', '', ?, '', '', '', ?, ?, ?)`,
-		chaos4109OrgID, chaos4109RepoID, workItemID, projectID, t2, t2, "ev-dup-2")
-	mustSeed("transition: add (3, duplicate)", `INSERT INTO project_membership_transitions (org_id, source_id, repo_id, subject_kind, subject_id, provider, from_project_id, to_project_id, from_project_key, to_project_key, actor, occurred_at, last_synced, event_id) VALUES (?, NULL, ?, 'work_item', ?, 'linear', '', ?, '', '', '', ?, ?, ?)`,
-		chaos4109OrgID, chaos4109RepoID, workItemID, projectID, t3, t3, "ev-dup-3")
+	mustSeed("transition: add (1)", `INSERT INTO project_membership_transitions (org_id, source_id, repo_id, subject_kind, subject_id, provider, from_project_id, to_project_id, from_project_key, to_project_key, actor, occurred_at, last_synced, event_id, ingested_at) VALUES (?, NULL, ?, 'work_item', ?, 'linear', '', ?, '', '', '', ?, ?, ?, ?)`,
+		chaos4109OrgID, chaos4109RepoID, workItemID, projectID, t1, t1, "ev-dup-1", t1)
+	mustSeed("transition: add (2, duplicate)", `INSERT INTO project_membership_transitions (org_id, source_id, repo_id, subject_kind, subject_id, provider, from_project_id, to_project_id, from_project_key, to_project_key, actor, occurred_at, last_synced, event_id, ingested_at) VALUES (?, NULL, ?, 'work_item', ?, 'linear', '', ?, '', '', '', ?, ?, ?, ?)`,
+		chaos4109OrgID, chaos4109RepoID, workItemID, projectID, t2, t2, "ev-dup-2", t2)
+	mustSeed("transition: add (3, duplicate)", `INSERT INTO project_membership_transitions (org_id, source_id, repo_id, subject_kind, subject_id, provider, from_project_id, to_project_id, from_project_key, to_project_key, actor, occurred_at, last_synced, event_id, ingested_at) VALUES (?, NULL, ?, 'work_item', ?, 'linear', '', ?, '', '', '', ?, ?, ?, ?)`,
+		chaos4109OrgID, chaos4109RepoID, workItemID, projectID, t3, t3, "ev-dup-3", t3)
 
 	logged := &bytes.Buffer{}
 	source, err := devhealthsource.NewTeamsProjectsSource(newStoredGroupsClient(query, direct), true)
@@ -404,18 +404,18 @@ func TestDuplicateAddThenRemoveClosesFromTheOriginalInterval(t *testing.T) {
 	}
 	mustSeed("repo", `INSERT INTO repos (id, org_id, repo, provider, last_synced) VALUES (?, ?, ?, ?, ?)`,
 		chaos4109RepoID, chaos4109OrgID, chaos4109RepoSlug, "linear", t1)
-	mustSeed("project", `INSERT INTO projects (id, org_id, name, project_key, provider, state, url, is_active, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-		projectID, chaos4109OrgID, "Project F", "", "linear", "backlog", "", uint8(1), t1)
-	mustSeed("other project", `INSERT INTO projects (id, org_id, name, project_key, provider, state, url, is_active, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-		otherProjectID, chaos4109OrgID, "Project G", "", "linear", "backlog", "", uint8(1), t1)
+	mustSeed("project", `INSERT INTO projects (id, org_id, name, project_key, provider, state, url, is_active, updated_at, last_synced) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		projectID, chaos4109OrgID, "Project F", "", "linear", "backlog", "", uint8(1), t1, t1)
+	mustSeed("other project", `INSERT INTO projects (id, org_id, name, project_key, provider, state, url, is_active, updated_at, last_synced) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		otherProjectID, chaos4109OrgID, "Project G", "", "linear", "backlog", "", uint8(1), t1, t1)
 	mustSeed("work item", `INSERT INTO work_items (work_item_id, repo_id, org_id, title, status, url, parent_id, provider, project_id, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 		workItemID, chaos4109RepoID, chaos4109OrgID, "Duplicate-then-remove issue", "open", "", "", "linear", otherProjectID, t3)
-	mustSeed("transition: add (1)", `INSERT INTO project_membership_transitions (org_id, source_id, repo_id, subject_kind, subject_id, provider, from_project_id, to_project_id, from_project_key, to_project_key, actor, occurred_at, last_synced, event_id) VALUES (?, NULL, ?, 'work_item', ?, 'linear', '', ?, '', '', '', ?, ?, ?)`,
-		chaos4109OrgID, chaos4109RepoID, workItemID, projectID, t1, t1, "ev-dupclose-1")
-	mustSeed("transition: add (2, duplicate)", `INSERT INTO project_membership_transitions (org_id, source_id, repo_id, subject_kind, subject_id, provider, from_project_id, to_project_id, from_project_key, to_project_key, actor, occurred_at, last_synced, event_id) VALUES (?, NULL, ?, 'work_item', ?, 'linear', '', ?, '', '', '', ?, ?, ?)`,
-		chaos4109OrgID, chaos4109RepoID, workItemID, projectID, t2, t2, "ev-dupclose-2")
-	mustSeed("transition: move to other project", `INSERT INTO project_membership_transitions (org_id, source_id, repo_id, subject_kind, subject_id, provider, from_project_id, to_project_id, from_project_key, to_project_key, actor, occurred_at, last_synced, event_id) VALUES (?, NULL, ?, 'work_item', ?, 'linear', ?, ?, '', '', '', ?, ?, ?)`,
-		chaos4109OrgID, chaos4109RepoID, workItemID, projectID, otherProjectID, t3, t3, "ev-dupclose-3")
+	mustSeed("transition: add (1)", `INSERT INTO project_membership_transitions (org_id, source_id, repo_id, subject_kind, subject_id, provider, from_project_id, to_project_id, from_project_key, to_project_key, actor, occurred_at, last_synced, event_id, ingested_at) VALUES (?, NULL, ?, 'work_item', ?, 'linear', '', ?, '', '', '', ?, ?, ?, ?)`,
+		chaos4109OrgID, chaos4109RepoID, workItemID, projectID, t1, t1, "ev-dupclose-1", t1)
+	mustSeed("transition: add (2, duplicate)", `INSERT INTO project_membership_transitions (org_id, source_id, repo_id, subject_kind, subject_id, provider, from_project_id, to_project_id, from_project_key, to_project_key, actor, occurred_at, last_synced, event_id, ingested_at) VALUES (?, NULL, ?, 'work_item', ?, 'linear', '', ?, '', '', '', ?, ?, ?, ?)`,
+		chaos4109OrgID, chaos4109RepoID, workItemID, projectID, t2, t2, "ev-dupclose-2", t2)
+	mustSeed("transition: move to other project", `INSERT INTO project_membership_transitions (org_id, source_id, repo_id, subject_kind, subject_id, provider, from_project_id, to_project_id, from_project_key, to_project_key, actor, occurred_at, last_synced, event_id, ingested_at) VALUES (?, NULL, ?, 'work_item', ?, 'linear', ?, ?, '', '', '', ?, ?, ?, ?)`,
+		chaos4109OrgID, chaos4109RepoID, workItemID, projectID, otherProjectID, t3, t3, "ev-dupclose-3", t3)
 
 	source, err := devhealthsource.NewTeamsProjectsSource(newStoredGroupsClient(query, direct), true)
 	if err != nil {
@@ -480,14 +480,14 @@ func TestDanglingRemoveIsCountedNotSilentlyDropped(t *testing.T) {
 	}
 	mustSeed("repo", `INSERT INTO repos (id, org_id, repo, provider, last_synced) VALUES (?, ?, ?, ?, ?)`,
 		chaos4109RepoID, chaos4109OrgID, chaos4109RepoSlug, "linear", t1)
-	mustSeed("project", `INSERT INTO projects (id, org_id, name, project_key, provider, state, url, is_active, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-		otherProjectID, chaos4109OrgID, "Project G", "", "linear", "backlog", "", uint8(1), t1)
+	mustSeed("project", `INSERT INTO projects (id, org_id, name, project_key, provider, state, url, is_active, updated_at, last_synced) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		otherProjectID, chaos4109OrgID, "Project G", "", "linear", "backlog", "", uint8(1), t1, t1)
 	mustSeed("work item", `INSERT INTO work_items (work_item_id, repo_id, org_id, title, status, url, parent_id, provider, project_id, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 		workItemID, chaos4109RepoID, chaos4109OrgID, "Dangling-remove issue", "open", "", "", "linear", otherProjectID, t1)
 	// The ONLY tracked touch of `projectID` for this subject is a REMOVE
 	// (moving to otherProjectID) -- no ADD ever recorded.
-	mustSeed("transition: dangling remove", `INSERT INTO project_membership_transitions (org_id, source_id, repo_id, subject_kind, subject_id, provider, from_project_id, to_project_id, from_project_key, to_project_key, actor, occurred_at, last_synced, event_id) VALUES (?, NULL, ?, 'work_item', ?, 'linear', ?, ?, '', '', '', ?, ?, ?)`,
-		chaos4109OrgID, chaos4109RepoID, workItemID, projectID, otherProjectID, t1, t1, "ev-dangle-1")
+	mustSeed("transition: dangling remove", `INSERT INTO project_membership_transitions (org_id, source_id, repo_id, subject_kind, subject_id, provider, from_project_id, to_project_id, from_project_key, to_project_key, actor, occurred_at, last_synced, event_id, ingested_at) VALUES (?, NULL, ?, 'work_item', ?, 'linear', ?, ?, '', '', '', ?, ?, ?, ?)`,
+		chaos4109OrgID, chaos4109RepoID, workItemID, projectID, otherProjectID, t1, t1, "ev-dangle-1", t1)
 
 	logged := &bytes.Buffer{}
 	source, err := devhealthsource.NewTeamsProjectsSource(newStoredGroupsClient(query, direct), true)

@@ -91,8 +91,8 @@ func edgeMergePathSeed(t *testing.T, ctx context.Context, direct clickhousedrive
 		return fmt.Sprintf("concat('75000000-0000-4000-8000-', leftPad(toString(%s), 12, '0'))", expr)
 	}
 	seed("repo", `INSERT INTO repos (id, org_id, repo, provider, last_synced) VALUES (?, ?, 'acme/threads', 'linear', ?)`, edgeThreadsRepo, edgeThreadsOrg, base)
-	seed("projects", `INSERT INTO projects (id, org_id, name, project_key, provider, state, url, is_active, updated_at)
-SELECT concat('75000000-0000-4000-8000-', leftPad(toString(number), 12, '0')), ?, concat('P', toString(number)), '', 'linear', 'backlog', '', 1, ? FROM numbers(12)`, edgeThreadsOrg, base)
+	seed("projects", `INSERT INTO projects (id, org_id, name, project_key, provider, state, url, is_active, updated_at, last_synced)
+SELECT concat('75000000-0000-4000-8000-', leftPad(toString(number), 12, '0')), ?, concat('P', toString(number)), '', 'linear', 'backlog', '', 1, ?, ? FROM numbers(12)`, edgeThreadsOrg, base, base)
 	workItems := func(label, idExpr string, count, minutes int) {
 		seed(label, fmt.Sprintf(`INSERT INTO work_items (work_item_id, repo_id, org_id, title, status, url, parent_id, provider, project_id, updated_at, ingested_at, last_synced)
 SELECT concat('linear:W-', leftPad(toString(%s), 8, '0')), toUUID(?), ?, 't', 'open', '', '', 'linear', %s, toDateTime64(?, 3, 'UTC') + toIntervalSecond(number), toDateTime64(?, 3, 'UTC') + toIntervalSecond(number + 3), toDateTime64(?, 3, 'UTC') + toIntervalMinute(%d) FROM numbers(%d)`, idExpr, pid("number % 12"), minutes, count),

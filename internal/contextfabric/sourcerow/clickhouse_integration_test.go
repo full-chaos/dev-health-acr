@@ -132,7 +132,7 @@ func seedIntegration(t *testing.T, ctx context.Context, direct clickhousedriver.
 			('%[1]s', 'jira:ABC-0', 'jira', 'Login epic', 'open', %[3]s, %[3]s, '', %[3]s, '%[4]s'),
 			('%[2]s', 'jira:SEC-1', 'jira', 'Secret', 'open', %[3]s, %[3]s, '', %[3]s, '%[4]s')`, grantedID, secretID, now, integrationOrg),
 		fmt.Sprintf(`INSERT INTO work_item_dependencies (source_work_item_id, target_work_item_id, relationship_type, relationship_type_raw, last_synced, org_id) VALUES ('jira:ABC-1', 'jira:ABC-0', 'blocks', 'Blocks', %s, '%s')`, now, integrationOrg),
-		fmt.Sprintf(`INSERT INTO teams (id, name, updated_at, org_id, provider, is_active) VALUES ('team-a', 'Team A', %s, '%s', 'jira', 1)`, now, integrationOrg),
+		fmt.Sprintf(`INSERT INTO teams (id, name, updated_at, org_id, provider, is_active, last_synced) VALUES ('team-a', 'Team A', %s, '%s', 'jira', 1, %s)`, now, integrationOrg, now),
 		fmt.Sprintf(`INSERT INTO work_item_team_attributions (org_id, repo_id, work_item_id, team_id, source, is_primary, confidence, computed_at) VALUES ('%s', '00000000-0000-0000-0000-000000000000', 'jira:ABC-1', 'team-a', 'native_team', 1, 'high', %s)`, integrationOrg, now),
 		fmt.Sprintf(`INSERT INTO git_pull_requests (repo_id, number, title, state, created_at, last_synced, org_id) VALUES ('%s', 532, 'Fix the widget', 'merged', %s, %s, '%s')`, grantedID, now, now, integrationOrg),
 		// One review id on two pull requests of one repository (one provider
@@ -151,8 +151,8 @@ func seedIntegration(t *testing.T, ctx context.Context, direct clickhousedriver.
 			('%[1]s', 'jira:FOR-1', 'jira', 'FOREIGN item', 'open', %[2]s, %[2]s, 'jira:FOR-0', %[2]s, '%[3]s'),
 			('%[1]s', 'jira:FOR-0', 'jira', 'FOREIGN parent', 'open', %[2]s, %[2]s, '', %[2]s, '%[3]s')`, grantedID, now, foreignOrg),
 		fmt.Sprintf(`INSERT INTO work_item_dependencies (source_work_item_id, target_work_item_id, relationship_type, relationship_type_raw, last_synced, org_id) VALUES ('jira:ABC-1', 'jira:ABC-0', 'blocks', 'Blocks', %[1]s, '%[2]s'), ('jira:FOR-1', 'jira:FOR-0', 'blocks', 'Blocks', %[1]s, '%[2]s')`, now, foreignOrg),
-		fmt.Sprintf(`INSERT INTO teams (id, name, updated_at, org_id, provider, is_active) VALUES ('team-b', 'Team B', %[1]s, '%[2]s', 'jira', 1), ('team-a', 'FOREIGN Team A', %[1]s, '%[2]s', 'jira', 1)`, now, foreignOrg),
-		fmt.Sprintf(`INSERT INTO projects (id, org_id, provider, name, is_active, state, url, updated_at) VALUES ('PROJ-1', '%[2]s', 'jira', 'FOREIGN project', 1, 'active', '', %[1]s), ('PROJ-F', '%[2]s', 'jira', 'FOREIGN only project', 1, 'active', '', %[1]s), ('PROJ-1', '%[3]s', 'jira', 'Own project', 1, 'active', '', %[1]s)`, now, foreignOrg, integrationOrg),
+		fmt.Sprintf(`INSERT INTO teams (id, name, updated_at, org_id, provider, is_active, last_synced) VALUES ('team-b', 'Team B', %[1]s, '%[2]s', 'jira', 1, %[1]s), ('team-a', 'FOREIGN Team A', %[1]s, '%[2]s', 'jira', 1, %[1]s)`, now, foreignOrg),
+		fmt.Sprintf(`INSERT INTO projects (id, org_id, provider, name, is_active, state, url, updated_at, last_synced) VALUES ('PROJ-1', '%[2]s', 'jira', 'FOREIGN project', 1, 'active', '', %[1]s, %[1]s), ('PROJ-F', '%[2]s', 'jira', 'FOREIGN only project', 1, 'active', '', %[1]s, %[1]s), ('PROJ-1', '%[3]s', 'jira', 'Own project', 1, 'active', '', %[1]s, %[1]s)`, now, foreignOrg, integrationOrg),
 		fmt.Sprintf(`INSERT INTO work_item_team_attributions (org_id, repo_id, work_item_id, team_id, source, is_primary, confidence, computed_at) VALUES ('%s', '00000000-0000-0000-0000-000000000000', 'jira:FOR-1', 'team-b', 'native_team', 1, 'high', %s)`, foreignOrg, now),
 		fmt.Sprintf(`INSERT INTO operational_incidents (org_id, source_version_at, id, observed_at, last_synced, service_id, title, started_at, is_deleted) VALUES ('%s', %s, 'INC-F', %s, %s, 'svc-f', 'FOREIGN outage', %s, 0)`, foreignOrg, past, past, past, past),
 		fmt.Sprintf(`INSERT INTO operational_service_repository_mappings (org_id, source_version_at, id, relationship_provenance, relationship_confidence, service_id, repo_id, valid_from, is_active) VALUES ('%s', %s, 'map-f', 'native', 0.9, 'svc-f', '%s', %s, 1)`, foreignOrg, past, grantedID, past),
@@ -418,7 +418,7 @@ func TestSourceRowServesOnlyTheGatedProjectAgainstClickHouse(t *testing.T) {
 		t.Fatal(err)
 	}
 	now := "'2026-09-01 12:00:00.000'"
-	exec(t, ctx, direct, fmt.Sprintf(`INSERT INTO projects (id, org_id, provider, name, is_active, state, url, updated_at) VALUES ('SECRET', '%s', 'acme:linear', 'SECRET project', 1, 'active', '', %s)`, integrationOrg, now))
+	exec(t, ctx, direct, fmt.Sprintf(`INSERT INTO projects (id, org_id, provider, name, is_active, state, url, updated_at, last_synced) VALUES ('SECRET', '%s', 'acme:linear', 'SECRET project', 1, 'active', '', %s, %s)`, integrationOrg, now, now))
 	restricted := storage.Principal{OrgID: integrationOrg, RepositoryScopes: []string{grantedRep}}
 	orgWide := storage.Principal{OrgID: integrationOrg}
 	for _, principal := range []storage.Principal{restricted, orgWide} {
@@ -430,7 +430,7 @@ func TestSourceRowServesOnlyTheGatedProjectAgainstClickHouse(t *testing.T) {
 			t.Fatalf("decision = %+v", decision)
 		}
 	}
-	exec(t, ctx, direct, fmt.Sprintf(`INSERT INTO projects (id, org_id, provider, name, is_active, state, url, updated_at) VALUES ('linear:SECRET', '%s', 'acme', 'Gated project', 1, 'active', '', %s)`, integrationOrg, now))
+	exec(t, ctx, direct, fmt.Sprintf(`INSERT INTO projects (id, org_id, provider, name, is_active, state, url, updated_at, last_synced) VALUES ('linear:SECRET', '%s', 'acme', 'Gated project', 1, 'active', '', %s, %s)`, integrationOrg, now, now))
 	expanded, decision := resolve.ResolveSourceRow(ctx, restricted, "project", "acme:linear:SECRET")
 	if decision.Reason != contextfabric.SourceRowServed || decision.Rows != 1 || expanded.Structured["subject"] != decoy || expanded.Evidence.Source.DisplayLabel != "Gated project" {
 		t.Fatalf("the gated project's own row: %+v %+v %v", decision, expanded.Evidence, expanded.Structured)

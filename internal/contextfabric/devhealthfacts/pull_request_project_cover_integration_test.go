@@ -43,8 +43,8 @@ func TestPullRequestProjectRowsDropFallbackLinksCoveredByNativeAgainstRealClickH
 		}
 	}
 	for _, project := range []string{"proj-2", "proj-3", "proj-4"} {
-		exec("project", `INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, url, updated_at) VALUES (?,?,?,?,?,?,?,?,?)`,
-			project, orgID, "linear", nil, project, uint8(1), "active", "", at)
+		exec("project", `INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, url, updated_at, last_synced) VALUES (?,?,?,?,?,?,?,?,?, ?)`,
+			project, orgID, "linear", nil, project, uint8(1), "active", "", at, at)
 	}
 	issue := func(id, project string) {
 		exec("work item", `INSERT INTO work_items (work_item_id, repo_id, org_id, title, status, url, updated_at, parent_id, provider, project_id, completed_at) VALUES (?, ?, ?, ?, 'open', '', ?, '', 'linear', ?, NULL)`,

@@ -149,16 +149,16 @@ func seedCHAOS7257Parity(t *testing.T, ctx context.Context, direct clickhousedri
 		}
 	}
 	project := func(id string) {
-		exec("project "+id, `INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, url, updated_at) VALUES (?,?,?,?,?,?,?,?,?)`,
-			id, orgID, "linear", nil, "Project "+id, uint8(1), "active", "", at)
+		exec("project "+id, `INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, url, updated_at, last_synced) VALUES (?,?,?,?,?,?,?,?,?, ?)`,
+			id, orgID, "linear", nil, "Project "+id, uint8(1), "active", "", at, at)
 	}
 	team := func(id string) {
-		exec("team "+id, `INSERT INTO teams (id, name, description, updated_at, org_id, provider, project_keys, is_active) VALUES (?, ?, NULL, ?, ?, ?, [], ?)`,
-			id, id, at, orgID, "linear", uint8(1))
+		exec("team "+id, `INSERT INTO teams (id, name, description, updated_at, org_id, provider, project_keys, is_active, last_synced) VALUES (?, ?, NULL, ?, ?, ?, [], ?, ?)`,
+			id, id, at, orgID, "linear", uint8(1), at)
 	}
 	ownsProject := func(teamID, projectID string, from time.Time, to any) {
-		exec("project ownership", `INSERT INTO team_project_ownership (org_id, provider, team_id, project_id, project_key, source, valid_from, valid_to, updated_at) VALUES (?,?,?,?,?,?,?,?,?)`,
-			orgID, "linear", teamID, projectID, nil, "native", from, to, at)
+		exec("project ownership", `INSERT INTO team_project_ownership (org_id, provider, team_id, project_id, project_key, source, valid_from, valid_to, updated_at, last_synced) VALUES (?,?,?,?,?,?,?,?,?, ?)`,
+			orgID, "linear", teamID, projectID, nil, "native", from, to, at, at)
 	}
 	repo := func(label, provider string) {
 		exec("repo "+label, `INSERT INTO repos (id, org_id, repo, provider, last_synced) VALUES (?,?,?,?,?)`, repoUUID(label), orgID, "acme/"+label, provider, at)
@@ -422,9 +422,9 @@ func TestProjectRollupDuplicateThemeKeysServeTheSummedShareAgainstRealClickHouse
 		what, sql string
 		args      []any
 	}{
-		{"project", `INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, url, updated_at) VALUES (?,?,?,?,?,?,?,?,?)`, []any{"proj-d", orgID, "linear", nil, "Project d", uint8(1), "active", "", at}},
-		{"team", `INSERT INTO teams (id, name, description, updated_at, org_id, provider, project_keys, is_active) VALUES (?, ?, NULL, ?, ?, ?, [], ?)`, []any{"team-d", "team-d", at, orgID, "linear", uint8(1)}},
-		{"project ownership", `INSERT INTO team_project_ownership (org_id, provider, team_id, project_id, project_key, source, valid_from, valid_to, updated_at) VALUES (?,?,?,?,?,?,?,?,?)`, []any{orgID, "linear", "team-d", "proj-d", nil, "native", at.Add(-24 * time.Hour), nil, at}},
+		{"project", `INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, url, updated_at, last_synced) VALUES (?,?,?,?,?,?,?,?,?, ?)`, []any{"proj-d", orgID, "linear", nil, "Project d", uint8(1), "active", "", at, at}},
+		{"team", `INSERT INTO teams (id, name, description, updated_at, org_id, provider, project_keys, is_active, last_synced) VALUES (?, ?, NULL, ?, ?, ?, [], ?, ?)`, []any{"team-d", "team-d", at, orgID, "linear", uint8(1), at}},
+		{"project ownership", `INSERT INTO team_project_ownership (org_id, provider, team_id, project_id, project_key, source, valid_from, valid_to, updated_at, last_synced) VALUES (?,?,?,?,?,?,?,?,?, ?)`, []any{orgID, "linear", "team-d", "proj-d", nil, "native", at.Add(-24 * time.Hour), nil, at, at}},
 		{"repo", `INSERT INTO repos (id, org_id, repo, provider, last_synced) VALUES (?,?,?,?,?)`, []any{repoUUID("rd"), orgID, "acme/rd", "github", at}},
 		{"repo ownership", `INSERT INTO team_repo_ownership (org_id, provider, team_id, repo_id, repo_full_name, match_type, source, is_primary, specificity, priority, valid_from, valid_to, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)`, []any{orgID, "linear", "team-d", repoUUID("rd"), "acme/rd", "exact", "native", uint8(1), uint16(100), int32(0), at.Add(-24 * time.Hour), nil, at}},
 	} {
@@ -483,12 +483,12 @@ func TestProjectRollupPhasedReadsTheLatestBugfixShareAgainstRealClickHouse(t *te
 		}
 	}
 	exec("stop merges", `SYSTEM STOP MERGES work_unit_investments`)
-	exec("project", `INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, url, updated_at) VALUES (?,?,?,?,?,?,?,?,?)`,
-		"proj-v", orgID, "linear", nil, "Project proj-v", uint8(1), "active", "", at)
-	exec("team", `INSERT INTO teams (id, name, description, updated_at, org_id, provider, project_keys, is_active) VALUES (?, ?, NULL, ?, ?, ?, [], ?)`,
-		"team-v", "team-v", at, orgID, "linear", uint8(1))
-	exec("project ownership", `INSERT INTO team_project_ownership (org_id, provider, team_id, project_id, project_key, source, valid_from, valid_to, updated_at) VALUES (?,?,?,?,?,?,?,?,?)`,
-		orgID, "linear", "team-v", "proj-v", nil, "native", long, nil, at)
+	exec("project", `INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, url, updated_at, last_synced) VALUES (?,?,?,?,?,?,?,?,?, ?)`,
+		"proj-v", orgID, "linear", nil, "Project proj-v", uint8(1), "active", "", at, at)
+	exec("team", `INSERT INTO teams (id, name, description, updated_at, org_id, provider, project_keys, is_active, last_synced) VALUES (?, ?, NULL, ?, ?, ?, [], ?, ?)`,
+		"team-v", "team-v", at, orgID, "linear", uint8(1), at)
+	exec("project ownership", `INSERT INTO team_project_ownership (org_id, provider, team_id, project_id, project_key, source, valid_from, valid_to, updated_at, last_synced) VALUES (?,?,?,?,?,?,?,?,?, ?)`,
+		orgID, "linear", "team-v", "proj-v", nil, "native", long, nil, at, at)
 	exec("repo", `INSERT INTO repos (id, org_id, repo, provider, last_synced) VALUES (?,?,?,?,?)`, repoUUID("rv"), orgID, "acme/rv", "github", at)
 	exec("repo ownership", `INSERT INTO team_repo_ownership (org_id, provider, team_id, repo_id, repo_full_name, match_type, source, is_primary, specificity, priority, valid_from, valid_to, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)`,
 		orgID, "linear", "team-v", repoUUID("rv"), "acme/rv", "exact", "native", uint8(1), uint16(100), int32(0), long, nil, at)

@@ -46,8 +46,8 @@ func TestChaos5405_AProjectOnlyScopesItsOwnProvidersWorkItems(t *testing.T) {
 			t.Fatalf("seed %s: %v", label, err)
 		}
 	}
-	must("linear project", `INSERT INTO projects (id, org_id, name, project_key, provider, state, url, is_active, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-		sharedID, orgID, "Linear Titan", "LT", "linear", "active", "", uint8(1), at)
+	must("linear project", `INSERT INTO projects (id, org_id, name, project_key, provider, state, url, is_active, updated_at, last_synced) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		sharedID, orgID, "Linear Titan", "LT", "linear", "active", "", uint8(1), at, at)
 	must("repo", `INSERT INTO repos (id, org_id, repo, provider, last_synced) VALUES (?, ?, ?, ?, ?)`,
 		chaos5405LiveRepoID, orgID, chaos5405LiveRepoSlug, "github", at)
 	// A JIRA work item whose project_id is the same STRING as the linear
@@ -109,8 +109,8 @@ func TestChaos5405_AProjectOnlyScopesItsOwnProvidersWorkItems(t *testing.T) {
 	// dropped every row whose provider differed from the ORIGIN's without
 	// relating it to the work item, would pass the arm above and fail here.
 	t.Run("the jira project scopes the jira work item and NOT the linear one", func(t *testing.T) {
-		must("jira project", `INSERT INTO projects (id, org_id, name, project_key, provider, state, url, is_active, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-			sharedID, orgID, "Jira Titan", "JT", "jira", "active", "", uint8(1), at)
+		must("jira project", `INSERT INTO projects (id, org_id, name, project_key, provider, state, url, is_active, updated_at, last_synced) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+			sharedID, orgID, "Jira Titan", "JT", "jira", "active", "", uint8(1), at, at)
 		result := expandFor(t, "jira")
 		got := admitted(result)
 		if got["LIN-1"] {

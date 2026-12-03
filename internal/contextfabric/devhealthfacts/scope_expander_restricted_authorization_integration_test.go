@@ -47,10 +47,10 @@ func TestScopeExpanderWorkItemsAuthorizeRepoLessItemsForARestrictedPrincipalOnRe
 	for _, own := range []struct{ team, repo, slug, project string }{{"TG", granted, "acme/granted", "PG"}, {"TD", denied, "other/denied", "PD"}} {
 		exec(`INSERT INTO team_repo_ownership (org_id, provider, team_id, repo_id, repo_full_name, match_type, source, is_primary, specificity, priority, valid_from, valid_to, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)`,
 			orgID, "linear", own.team, own.repo, own.slug, "exact", "native", uint8(1), uint16(100), int32(0), since, nil, at)
-		exec(`INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, url, updated_at) VALUES (?,?,?,?,?,?,?,?,?)`,
-			own.project, orgID, "linear", nil, "Project "+own.project, uint8(1), "active", "", at)
-		exec(`INSERT INTO team_project_ownership (org_id, provider, team_id, project_id, project_key, source, valid_from, valid_to, updated_at) VALUES (?,?,?,?,?,?,?,?,?)`,
-			orgID, "linear", own.team, own.project, nil, "native", since, nil, at)
+		exec(`INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, url, updated_at, last_synced) VALUES (?,?,?,?,?,?,?,?,?, ?)`,
+			own.project, orgID, "linear", nil, "Project "+own.project, uint8(1), "active", "", at, at)
+		exec(`INSERT INTO team_project_ownership (org_id, provider, team_id, project_id, project_key, source, valid_from, valid_to, updated_at, last_synced) VALUES (?,?,?,?,?,?,?,?,?, ?)`,
+			orgID, "linear", own.team, own.project, nil, "native", since, nil, at, at)
 	}
 	items := []struct {
 		id, repo, project, link string

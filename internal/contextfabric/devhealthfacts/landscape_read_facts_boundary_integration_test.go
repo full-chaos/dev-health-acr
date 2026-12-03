@@ -37,8 +37,8 @@ func TestLandscapeOneCopyAtTheReadFactsBoundary(t *testing.T) {
 			t.Fatalf("seed: %v\n%s", err, statement)
 		}
 	}
-	exec(`INSERT INTO teams (id, name, description, updated_at, org_id, provider, project_keys, is_active) VALUES (?, ?, NULL, ?, ?, ?, [], ?)`,
-		"team-lb", "team-lb", at, orgID, "github", uint8(1))
+	exec(`INSERT INTO teams (id, name, description, updated_at, org_id, provider, project_keys, is_active, last_synced) VALUES (?, ?, NULL, ?, ?, ?, [], ?, ?)`,
+		"team-lb", "team-lb", at, orgID, "github", uint8(1), at)
 	for index, mapName := range []string{"churn_throughput", "cycle_throughput", "wip_throughput"} {
 		for _, person := range []struct {
 			identity string

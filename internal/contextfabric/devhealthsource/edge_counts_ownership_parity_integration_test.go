@@ -33,8 +33,8 @@ func TestLiveOwnedByTeamEdgeCountsEqualTheEdgesTheProducersAssert(t *testing.T) 
 	mustExec(t, f.ctx, f.h.direct,
 		`INSERT INTO team_repo_ownership (org_id, provider, team_id, repo_id, repo_full_name, match_type, source, is_primary, specificity, priority, valid_from, valid_to, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)`,
 		f.h.orgID, "github", "team-closed", chaos7119RepoK, "acme/repo-k", "exact", "native", uint8(1), uint16(100), int32(0), f.old, f.old.Add(time.Hour), f.old)
-	mustExec(t, f.ctx, f.h.direct, `INSERT INTO teams (id, name, description, updated_at, org_id, provider, native_team_key, project_keys, is_active) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-		"team-off", "team-off name", "", f.old, f.h.orgID, "github", "team-off", []string{}, uint8(0))
+	mustExec(t, f.ctx, f.h.direct, `INSERT INTO teams (id, name, description, updated_at, org_id, provider, native_team_key, project_keys, is_active, last_synced) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		"team-off", "team-off name", "", f.old, f.h.orgID, "github", "team-off", []string{}, uint8(0), f.old)
 	chaos7119Own(t, f.ctx, of, "team-off", "github", "acme/repo-k", chaos7119RepoK, f.old)
 
 	at := f.hourAgo

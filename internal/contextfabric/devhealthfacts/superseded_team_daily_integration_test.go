@@ -17,16 +17,16 @@ func TestFlowProjectDailySeriesCountsACarriedTeamOnce(t *testing.T) {
 	providers := devhealthfacts.NewProviders(query)
 
 	const orgID = "org-flow-superseded-team"
-	if err := direct.Exec(ctx, `INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, url, updated_at) VALUES (?,?,?,?,?,?,?,?,?)`,
-		"proj-superseded", orgID, "linear", "SUPERSEDED", "Project", uint8(1), "active", "", ts(2026, 1, 1, 0, 0, 0)); err != nil {
+	if err := direct.Exec(ctx, `INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, url, updated_at, last_synced) VALUES (?,?,?,?,?,?,?,?,?, ?)`,
+		"proj-superseded", orgID, "linear", "SUPERSEDED", "Project", uint8(1), "active", "", ts(2026, 1, 1, 0, 0, 0), ts(2026, 1, 1, 0, 0, 0)); err != nil {
 		t.Fatalf("seed projects row: %v", err)
 	}
 	for _, team := range []struct {
 		id     string
 		active uint8
 	}{{"platform", 0}, {"team:linear:platform", 1}} {
-		if err := direct.Exec(ctx, `INSERT INTO teams (id, org_id, name, provider, is_active, updated_at) VALUES (?,?,?,?,?,?)`,
-			team.id, orgID, "Platform", "linear", team.active, ts(2026, 8, 12, 0, 0, 0)); err != nil {
+		if err := direct.Exec(ctx, `INSERT INTO teams (id, org_id, name, provider, is_active, updated_at, last_synced) VALUES (?,?,?,?,?,?, ?)`,
+			team.id, orgID, "Platform", "linear", team.active, ts(2026, 8, 12, 0, 0, 0), ts(2026, 8, 12, 0, 0, 0)); err != nil {
 			t.Fatalf("seed teams(%s): %v", team.id, err)
 		}
 		if err := direct.Exec(ctx, `INSERT INTO work_item_metrics_daily (day, provider, work_scope_id, team_id, items_started, items_completed, wip_count_end_of_day, cycle_time_p50_hours, lead_time_p50_hours, bug_completed_ratio, story_points_completed, computed_at, org_id) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)`,
@@ -63,16 +63,16 @@ func TestFlowProjectReadsIgnoreARetractionRowOverARetiredKey(t *testing.T) {
 	providers := devhealthfacts.NewProviders(query)
 
 	const orgID = "org-flow-retraction-row"
-	if err := direct.Exec(ctx, `INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, url, updated_at) VALUES (?,?,?,?,?,?,?,?,?)`,
-		"proj-retraction", orgID, "linear", "RETRACT", "Project", uint8(1), "active", "", ts(2026, 1, 1, 0, 0, 0)); err != nil {
+	if err := direct.Exec(ctx, `INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, url, updated_at, last_synced) VALUES (?,?,?,?,?,?,?,?,?, ?)`,
+		"proj-retraction", orgID, "linear", "RETRACT", "Project", uint8(1), "active", "", ts(2026, 1, 1, 0, 0, 0), ts(2026, 1, 1, 0, 0, 0)); err != nil {
 		t.Fatalf("seed projects row: %v", err)
 	}
 	for _, team := range []struct {
 		id     string
 		active uint8
 	}{{"platform", 0}, {"team:linear:platform", 1}} {
-		if err := direct.Exec(ctx, `INSERT INTO teams (id, org_id, name, provider, is_active, updated_at) VALUES (?,?,?,?,?,?)`,
-			team.id, orgID, "Platform", "linear", team.active, ts(2026, 8, 12, 0, 0, 0)); err != nil {
+		if err := direct.Exec(ctx, `INSERT INTO teams (id, org_id, name, provider, is_active, updated_at, last_synced) VALUES (?,?,?,?,?,?, ?)`,
+			team.id, orgID, "Platform", "linear", team.active, ts(2026, 8, 12, 0, 0, 0), ts(2026, 8, 12, 0, 0, 0)); err != nil {
 			t.Fatalf("seed teams(%s): %v", team.id, err)
 		}
 	}

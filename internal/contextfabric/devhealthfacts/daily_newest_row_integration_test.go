@@ -19,16 +19,16 @@ func TestDailyTablesServeOnlyTheNewestRowPerKeyAgainstRealClickHouse(t *testing.
 	providers := devhealthfacts.NewProviders(query)
 
 	const orgID = "org-daily-newest-row"
-	if err := direct.Exec(ctx, `INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, url, updated_at) VALUES (?,?,?,?,?,?,?,?,?)`,
-		"proj-newest", orgID, "linear", "NEW1", "Project", uint8(1), "active", "", ts(2026, 1, 1, 0, 0, 0)); err != nil {
+	if err := direct.Exec(ctx, `INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, url, updated_at, last_synced) VALUES (?,?,?,?,?,?,?,?,?, ?)`,
+		"proj-newest", orgID, "linear", "NEW1", "Project", uint8(1), "active", "", ts(2026, 1, 1, 0, 0, 0), ts(2026, 1, 1, 0, 0, 0)); err != nil {
 		t.Fatalf("seed projects row: %v", err)
 	}
-	if err := direct.Exec(ctx, `INSERT INTO teams (id, name, description, updated_at, org_id, provider, project_keys, is_active) VALUES (?, ?, NULL, ?, ?, ?, [], ?)`,
-		"team-newest", "Team Newest", ts(2026, 1, 1, 0, 0, 0), orgID, "linear", uint8(1)); err != nil {
+	if err := direct.Exec(ctx, `INSERT INTO teams (id, name, description, updated_at, org_id, provider, project_keys, is_active, last_synced) VALUES (?, ?, NULL, ?, ?, ?, [], ?, ?)`,
+		"team-newest", "Team Newest", ts(2026, 1, 1, 0, 0, 0), orgID, "linear", uint8(1), ts(2026, 1, 1, 0, 0, 0)); err != nil {
 		t.Fatalf("seed teams row: %v", err)
 	}
-	if err := direct.Exec(ctx, `INSERT INTO team_project_ownership (org_id, provider, team_id, project_id, project_key, source, valid_from, valid_to, updated_at) VALUES (?,?,?,?,?,?,?,?,?)`,
-		orgID, "linear", "team-newest", "irrelevant", "NEW1", "native", ts(2026, 1, 1, 0, 0, 0), nil, ts(2026, 1, 1, 0, 0, 0)); err != nil {
+	if err := direct.Exec(ctx, `INSERT INTO team_project_ownership (org_id, provider, team_id, project_id, project_key, source, valid_from, valid_to, updated_at, last_synced) VALUES (?,?,?,?,?,?,?,?,?, ?)`,
+		orgID, "linear", "team-newest", "irrelevant", "NEW1", "native", ts(2026, 1, 1, 0, 0, 0), nil, ts(2026, 1, 1, 0, 0, 0), ts(2026, 1, 1, 0, 0, 0)); err != nil {
 		t.Fatalf("seed team_project_ownership: %v", err)
 	}
 

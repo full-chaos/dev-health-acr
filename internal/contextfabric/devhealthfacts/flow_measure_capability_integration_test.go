@@ -151,8 +151,8 @@ func TestFlowProviderProjectRollupServesNotTrackedApartFromZeroAgainstRealClickH
 	providers := devhealthfacts.NewProviders(query)
 	const orgID = "org-flow-capability-project"
 	at := ts(2026, 8, 20, 6, 0, 0)
-	if err := direct.Exec(ctx, `INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, url, updated_at) VALUES (?,?,?,?,?,?,?,?,?)`,
-		"proj-capability", orgID, "linear", "CAPABILITY", "Project", uint8(1), "active", "", at); err != nil {
+	if err := direct.Exec(ctx, `INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, url, updated_at, last_synced) VALUES (?,?,?,?,?,?,?,?,?, ?)`,
+		"proj-capability", orgID, "linear", "CAPABILITY", "Project", uint8(1), "active", "", at, at); err != nil {
 		t.Fatalf("seed projects: %v", err)
 	}
 	// One project, three source rows on one day: two teams under linear (one

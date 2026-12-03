@@ -98,9 +98,9 @@ SELECT ?, ?, toUInt32(number + 10), 'filler', 'open', ?, ?, NULL, NULL, 'filler'
 		"unrelated pull requests": {`INSERT INTO git_pull_requests (repo_id, org_id, number, title, state, last_synced, created_at, merged_at, closed_at, head_branch, body)
 SELECT generateUUIDv4(), ?, toUInt32(number % 100 + 1), 'filler', 'open', ?, ?, NULL, NULL, 'filler', '' FROM numbers(?)`,
 			[]any{f.orgID, at, at, rows / 10}},
-		"transitions": {`INSERT INTO project_membership_transitions (org_id, source_id, repo_id, subject_kind, subject_id, provider, from_project_id, to_project_id, from_project_key, to_project_key, actor, occurred_at, last_synced, event_id)
-SELECT ?, NULL, ?, 'work_item', concat(?, '-', repeat('x', 64), '-', toString(number)), 'linear', '', concat('FILLER-', toString(number % 500)), '', '', '', ?, ?, concat(?, '-event-', toString(number)) FROM numbers(?)`,
-			[]any{f.orgID, f.shared, prefix, at.Add(-time.Hour), at, prefix, rows / 2}},
+		"transitions": {`INSERT INTO project_membership_transitions (org_id, source_id, repo_id, subject_kind, subject_id, provider, from_project_id, to_project_id, from_project_key, to_project_key, actor, occurred_at, last_synced, event_id, ingested_at)
+SELECT ?, NULL, ?, 'work_item', concat(?, '-', repeat('x', 64), '-', toString(number)), 'linear', '', concat('FILLER-', toString(number % 500)), '', '', '', ?, ?, concat(?, '-event-', toString(number)), ? FROM numbers(?)`,
+			[]any{f.orgID, f.shared, prefix, at.Add(-time.Hour), at, prefix, at.Add(-time.Hour), rows / 2}},
 	} {
 		if err := direct.Exec(ctx, statement.sql, statement.args...); err != nil {
 			t.Fatalf("%s filler: %v", label, err)
@@ -164,11 +164,11 @@ func seedMovedOwnership(t *testing.T, ctx context.Context, direct clickhousedriv
 	}{{"B", nil, since}, {"B", closed, at}, {"C", nil, at}} {
 		exec(`INSERT INTO team_repo_ownership (org_id, provider, team_id, repo_id, repo_full_name, match_type, source, is_primary, specificity, priority, valid_from, valid_to, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)`,
 			f.orgID, "linear", own.team, moved.repo, "acme/moved", "exact", "native", uint8(1), uint16(100), int32(0), since, own.validTo, own.updated)
-		exec(`INSERT INTO team_project_ownership (org_id, provider, team_id, project_id, project_key, source, valid_from, valid_to, updated_at) VALUES (?,?,?,?,?,?,?,?,?)`,
-			f.orgID, "linear", own.team, "M", nil, "native", since, own.validTo, own.updated)
+		exec(`INSERT INTO team_project_ownership (org_id, provider, team_id, project_id, project_key, source, valid_from, valid_to, updated_at, last_synced) VALUES (?,?,?,?,?,?,?,?,?, ?)`,
+			f.orgID, "linear", own.team, "M", nil, "native", since, own.validTo, own.updated, own.updated)
 	}
-	exec(`INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, url, updated_at) VALUES (?,?,?,?,?,?,?,?,?)`,
-		"M", f.orgID, "linear", nil, "Project M", uint8(1), "active", "", at)
+	exec(`INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, url, updated_at, last_synced) VALUES (?,?,?,?,?,?,?,?,?, ?)`,
+		"M", f.orgID, "linear", nil, "Project M", uint8(1), "active", "", at, at)
 	exec(`INSERT INTO work_items (work_item_id, repo_id, org_id, provider, title, status, url, parent_id, project_id, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 		"issue-M", f.shared, f.orgID, "linear", "issue M", "open", "", "", "M", at)
 	exec(`INSERT INTO git_pull_requests (repo_id, org_id, number, title, state, last_synced, created_at, merged_at, closed_at, head_branch, body) VALUES (?,?,?,?,?,?,?,NULL,NULL,?,?)`,
@@ -186,17 +186,17 @@ func seedMovedOwnership(t *testing.T, ctx context.Context, direct clickhousedriv
 	// so the as-of touches and the no-history arm's NOT IN set must read every
 	// repository of a kept subject.
 	for _, move := range []struct{ subject, project, event string }{{"issue-Q", "Q", "linear:issue-Q-own-add"}, {"issue-P", "P", "linear:issue-P-own-add"}} {
-		exec(`INSERT INTO project_membership_transitions (org_id, source_id, repo_id, subject_kind, subject_id, provider, from_project_id, to_project_id, from_project_key, to_project_key, actor, occurred_at, last_synced, event_id) VALUES (?, NULL, ?, 'work_item', ?, 'linear', '', ?, '', '', '', ?, ?, ?)`,
-			f.orgID, f.own, move.subject, move.project, since, since, move.event)
+		exec(`INSERT INTO project_membership_transitions (org_id, source_id, repo_id, subject_kind, subject_id, provider, from_project_id, to_project_id, from_project_key, to_project_key, actor, occurred_at, last_synced, event_id, ingested_at) VALUES (?, NULL, ?, 'work_item', ?, 'linear', '', ?, '', '', '', ?, ?, ?, ?)`,
+			f.orgID, f.own, move.subject, move.project, since, since, move.event, since)
 	}
 	// A project whose id is empty, owned by requested team A: the library's
 	// ownership and identity readers match an empty id, so the fixture's
 	// project-less issues are its work items, and one of them links a pull
 	// request in a repository only that project reaches.
-	exec(`INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, url, updated_at) VALUES (?,?,?,?,?,?,?,?,?)`,
-		"", f.orgID, "linear", nil, "Project with an empty id", uint8(1), "active", "", at)
-	exec(`INSERT INTO team_project_ownership (org_id, provider, team_id, project_id, project_key, source, valid_from, valid_to, updated_at) VALUES (?,?,?,?,?,?,?,?,?)`,
-		f.orgID, "linear", "A", "", nil, "native", since, nil, at)
+	exec(`INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, url, updated_at, last_synced) VALUES (?,?,?,?,?,?,?,?,?, ?)`,
+		"", f.orgID, "linear", nil, "Project with an empty id", uint8(1), "active", "", at, at)
+	exec(`INSERT INTO team_project_ownership (org_id, provider, team_id, project_id, project_key, source, valid_from, valid_to, updated_at, last_synced) VALUES (?,?,?,?,?,?,?,?,?, ?)`,
+		f.orgID, "linear", "A", "", nil, "native", since, nil, at, at)
 	emptyProjectRepo := repoUUID(f.orgID + "-empty-project")
 	exec(`INSERT INTO repos (id, org_id, repo, provider, last_synced) VALUES (?,?,?,?,?)`, emptyProjectRepo, f.orgID, "acme/empty-project", "github", at)
 	exec(`INSERT INTO git_pull_requests (repo_id, org_id, number, title, state, last_synced, created_at, merged_at, closed_at, head_branch, body) VALUES (?,?,?,?,?,?,?,NULL,NULL,?,?)`,
@@ -253,8 +253,8 @@ func TestScopeExpanderStatementsFollowTheRequestedScopeOnRealClickHouse(t *testi
 	}
 	fixture := seedEveryRootFixture(t, ctx, direct, "0c7d2e94-5a1b-4f63-8b0e-9d4c2a7f1e38")
 	since := time.Now().UTC().Add(-7 * 24 * time.Hour)
-	if err := direct.Exec(ctx, `INSERT INTO project_membership_transitions (org_id, source_id, repo_id, subject_kind, subject_id, provider, from_project_id, to_project_id, from_project_key, to_project_key, actor, occurred_at, last_synced, event_id) VALUES (?, NULL, ?, 'work_item', 'issue-Q', 'linear', '', 'Q', '', '', '', ?, ?, 'linear:issue-Q-add')`,
-		fixture.orgID, fixture.shared, since, since); err != nil {
+	if err := direct.Exec(ctx, `INSERT INTO project_membership_transitions (org_id, source_id, repo_id, subject_kind, subject_id, provider, from_project_id, to_project_id, from_project_key, to_project_key, actor, occurred_at, last_synced, event_id, ingested_at) VALUES (?, NULL, ?, 'work_item', 'issue-Q', 'linear', '', 'Q', '', '', '', ?, ?, 'linear:issue-Q-add', ?)`,
+		fixture.orgID, fixture.shared, since, since, since); err != nil {
 		t.Fatalf("seed transition: %v", err)
 	}
 	// devhealthschema:not-a-production-replica: test seed and merge control over tables the shared DDL creates; they declare no table.

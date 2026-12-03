@@ -109,8 +109,8 @@ func TestTeamBlockerTotalsMixedOwnershipAcrossChunksOnRealClickHouse(t *testing.
 			prRepo = fmt.Sprintf("repo-o-%03d", i)
 		}
 		exec(`INSERT INTO repos (id, org_id, repo, provider, last_synced) VALUES (?,?,?,?,?)`, repoUUID(prRepo), blockerTotalsMixedOrg, "acme/"+prRepo, "github", at)
-		exec(`INSERT INTO teams (id, name, description, updated_at, org_id, provider, project_keys, is_active) VALUES (?, ?, NULL, ?, ?, ?, [], ?)`,
-			teamID, teamID, at, blockerTotalsMixedOrg, "linear", uint8(1))
+		exec(`INSERT INTO teams (id, name, description, updated_at, org_id, provider, project_keys, is_active, last_synced) VALUES (?, ?, NULL, ?, ?, ?, [], ?, ?)`,
+			teamID, teamID, at, blockerTotalsMixedOrg, "linear", uint8(1), at)
 		if ownsRepo {
 			exec(`INSERT INTO team_repo_ownership (org_id, provider, team_id, repo_id, repo_full_name, match_type, source, is_primary, specificity, priority, valid_from, valid_to, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)`,
 				blockerTotalsMixedOrg, "linear", teamID, repoUUID(prRepo), "acme/"+prRepo, "exact", "native", uint8(1), uint16(100), int32(0), ts(2026, 1, 1, 0, 0, 0), nil, at)
@@ -118,10 +118,10 @@ func TestTeamBlockerTotalsMixedOwnershipAcrossChunksOnRealClickHouse(t *testing.
 		itemProject := ""
 		if ownsProject {
 			itemProject = project
-			exec(`INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, url, updated_at) VALUES (?,?,?,?,?,?,?,?,?)`,
-				project, blockerTotalsMixedOrg, "linear", nil, project, uint8(1), "active", "", at)
-			exec(`INSERT INTO team_project_ownership (org_id, provider, team_id, project_id, project_key, source, valid_from, valid_to, updated_at) VALUES (?,?,?,?,?,?,?,?,?)`,
-				blockerTotalsMixedOrg, "linear", teamID, project, nil, "native", ts(2026, 1, 1, 0, 0, 0), nil, at)
+			exec(`INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, url, updated_at, last_synced) VALUES (?,?,?,?,?,?,?,?,?, ?)`,
+				project, blockerTotalsMixedOrg, "linear", nil, project, uint8(1), "active", "", at, at)
+			exec(`INSERT INTO team_project_ownership (org_id, provider, team_id, project_id, project_key, source, valid_from, valid_to, updated_at, last_synced) VALUES (?,?,?,?,?,?,?,?,?, ?)`,
+				blockerTotalsMixedOrg, "linear", teamID, project, nil, "native", ts(2026, 1, 1, 0, 0, 0), nil, at, at)
 		}
 		exec(`INSERT INTO work_items (work_item_id, repo_id, org_id, title, status, url, updated_at, parent_id, provider, project_id, completed_at) VALUES (?, ?, ?, ?, 'open', '', ?, '', 'linear', ?, NULL)`,
 			itemID, repoUUID("repo-x"), blockerTotalsMixedOrg, "title "+itemID, at, itemProject)

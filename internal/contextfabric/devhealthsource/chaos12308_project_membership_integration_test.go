@@ -40,8 +40,8 @@ func TestLivePullRequestMembershipComesFromItsLinkedIssues(t *testing.T) {
 	mustExec(t, ctx, direct, `INSERT INTO repos (id, org_id, repo, provider, last_synced) VALUES (?, ?, 'acme/hub', 'github', ?)`, github, org, t1)
 	mustExec(t, ctx, direct, `INSERT INTO repos (id, org_id, repo, provider, last_synced) VALUES (?, ?, 'acme/lab', 'gitlab', ?)`, gitlab, org, t1)
 	project := func(id, provider string) {
-		mustExec(t, ctx, direct, `INSERT INTO projects (id, org_id, name, project_key, provider, state, url, is_active, updated_at) VALUES (?, ?, ?, '', ?, 'started', '', 1, ?)`,
-			id, org, "Project "+id, provider, t1)
+		mustExec(t, ctx, direct, `INSERT INTO projects (id, org_id, name, project_key, provider, state, url, is_active, updated_at, last_synced) VALUES (?, ?, ?, '', ?, 'started', '', 1, ?, ?)`,
+			id, org, "Project "+id, provider, t1, t1)
 	}
 	// Production shapes (the presence view): a github project id carries the
 	// ghprojv2: prefix, and gitlab membership comes from transitions only.

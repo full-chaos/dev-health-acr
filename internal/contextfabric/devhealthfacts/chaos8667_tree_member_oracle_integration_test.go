@@ -309,8 +309,8 @@ func TestChaos8667RepositoryWorkItemMembersGraphAgreesWithLibraryRule(t *testing
 
 	// Project rows the library's project-ownership path reads: project
 	// proj-p1 (Linear) is owned by team-svc, which owns acme/svc.
-	exec("project", `INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, url, updated_at) VALUES (?, ?, 'linear', NULL, 'P1', 1, 'started', '', ?)`, "proj-p1", oracleOrg, now)
-	exec("team project ownership", `INSERT INTO team_project_ownership (org_id, provider, team_id, project_id, project_key, source, valid_from, valid_to, updated_at) VALUES (?, 'linear', 'team-svc', ?, NULL, 'native', ?, NULL, ?)`, oracleOrg, "proj-p1", created, now)
+	exec("project", `INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, url, updated_at, last_synced) VALUES (?, ?, 'linear', NULL, 'P1', 1, 'started', '', ?, ?)`, "proj-p1", oracleOrg, now, now)
+	exec("team project ownership", `INSERT INTO team_project_ownership (org_id, provider, team_id, project_id, project_key, source, valid_from, valid_to, updated_at, last_synced) VALUES (?, 'linear', 'team-svc', ?, NULL, 'native', ?, NULL, ?, ?)`, oracleOrg, "proj-p1", created, now, now)
 	exec("team repo ownership", `INSERT INTO team_repo_ownership (org_id, provider, team_id, repo_id, repo_full_name, match_type, source, is_primary, specificity, priority, valid_from, valid_to, updated_at) VALUES (?, 'github', 'team-svc', ?, ?, 'exact', 'inferred', 0, 0, 0, ?, NULL, ?)`, oracleOrg, repoIDs["svc"], oracleAnchor, created, now)
 
 	items := []oracleItem{

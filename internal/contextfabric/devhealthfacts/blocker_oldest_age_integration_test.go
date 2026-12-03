@@ -91,8 +91,8 @@ func TestTeamBlockerOldestAgeOnRealClickHouse(t *testing.T) {
 	for _, e := range edges {
 		if !owned[e.team] {
 			owned[e.team] = true
-			exec(`INSERT INTO teams (id, name, description, updated_at, org_id, provider, project_keys, is_active) VALUES (?, ?, NULL, ?, ?, ?, [], ?)`,
-				e.team, e.team, at, blockerAgeOrg, "linear", uint8(1))
+			exec(`INSERT INTO teams (id, name, description, updated_at, org_id, provider, project_keys, is_active, last_synced) VALUES (?, ?, NULL, ?, ?, ?, [], ?, ?)`,
+				e.team, e.team, at, blockerAgeOrg, "linear", uint8(1), at)
 			exec(`INSERT INTO team_repo_ownership (org_id, provider, team_id, repo_id, repo_full_name, match_type, source, is_primary, specificity, priority, valid_from, valid_to, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)`,
 				blockerAgeOrg, "linear", e.team, repoUUID(e.repo), "acme/"+e.repo, "exact", "native", uint8(1), uint16(100), int32(0), ts(2026, 1, 1, 0, 0, 0), nil, at)
 		}

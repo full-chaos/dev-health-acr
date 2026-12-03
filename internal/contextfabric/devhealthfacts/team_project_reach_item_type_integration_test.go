@@ -37,14 +37,14 @@ func TestTeamProjectReachFollowsOnlyAnIdOnOneRowOnRealClickHouse(t *testing.T) {
 	for _, label := range []string{"repo-issue-here", "repo-pr-here", "repo-x", "repo-one-row"} {
 		exec(`INSERT INTO repos (id, org_id, repo, provider, last_synced) VALUES (?,?,?,?,?)`, repoUUID(label), projectReachTypeOrg, "acme/"+label, "github", at)
 	}
-	exec(`INSERT INTO teams (id, name, description, updated_at, org_id, provider, project_keys, is_active) VALUES (?, ?, NULL, ?, ?, ?, [], ?)`,
-		teamID, teamID, at, projectReachTypeOrg, "linear", uint8(1))
+	exec(`INSERT INTO teams (id, name, description, updated_at, org_id, provider, project_keys, is_active, last_synced) VALUES (?, ?, NULL, ?, ?, ?, [], ?, ?)`,
+		teamID, teamID, at, projectReachTypeOrg, "linear", uint8(1), at)
 	for _, project := range []string{owned, other} {
-		exec(`INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, url, updated_at) VALUES (?,?,?,?,?,?,?,?,?)`,
-			project, projectReachTypeOrg, "linear", nil, project, uint8(1), "active", "", at)
+		exec(`INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, url, updated_at, last_synced) VALUES (?,?,?,?,?,?,?,?,?, ?)`,
+			project, projectReachTypeOrg, "linear", nil, project, uint8(1), "active", "", at, at)
 	}
-	exec(`INSERT INTO team_project_ownership (org_id, provider, team_id, project_id, project_key, source, valid_from, valid_to, updated_at) VALUES (?,?,?,?,?,?,?,?,?)`,
-		projectReachTypeOrg, "linear", teamID, owned, nil, "native", ts(2026, 1, 1, 0, 0, 0), nil, at)
+	exec(`INSERT INTO team_project_ownership (org_id, provider, team_id, project_id, project_key, source, valid_from, valid_to, updated_at, last_synced) VALUES (?,?,?,?,?,?,?,?,?, ?)`,
+		projectReachTypeOrg, "linear", teamID, owned, nil, "native", ts(2026, 1, 1, 0, 0, 0), nil, at, at)
 	// Two rows per id (different repo_id keeps both): one in the owned project
 	// and one in another project, of opposite types.
 	row := func(id, repoLabel, project, itemType string) {

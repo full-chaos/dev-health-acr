@@ -106,14 +106,14 @@ func measureProjectReachedRead(t *testing.T, ctx context.Context, query contextp
 		exec(`INSERT INTO repos (id, org_id, repo, provider, last_synced) VALUES (?,?,?,?,?)`, repoUUID(label), org, "acme/"+label, "github", at)
 	}
 	for _, team := range []string{teamID, otherTeamID} {
-		exec(`INSERT INTO teams (id, name, description, updated_at, org_id, provider, project_keys, is_active) VALUES (?, ?, NULL, ?, ?, ?, [], ?)`,
-			team, team, at, org, "linear", uint8(1))
+		exec(`INSERT INTO teams (id, name, description, updated_at, org_id, provider, project_keys, is_active, last_synced) VALUES (?, ?, NULL, ?, ?, ?, [], ?, ?)`,
+			team, team, at, org, "linear", uint8(1), at)
 	}
 	for _, owned := range []struct{ team, project string }{{teamID, project}, {otherTeamID, otherProject}} {
-		exec(`INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, url, updated_at) VALUES (?,?,?,?,?,?,?,?,?)`,
-			owned.project, org, "linear", nil, owned.project, uint8(1), "active", "", at)
-		exec(`INSERT INTO team_project_ownership (org_id, provider, team_id, project_id, project_key, source, valid_from, valid_to, updated_at) VALUES (?,?,?,?,?,?,?,?,?)`,
-			org, "linear", owned.team, owned.project, nil, "native", ts(2026, 1, 1, 0, 0, 0), nil, at)
+		exec(`INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, url, updated_at, last_synced) VALUES (?,?,?,?,?,?,?,?,?, ?)`,
+			owned.project, org, "linear", nil, owned.project, uint8(1), "active", "", at, at)
+		exec(`INSERT INTO team_project_ownership (org_id, provider, team_id, project_id, project_key, source, valid_from, valid_to, updated_at, last_synced) VALUES (?,?,?,?,?,?,?,?,?, ?)`,
+			org, "linear", owned.team, owned.project, nil, "native", ts(2026, 1, 1, 0, 0, 0), nil, at, at)
 	}
 	for _, item := range []struct{ id, project string }{{reachedItem, project}, {weakItem, project}, {otherTeamItem, otherProject}, {noProjectItem, ""}} {
 		exec(`INSERT INTO work_items (work_item_id, repo_id, org_id, title, status, url, updated_at, parent_id, provider, project_id, completed_at) VALUES (?, ?, ?, ?, 'open', '', ?, '', 'linear', ?, NULL)`,
@@ -335,12 +335,12 @@ func assertIdentityEdgeCaseLinkRowsIdentical(t *testing.T, ctx context.Context, 
 		}
 	}
 	exec(`INSERT INTO repos (id, org_id, repo, provider, last_synced) VALUES (?,?,?,?,?)`, repoUUID("repo-empty-id"), org, "acme/repo-empty-id", "github", at)
-	exec(`INSERT INTO teams (id, name, description, updated_at, org_id, provider, project_keys, is_active) VALUES (?, ?, NULL, ?, ?, ?, [], ?)`,
-		teamID, teamID, at, org, "linear", uint8(1))
-	exec(`INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, url, updated_at) VALUES (?,?,?,?,?,?,?,?,?)`,
-		"", org, "linear", nil, "empty id", uint8(1), "active", "", at)
-	exec(`INSERT INTO team_project_ownership (org_id, provider, team_id, project_id, project_key, source, valid_from, valid_to, updated_at) VALUES (?,?,?,?,?,?,?,?,?)`,
-		org, "linear", teamID, "", nil, "native", ts(2026, 1, 1, 0, 0, 0), nil, at)
+	exec(`INSERT INTO teams (id, name, description, updated_at, org_id, provider, project_keys, is_active, last_synced) VALUES (?, ?, NULL, ?, ?, ?, [], ?, ?)`,
+		teamID, teamID, at, org, "linear", uint8(1), at)
+	exec(`INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, url, updated_at, last_synced) VALUES (?,?,?,?,?,?,?,?,?, ?)`,
+		"", org, "linear", nil, "empty id", uint8(1), "active", "", at, at)
+	exec(`INSERT INTO team_project_ownership (org_id, provider, team_id, project_id, project_key, source, valid_from, valid_to, updated_at, last_synced) VALUES (?,?,?,?,?,?,?,?,?, ?)`,
+		org, "linear", teamID, "", nil, "native", ts(2026, 1, 1, 0, 0, 0), nil, at, at)
 	exec(`INSERT INTO work_items (work_item_id, repo_id, org_id, title, status, url, updated_at, parent_id, provider, project_id, completed_at) VALUES (?, ?, ?, ?, 'open', '', ?, '', 'linear', '', NULL)`,
 		"i-empty-id", repoUUID("repo-empty-id"), org, "title", at)
 	exec(`INSERT INTO git_pull_requests (repo_id, org_id, number, title, state, last_synced, created_at, merged_at, closed_at, head_branch, body) VALUES (?,?,?,?,?,?,?,NULL,NULL,?,?)`,
@@ -348,11 +348,11 @@ func assertIdentityEdgeCaseLinkRowsIdentical(t *testing.T, ctx context.Context, 
 	exec(`INSERT INTO work_graph_issue_pr (repo_id, work_item_id, pr_number, confidence, provenance, evidence, last_synced, org_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
 		repoUUID("repo-empty-id"), "i-empty-id", uint32(7), float32(1), "native", "", at, org)
 	for _, id := range []string{"dup-a", "dup-b"} {
-		exec(`INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, url, updated_at) VALUES (?,?,?,?,?,?,?,?,?)`,
-			id, org, "linear", "DUPKEY", id, uint8(1), "active", "", at)
+		exec(`INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, url, updated_at, last_synced) VALUES (?,?,?,?,?,?,?,?,?, ?)`,
+			id, org, "linear", "DUPKEY", id, uint8(1), "active", "", at, at)
 	}
-	exec(`INSERT INTO team_project_ownership (org_id, provider, team_id, project_id, project_key, source, valid_from, valid_to, updated_at) VALUES (?,?,?,?,?,?,?,?,?)`,
-		org, "linear", teamID, "dup-a", "DUPKEY", "native", ts(2026, 1, 1, 0, 0, 0), nil, at)
+	exec(`INSERT INTO team_project_ownership (org_id, provider, team_id, project_id, project_key, source, valid_from, valid_to, updated_at, last_synced) VALUES (?,?,?,?,?,?,?,?,?, ?)`,
+		org, "linear", teamID, "dup-a", "DUPKEY", "native", ts(2026, 1, 1, 0, 0, 0), nil, at, at)
 	for _, item := range []struct {
 		id, project string
 		number      uint32

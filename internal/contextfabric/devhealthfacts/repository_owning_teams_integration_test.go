@@ -18,8 +18,8 @@ func TestRepositoryIdentityFactCarriesItsCurrentOwningTeams(t *testing.T) {
 		id, name string
 		active   uint8
 	}{{"team-a", "Alpha", 1}, {"team-b", "Beta", 1}, {"team-off", "Dormant", 0}, {"team-old", "Former", 1}} {
-		f.exec("team "+team.id, `INSERT INTO teams (id, name, description, updated_at, org_id, provider, native_team_key, is_active) VALUES (?,?,?,?,?,?,?,?)`,
-			team.id, team.name, "", f.at, f.orgID, "github", team.id, team.active)
+		f.exec("team "+team.id, `INSERT INTO teams (id, name, description, updated_at, org_id, provider, native_team_key, is_active, last_synced) VALUES (?,?,?,?,?,?,?,?, ?)`,
+			team.id, team.name, "", f.at, f.orgID, "github", team.id, team.active, f.at)
 	}
 	for _, label := range []string{"shared", "solo", "unowned", "byname"} {
 		f.exec("repo "+label, `INSERT INTO repos (id, org_id, repo, provider, last_synced) VALUES (?,?,?,?,?)`,

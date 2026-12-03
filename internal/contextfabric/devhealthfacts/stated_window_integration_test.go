@@ -64,10 +64,10 @@ func statedWindowFixture(t *testing.T, ctx context.Context, org string) []contex
 	} {
 		day := statedWindowDay(side.days)
 		at := day.Add(6 * time.Hour)
-		exec(`INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, url, updated_at) VALUES (?,?,?,?,?,?,?,?,?)`,
-			side.scope, org, "github", side.scope, side.scope, uint8(1), "active", "", synced)
-		exec(`INSERT INTO team_project_ownership (org_id, provider, team_id, project_id, project_key, source, valid_from, valid_to, updated_at) VALUES (?,?,?,?,?,?,?,?,?)`,
-			org, "github", side.team, side.scope, side.scope, "native", synced, nil, synced)
+		exec(`INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, url, updated_at, last_synced) VALUES (?,?,?,?,?,?,?,?,?, ?)`,
+			side.scope, org, "github", side.scope, side.scope, uint8(1), "active", "", synced, synced)
+		exec(`INSERT INTO team_project_ownership (org_id, provider, team_id, project_id, project_key, source, valid_from, valid_to, updated_at, last_synced) VALUES (?,?,?,?,?,?,?,?,?, ?)`,
+			org, "github", side.team, side.scope, side.scope, "native", synced, nil, synced, synced)
 		exec(`INSERT INTO repos (id, org_id, repo, provider, last_synced) VALUES (?, ?, ?, ?, ?)`, side.repo, org, "acme/"+side.team, "github", synced)
 		exec(`INSERT INTO team_repo_ownership (org_id, provider, team_id, repo_id, repo_full_name, match_type, source, is_primary, specificity, priority, valid_from, valid_to, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)`,
 			org, "github", side.team, side.repo, "acme/"+side.team, "exact", "native", uint8(1), uint16(1), int32(1), synced, nil, synced)

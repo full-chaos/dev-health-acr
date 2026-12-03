@@ -32,8 +32,8 @@ func TestStoredHistorySpanCountsGatedUnitsAgainstRealClickHouse(t *testing.T) {
 	}
 	a := repoUUID("repo-a")
 	exec(`INSERT INTO repos (id, org_id, repo, provider, last_synced) VALUES (?,?,?,?,?)`, a, orgID, "acme/repo-a", "github", at)
-	exec(`INSERT INTO teams (id, name, description, updated_at, org_id, provider, project_keys, is_active) VALUES (?, ?, NULL, ?, ?, ?, [], ?)`,
-		"team-a", "team-a", at, orgID, "linear", uint8(1))
+	exec(`INSERT INTO teams (id, name, description, updated_at, org_id, provider, project_keys, is_active, last_synced) VALUES (?, ?, NULL, ?, ?, ?, [], ?, ?)`,
+		"team-a", "team-a", at, orgID, "linear", uint8(1), at)
 	exec(`INSERT INTO team_repo_ownership (org_id, provider, team_id, repo_id, repo_full_name, match_type, source, is_primary, specificity, priority, valid_from, valid_to, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)`,
 		orgID, "linear", "team-a", a, "acme/repo-a", "exact", "native", uint8(1), uint16(100), int32(0), ts(2025, 1, 1, 0, 0, 0), nil, at)
 	prior := map[string]float64{"feature_delivery": 0.2, "operational": 0.2, "maintenance": 0.2, "quality": 0.2, "risk": 0.2}

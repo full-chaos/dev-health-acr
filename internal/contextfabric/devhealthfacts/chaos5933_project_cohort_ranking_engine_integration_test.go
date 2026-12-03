@@ -125,12 +125,12 @@ func seedProjectCohort(t *testing.T, ctx context.Context, direct clickhousedrive
 		projectID := "proj-" + strings.ToLower(cell.key)
 		teamID := "team-" + strings.ToLower(cell.key)
 		repoLabel := "repo-" + strings.ToLower(cell.key)
-		exec("project", `INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, url, updated_at) VALUES (?,?,?,?,?,?,?,?,?)`,
-			projectID, orgID, "linear", cell.key, "Project "+cell.key, uint8(1), "active", "", epoch)
-		exec("team", `INSERT INTO teams (id, name, description, updated_at, org_id, provider, project_keys, is_active) VALUES (?, ?, NULL, ?, ?, ?, [], ?)`,
-			teamID, teamID, epoch, orgID, "linear", uint8(1))
-		exec("team_project_ownership", `INSERT INTO team_project_ownership (org_id, provider, team_id, project_id, project_key, source, valid_from, valid_to, updated_at) VALUES (?,?,?,?,?,?,?,?,?)`,
-			orgID, "linear", teamID, projectID, cell.key, "native", epoch, nil, epoch)
+		exec("project", `INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, url, updated_at, last_synced) VALUES (?,?,?,?,?,?,?,?,?, ?)`,
+			projectID, orgID, "linear", cell.key, "Project "+cell.key, uint8(1), "active", "", epoch, epoch)
+		exec("team", `INSERT INTO teams (id, name, description, updated_at, org_id, provider, project_keys, is_active, last_synced) VALUES (?, ?, NULL, ?, ?, ?, [], ?, ?)`,
+			teamID, teamID, epoch, orgID, "linear", uint8(1), epoch)
+		exec("team_project_ownership", `INSERT INTO team_project_ownership (org_id, provider, team_id, project_id, project_key, source, valid_from, valid_to, updated_at, last_synced) VALUES (?,?,?,?,?,?,?,?,?, ?)`,
+			orgID, "linear", teamID, projectID, cell.key, "native", epoch, nil, epoch, epoch)
 		exec("repo", `INSERT INTO repos (id, org_id, repo, provider, last_synced) VALUES (?,?,?,?,?)`,
 			repoUUID(repoLabel), orgID, "acme/"+repoLabel, "github", workAt)
 		exec("team_repo_ownership", `INSERT INTO team_repo_ownership (org_id, provider, team_id, repo_id, repo_full_name, match_type, source, is_primary, specificity, priority, valid_from, valid_to, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)`,

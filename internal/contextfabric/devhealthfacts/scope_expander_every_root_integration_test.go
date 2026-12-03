@@ -59,20 +59,20 @@ func seedEveryRootFixture(t *testing.T, ctx context.Context, direct clickhousedr
 		exec(`INSERT INTO repos (id, org_id, repo, provider, last_synced) VALUES (?,?,?,?,?)`, repo.id, orgID, repo.slug, "github", at)
 	}
 	for _, team := range []string{"A", "B", "C"} {
-		exec(`INSERT INTO teams (id, name, description, updated_at, org_id, provider, project_keys, is_active) VALUES (?, ?, NULL, ?, ?, ?, [], ?)`,
-			team, team, at, orgID, "linear", uint8(1))
+		exec(`INSERT INTO teams (id, name, description, updated_at, org_id, provider, project_keys, is_active, last_synced) VALUES (?, ?, NULL, ?, ?, ?, [], ?, ?)`,
+			team, team, at, orgID, "linear", uint8(1), at)
 	}
 	for _, own := range []struct{ team, repo, slug string }{{"A", f.shared, "acme/shared"}, {"B", f.shared, "acme/shared"}, {"C", f.shared, "acme/shared"}, {"A", f.own, "acme/own"}} {
 		exec(`INSERT INTO team_repo_ownership (org_id, provider, team_id, repo_id, repo_full_name, match_type, source, is_primary, specificity, priority, valid_from, valid_to, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)`,
 			orgID, "linear", own.team, own.repo, own.slug, "exact", "native", uint8(1), uint16(100), int32(0), since, nil, at)
 	}
 	for _, project := range []string{"P", "Q", "R"} {
-		exec(`INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, url, updated_at) VALUES (?,?,?,?,?,?,?,?,?)`,
-			project, orgID, "linear", nil, "Project "+project, uint8(1), "active", "", at)
+		exec(`INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, url, updated_at, last_synced) VALUES (?,?,?,?,?,?,?,?,?, ?)`,
+			project, orgID, "linear", nil, "Project "+project, uint8(1), "active", "", at, at)
 	}
 	for _, own := range []struct{ team, project string }{{"A", "P"}, {"B", "P"}, {"C", "P"}, {"A", "Q"}} {
-		exec(`INSERT INTO team_project_ownership (org_id, provider, team_id, project_id, project_key, source, valid_from, valid_to, updated_at) VALUES (?,?,?,?,?,?,?,?,?)`,
-			orgID, "linear", own.team, own.project, nil, "native", since, nil, at)
+		exec(`INSERT INTO team_project_ownership (org_id, provider, team_id, project_id, project_key, source, valid_from, valid_to, updated_at, last_synced) VALUES (?,?,?,?,?,?,?,?,?, ?)`,
+			orgID, "linear", own.team, own.project, nil, "native", since, nil, at, at)
 	}
 	for _, item := range []struct{ id, project string }{{"issue-P", "P"}, {"issue-Q", "Q"}, {"issue-R", "R"}, {"item-both", ""}, {"item-both-blocker", ""}} {
 		exec(`INSERT INTO work_items (work_item_id, repo_id, org_id, provider, title, status, url, parent_id, project_id, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,

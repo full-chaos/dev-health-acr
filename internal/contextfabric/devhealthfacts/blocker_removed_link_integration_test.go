@@ -51,8 +51,8 @@ func TestRemovedBlockerLinksAreNotCountedOnRealClickHouse(t *testing.T) {
 	exec(`INSERT INTO repos (id, org_id, repo, provider, last_synced) VALUES (?,?,?,?,?)`, repoUUID("repo-rel"), removedLinkOrg, "acme/repo-rel", "github", at)
 	exec(`INSERT INTO git_pull_requests (repo_id, org_id, number, title, state, last_synced, created_at, merged_at, closed_at, head_branch, body) VALUES (?,?,?,?,?,?,?,NULL,NULL,?,?)`,
 		repoUUID("repo-rel"), removedLinkOrg, uint32(1), "pr", "open", at, at, "feature", "")
-	exec(`INSERT INTO teams (id, name, description, updated_at, org_id, provider, project_keys, is_active) VALUES (?, ?, NULL, ?, ?, ?, [], ?)`,
-		"team-rel", "team-rel", at, removedLinkOrg, "linear", uint8(1))
+	exec(`INSERT INTO teams (id, name, description, updated_at, org_id, provider, project_keys, is_active, last_synced) VALUES (?, ?, NULL, ?, ?, ?, [], ?, ?)`,
+		"team-rel", "team-rel", at, removedLinkOrg, "linear", uint8(1), at)
 	exec(`INSERT INTO team_repo_ownership (org_id, provider, team_id, repo_id, repo_full_name, match_type, source, is_primary, specificity, priority, valid_from, valid_to, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)`,
 		removedLinkOrg, "linear", "team-rel", repoUUID("repo-rel"), "acme/repo-rel", "exact", "native", uint8(1), uint16(100), int32(0), ts(2026, 1, 1, 0, 0, 0), nil, at)
 

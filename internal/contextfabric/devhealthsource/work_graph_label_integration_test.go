@@ -68,8 +68,8 @@ func seedWorkGraphLabelRows(t *testing.T, ctx context.Context, direct interface 
 	edge("e-pr-linked-jira", "pr", wgRepo+"#pr311", "issue", "PROJ-6", "implements", "")
 	// A repository-less issue whose project is owned by a team that owns the scoped repository.
 	workItem("PROJ-7", wgNilRepo, "Jira issue in an owned project", "jira", wgProject)
-	exec(`INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, url, updated_at) VALUES (?, ?, 'jira', 'OWN', 'owned', 1, 'started', '', ?)`, wgProject, wgOrg, now)
-	exec(`INSERT INTO team_project_ownership (org_id, provider, team_id, project_id, project_key, source, valid_from, valid_to, updated_at) VALUES (?, 'jira', 'team-own', ?, 'OWN', 'native', ?, NULL, ?)`, wgOrg, wgProject, now.Add(-48*time.Hour), now)
+	exec(`INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, url, updated_at, last_synced) VALUES (?, ?, 'jira', 'OWN', 'owned', 1, 'started', '', ?, ?)`, wgProject, wgOrg, now, now)
+	exec(`INSERT INTO team_project_ownership (org_id, provider, team_id, project_id, project_key, source, valid_from, valid_to, updated_at, last_synced) VALUES (?, 'jira', 'team-own', ?, 'OWN', 'native', ?, NULL, ?, ?)`, wgOrg, wgProject, now.Add(-48*time.Hour), now, now)
 	exec(`INSERT INTO team_repo_ownership (org_id, provider, team_id, repo_id, repo_full_name, match_type, source, is_primary, specificity, priority, valid_from, valid_to, updated_at) VALUES (?, 'github', 'team-own', ?, 'acme/deploy-service', 'exact', 'native', 1, 100, 0, ?, NULL, ?)`, wgOrg, wgRepo, now.Add(-48*time.Hour), now)
 	edge("e-owned-project-jira", "pr", wgRepo+"#pr311", "issue", "PROJ-7", "implements", "")
 	// Not served: every writer gives a pull-request-sourced edge the repo_id of the

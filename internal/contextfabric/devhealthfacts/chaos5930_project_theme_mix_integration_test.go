@@ -87,22 +87,22 @@ func TestProjectThemeMixAgainstRealClickHouse(t *testing.T) {
 
 	seedProject := func(id, orgID string) {
 		t.Helper()
-		if err := direct.Exec(ctx, `INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, url, updated_at) VALUES (?,?,?,?,?,?,?,?,?)`,
-			id, orgID, "linear", nil, "Project "+id, uint8(1), "active", "", at); err != nil {
+		if err := direct.Exec(ctx, `INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, url, updated_at, last_synced) VALUES (?,?,?,?,?,?,?,?,?, ?)`,
+			id, orgID, "linear", nil, "Project "+id, uint8(1), "active", "", at, at); err != nil {
 			t.Fatalf("seed project %s: %v", id, err)
 		}
 	}
 	seedTeam := func(id, orgID, name string) {
 		t.Helper()
-		if err := direct.Exec(ctx, `INSERT INTO teams (id, name, description, updated_at, org_id, provider, project_keys, is_active) VALUES (?, ?, NULL, ?, ?, ?, [], ?)`,
-			id, name, at, orgID, "linear", uint8(1)); err != nil {
+		if err := direct.Exec(ctx, `INSERT INTO teams (id, name, description, updated_at, org_id, provider, project_keys, is_active, last_synced) VALUES (?, ?, NULL, ?, ?, ?, [], ?, ?)`,
+			id, name, at, orgID, "linear", uint8(1), at); err != nil {
 			t.Fatalf("seed team %s: %v", id, err)
 		}
 	}
 	seedProjectOwnership := func(orgID, teamID, projectID string) {
 		t.Helper()
-		if err := direct.Exec(ctx, `INSERT INTO team_project_ownership (org_id, provider, team_id, project_id, project_key, source, valid_from, valid_to, updated_at) VALUES (?,?,?,?,?,?,?,?,?)`,
-			orgID, "linear", teamID, projectID, nil, "native", at, nil, at); err != nil {
+		if err := direct.Exec(ctx, `INSERT INTO team_project_ownership (org_id, provider, team_id, project_id, project_key, source, valid_from, valid_to, updated_at, last_synced) VALUES (?,?,?,?,?,?,?,?,?, ?)`,
+			orgID, "linear", teamID, projectID, nil, "native", at, nil, at, at); err != nil {
 			t.Fatalf("seed team_project_ownership team=%s project=%s: %v", teamID, projectID, err)
 		}
 	}
@@ -511,8 +511,8 @@ func TestProjectThemeMixAgainstRealClickHouse(t *testing.T) {
 		ownedSince := ts(2025, 1, 1, 0, 0, 0)
 		seedProject("proj-window", orgID)
 		seedTeam("team-window", orgID, "Team Window")
-		if err := direct.Exec(ctx, `INSERT INTO team_project_ownership (org_id, provider, team_id, project_id, project_key, source, valid_from, valid_to, updated_at) VALUES (?,?,?,?,?,?,?,?,?)`,
-			orgID, "linear", "team-window", "proj-window", nil, "native", ownedSince, nil, ownedSince); err != nil {
+		if err := direct.Exec(ctx, `INSERT INTO team_project_ownership (org_id, provider, team_id, project_id, project_key, source, valid_from, valid_to, updated_at, last_synced) VALUES (?,?,?,?,?,?,?,?,?, ?)`,
+			orgID, "linear", "team-window", "proj-window", nil, "native", ownedSince, nil, ownedSince, ownedSince); err != nil {
 			t.Fatalf("seed team_project_ownership: %v", err)
 		}
 		seedRepo("repo-window", orgID)
@@ -757,16 +757,16 @@ func TestProjectThemeMixReportsThroughReaderInstrumentation(t *testing.T) {
 	at := ts(2026, 9, 18, 0, 0, 0)
 
 	const orgID = "org-instrumentation"
-	if err := direct.Exec(ctx, `INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, url, updated_at) VALUES (?,?,?,?,?,?,?,?,?)`,
-		"proj-instr", orgID, "linear", nil, "Project instr", uint8(1), "active", "", at); err != nil {
+	if err := direct.Exec(ctx, `INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, url, updated_at, last_synced) VALUES (?,?,?,?,?,?,?,?,?, ?)`,
+		"proj-instr", orgID, "linear", nil, "Project instr", uint8(1), "active", "", at, at); err != nil {
 		t.Fatalf("seed project: %v", err)
 	}
-	if err := direct.Exec(ctx, `INSERT INTO teams (id, name, description, updated_at, org_id, provider, project_keys, is_active) VALUES (?, ?, NULL, ?, ?, ?, [], ?)`,
-		"team-instr", "Team Instr", at, orgID, "linear", uint8(1)); err != nil {
+	if err := direct.Exec(ctx, `INSERT INTO teams (id, name, description, updated_at, org_id, provider, project_keys, is_active, last_synced) VALUES (?, ?, NULL, ?, ?, ?, [], ?, ?)`,
+		"team-instr", "Team Instr", at, orgID, "linear", uint8(1), at); err != nil {
 		t.Fatalf("seed team: %v", err)
 	}
-	if err := direct.Exec(ctx, `INSERT INTO team_project_ownership (org_id, provider, team_id, project_id, project_key, source, valid_from, valid_to, updated_at) VALUES (?,?,?,?,?,?,?,?,?)`,
-		orgID, "linear", "team-instr", "proj-instr", nil, "native", at, nil, at); err != nil {
+	if err := direct.Exec(ctx, `INSERT INTO team_project_ownership (org_id, provider, team_id, project_id, project_key, source, valid_from, valid_to, updated_at, last_synced) VALUES (?,?,?,?,?,?,?,?,?, ?)`,
+		orgID, "linear", "team-instr", "proj-instr", nil, "native", at, nil, at, at); err != nil {
 		t.Fatalf("seed team_project_ownership: %v", err)
 	}
 	repoID := repoUUID("repo-instr")

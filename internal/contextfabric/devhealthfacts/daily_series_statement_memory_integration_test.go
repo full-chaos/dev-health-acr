@@ -40,9 +40,9 @@ func TestDailySeriesStatementMemoryStaysUnderTheCeilingOnRealClickHouse(t *testi
 		if i < requested {
 			workScopeID = fmt.Sprintf("proj-%03d", i)
 			projectKey := fmt.Sprintf("P%03d", i)
-			dailySeriesExec(t, ctx, direct, `INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, url, updated_at) VALUES ('`+workScopeID+`', '`+orgID+`', 'linear', '`+projectKey+`', 'Project', 1, 'active', '', toDateTime('2026-01-01 00:00:00'))`)
-			dailySeriesExec(t, ctx, direct, `INSERT INTO teams (id, name, description, updated_at, org_id, provider, project_keys, is_active) VALUES ('`+teamID+`', '`+teamID+`', NULL, toDateTime('2026-01-01 00:00:00'), '`+orgID+`', 'linear', [], 1)`)
-			dailySeriesExec(t, ctx, direct, `INSERT INTO team_project_ownership (org_id, provider, team_id, project_id, project_key, source, valid_from, valid_to, updated_at) VALUES ('`+orgID+`', 'linear', '`+teamID+`', 'irrelevant', '`+projectKey+`', 'native', toDateTime('2026-01-01 00:00:00'), NULL, toDateTime('2026-01-01 00:00:00'))`)
+			dailySeriesExec(t, ctx, direct, `INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, url, updated_at, last_synced) VALUES ('`+workScopeID+`', '`+orgID+`', 'linear', '`+projectKey+`', 'Project', 1, 'active', '', toDateTime('2026-01-01 00:00:00'), toDateTime('2026-01-01 00:00:00'))`)
+			dailySeriesExec(t, ctx, direct, `INSERT INTO teams (id, name, description, updated_at, org_id, provider, project_keys, is_active, last_synced) VALUES ('`+teamID+`', '`+teamID+`', NULL, toDateTime('2026-01-01 00:00:00'), '`+orgID+`', 'linear', [], 1, toDateTime('2026-01-01 00:00:00'))`)
+			dailySeriesExec(t, ctx, direct, `INSERT INTO team_project_ownership (org_id, provider, team_id, project_id, project_key, source, valid_from, valid_to, updated_at, last_synced) VALUES ('`+orgID+`', 'linear', '`+teamID+`', 'irrelevant', '`+projectKey+`', 'native', toDateTime('2026-01-01 00:00:00'), NULL, toDateTime('2026-01-01 00:00:00'), toDateTime('2026-01-01 00:00:00'))`)
 			teams = append(teams, teamSubject(teamID))
 			projects = append(projects, projectSubject("linear", workScopeID))
 		}

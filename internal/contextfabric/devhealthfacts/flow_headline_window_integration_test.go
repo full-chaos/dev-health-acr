@@ -171,8 +171,8 @@ func TestFlowHeadlineNamesTheWindowProjectAgainstRealClickHouse(t *testing.T) {
 	query, direct := sharedClickHouseFixture(t)
 	providers := devhealthfacts.NewProviders(query)
 	const orgID = "org-flow-headline-project"
-	if err := direct.Exec(ctx, `INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, url, updated_at) VALUES (?,?,?,?,?,?,?,?,?)`,
-		"proj-headline", orgID, "linear", "HEADLINE", "Project", uint8(1), "active", "", ts(2026, 1, 1, 0, 0, 0)); err != nil {
+	if err := direct.Exec(ctx, `INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, url, updated_at, last_synced) VALUES (?,?,?,?,?,?,?,?,?, ?)`,
+		"proj-headline", orgID, "linear", "HEADLINE", "Project", uint8(1), "active", "", ts(2026, 1, 1, 0, 0, 0), ts(2026, 1, 1, 0, 0, 0)); err != nil {
 		t.Fatalf("seed projects row: %v", err)
 	}
 	seed := func(day time.Time, teamID string, started, completed uint32) {

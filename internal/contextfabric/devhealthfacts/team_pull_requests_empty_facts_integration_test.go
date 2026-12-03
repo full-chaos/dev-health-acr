@@ -55,8 +55,8 @@ func TestDirectReadPullRequestsForSeveralTeamsServesCountsByStateNotOneFactPerPu
 		}
 	}
 	const project = "prrows-project"
-	exec(`INSERT INTO projects (id, org_id, name, project_key, provider, state, url, is_active, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-		project, orgID, "PR rows", project, "jira", "", "", uint8(1), at)
+	exec(`INSERT INTO projects (id, org_id, name, project_key, provider, state, url, is_active, updated_at, last_synced) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		project, orgID, "PR rows", project, "jira", "", "", uint8(1), at, at)
 	exec(`INSERT INTO work_items (work_item_id, repo_id, org_id, title, status, url, parent_id, project_id, updated_at, provider) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 		"WI-LINKED", repos[0], orgID, "linked", "open", "", "", project, at, "jira")
 	seedIssueLink(t, ctx, direct, orgID, "WI-LINKED", repos[0], 900, "native", at)
@@ -221,10 +221,10 @@ func TestTeamPullRequestStatesProjectReachedCountLinkedPullRequestsAsOfTheInstan
 	const team, project, item = "REACH-TEAM", "reach-project", "WI-REACH"
 	reached := repoUUID("reach-only")
 	exec(`INSERT INTO repos (id, org_id, repo, provider, last_synced) VALUES (?, ?, ?, ?, ?)`, reached, orgID, "acme/reach-only", "github", at)
-	exec(`INSERT INTO teams (id, name, description, updated_at, org_id, provider, project_keys, is_active) VALUES (?, ?, NULL, ?, ?, ?, [], ?)`, team, team, at, orgID, "linear", uint8(1))
-	exec(`INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, url, updated_at) VALUES (?,?,?,?,?,?,?,?,?)`, project, orgID, "linear", nil, project, uint8(1), "active", "", at)
-	exec(`INSERT INTO team_project_ownership (org_id, provider, team_id, project_id, project_key, source, valid_from, valid_to, updated_at) VALUES (?,?,?,?,?,?,?,?,?)`,
-		orgID, "linear", team, project, nil, "native", at.Add(-48*time.Hour), nil, at)
+	exec(`INSERT INTO teams (id, name, description, updated_at, org_id, provider, project_keys, is_active, last_synced) VALUES (?, ?, NULL, ?, ?, ?, [], ?, ?)`, team, team, at, orgID, "linear", uint8(1), at)
+	exec(`INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, url, updated_at, last_synced) VALUES (?,?,?,?,?,?,?,?,?, ?)`, project, orgID, "linear", nil, project, uint8(1), "active", "", at, at)
+	exec(`INSERT INTO team_project_ownership (org_id, provider, team_id, project_id, project_key, source, valid_from, valid_to, updated_at, last_synced) VALUES (?,?,?,?,?,?,?,?,?, ?)`,
+		orgID, "linear", team, project, nil, "native", at.Add(-48*time.Hour), nil, at, at)
 	exec(`INSERT INTO work_items (work_item_id, repo_id, org_id, title, status, url, updated_at, parent_id, provider, project_id, completed_at) VALUES (?, ?, ?, ?, 'open', '', ?, '', 'linear', ?, NULL)`,
 		item, reached, orgID, "linked", at, project)
 	for number := uint32(1); number <= 2; number++ {

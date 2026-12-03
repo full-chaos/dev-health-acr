@@ -135,12 +135,12 @@ func newAuthzPathsFixture(t *testing.T) authzPathsFixture {
 	seed(`INSERT INTO repos (id, org_id, repo, provider, last_synced) VALUES (?, ?, ?, ?, ?), (?, ?, ?, ?, ?)`,
 		authzPathsRepoG, authzPathsOrg, authzPathsSlugG, "github", at,
 		authzPathsRepoN, authzPathsOrg, authzPathsSlugN, "github", at)
-	seed(`INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, url, updated_at) VALUES (?, ?, ?, NULL, ?, 1, 'started', '', ?), (?, ?, ?, NULL, ?, 1, 'started', '', ?)`,
-		authzPathsProjectP, authzPathsOrg, "linear", "P", at,
-		authzPathsProjectQ, authzPathsOrg, "linear", "Q", at)
-	seed(`INSERT INTO team_project_ownership (org_id, provider, team_id, project_id, project_key, source, valid_from, valid_to, updated_at) VALUES (?, 'linear', 'team-g', ?, NULL, 'native', ?, NULL, ?), (?, 'linear', 'team-n', ?, NULL, 'native', ?, NULL, ?)`,
-		authzPathsOrg, authzPathsProjectP, at, at,
-		authzPathsOrg, authzPathsProjectQ, at, at)
+	seed(`INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, url, updated_at, last_synced) VALUES (?, ?, ?, NULL, ?, 1, 'started', '', ?, ?), (?, ?, ?, NULL, ?, 1, 'started', '', ?, ?)`,
+		authzPathsProjectP, authzPathsOrg, "linear", "P", at, at,
+		authzPathsProjectQ, authzPathsOrg, "linear", "Q", at, at)
+	seed(`INSERT INTO team_project_ownership (org_id, provider, team_id, project_id, project_key, source, valid_from, valid_to, updated_at, last_synced) VALUES (?, 'linear', 'team-g', ?, NULL, 'native', ?, NULL, ?, ?), (?, 'linear', 'team-n', ?, NULL, 'native', ?, NULL, ?, ?)`,
+		authzPathsOrg, authzPathsProjectP, at, at, at,
+		authzPathsOrg, authzPathsProjectQ, at, at, at)
 	seed(`INSERT INTO team_repo_ownership (org_id, provider, team_id, repo_id, repo_full_name, match_type, source, is_primary, specificity, priority, valid_from, valid_to, updated_at) VALUES (?, 'github', 'team-g', ?, ?, 'exact', 'inferred', 0, 0, 0, ?, NULL, ?), (?, 'github', 'team-n', ?, ?, 'exact', 'inferred', 0, 0, 0, ?, NULL, ?)`,
 		authzPathsOrg, authzPathsRepoG, authzPathsSlugG, at, at,
 		authzPathsOrg, authzPathsRepoN, authzPathsSlugN, at, at)
@@ -160,8 +160,8 @@ func newAuthzPathsFixture(t *testing.T) authzPathsFixture {
 	item("linear:q-projectless", zeroRepositoryID, "")
 	// q-projectless is a member of Q by a transition only; its own row names
 	// no project, so no project path can reach it.
-	seed(`INSERT INTO project_membership_transitions (org_id, repo_id, subject_kind, subject_id, provider, from_project_id, to_project_id, from_project_key, to_project_key, actor, occurred_at, last_synced, event_id) VALUES (?, ?, 'work_item', ?, 'linear', '', ?, '', 'Q', 'fixture', ?, ?, 'q-projectless-add')`,
-		authzPathsOrg, zeroRepositoryID, "linear:q-projectless", authzPathsProjectQ, at.Add(-time.Hour), at)
+	seed(`INSERT INTO project_membership_transitions (org_id, repo_id, subject_kind, subject_id, provider, from_project_id, to_project_id, from_project_key, to_project_key, actor, occurred_at, last_synced, event_id, ingested_at) VALUES (?, ?, 'work_item', ?, 'linear', '', ?, '', 'Q', 'fixture', ?, ?, 'q-projectless-add', ?)`,
+		authzPathsOrg, zeroRepositoryID, "linear:q-projectless", authzPathsProjectQ, at.Add(-time.Hour), at, at.Add(-time.Hour))
 	link := func(workItemID, repoID, provenance string, pr uint32) {
 		seed(`INSERT INTO work_graph_issue_pr (repo_id, work_item_id, pr_number, confidence, provenance, evidence, last_synced, org_id) VALUES (?, ?, ?, 1, ?, 'fixture', ?, ?)`,
 			repoID, workItemID, pr, provenance, at, authzPathsOrg)
@@ -374,7 +374,7 @@ func TestWorkItemAuthorizationPathsThroughEverySQLReader(t *testing.T) {
 		const projectR = "authz-proj-r"
 		bound := contextfabric.WorkItemMembershipCensusLimit + 1
 		for _, statement := range []string{
-			`INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, url, updated_at) VALUES ('` + projectR + `', '` + authzPathsOrg + `', 'linear', NULL, 'R', 1, 'started', '', now64(3))`,
+			`INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, url, updated_at, last_synced) VALUES ('` + projectR + `', '` + authzPathsOrg + `', 'linear', NULL, 'R', 1, 'started', '', now64(3), now64(3))`,
 			`INSERT INTO work_items (work_item_id, repo_id, org_id, title, status, url, updated_at, parent_id, provider, project_id) SELECT concat('linear:r-granted-', toString(number)), '` + authzPathsRepoG + `', '` + authzPathsOrg + `', 't', 'open', '', now64(3), '', 'linear', '` + projectR + `' FROM numbers(` + strconv.Itoa(bound+1) + `)`,
 			`INSERT INTO work_items (work_item_id, repo_id, org_id, title, status, url, updated_at, parent_id, provider, project_id) SELECT concat('linear:r-denied-', toString(number)), '` + authzPathsRepoN + `', '` + authzPathsOrg + `', 't', 'open', '', now64(3), '', 'linear', '` + projectR + `' FROM numbers(3)`,
 		} {

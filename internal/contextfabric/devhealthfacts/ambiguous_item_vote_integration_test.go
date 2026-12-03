@@ -21,12 +21,12 @@ func seedAmbiguousItemVote(t *testing.T, ctx context.Context, exec func(label, s
 	for _, team := range []string{"team-a", "team-b"} {
 		project := "proj-" + team[len("team-"):]
 		repo := "repo-" + team[len("team-"):]
-		exec("team "+team, `INSERT INTO teams (id, name, description, updated_at, org_id, provider, project_keys, is_active) VALUES (?, ?, NULL, ?, ?, ?, [], ?)`,
-			team, team, at, orgID, "linear", uint8(1))
-		exec("project "+project, `INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, url, updated_at) VALUES (?,?,?,?,?,?,?,?,?)`,
-			project, orgID, "linear", nil, project, uint8(1), "active", "", at)
-		exec("ownership "+project, `INSERT INTO team_project_ownership (org_id, provider, team_id, project_id, project_key, source, valid_from, valid_to, updated_at) VALUES (?,?,?,?,?,?,?,?,?)`,
-			orgID, "linear", team, project, nil, "native", at, nil, at)
+		exec("team "+team, `INSERT INTO teams (id, name, description, updated_at, org_id, provider, project_keys, is_active, last_synced) VALUES (?, ?, NULL, ?, ?, ?, [], ?, ?)`,
+			team, team, at, orgID, "linear", uint8(1), at)
+		exec("project "+project, `INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, url, updated_at, last_synced) VALUES (?,?,?,?,?,?,?,?,?, ?)`,
+			project, orgID, "linear", nil, project, uint8(1), "active", "", at, at)
+		exec("ownership "+project, `INSERT INTO team_project_ownership (org_id, provider, team_id, project_id, project_key, source, valid_from, valid_to, updated_at, last_synced) VALUES (?,?,?,?,?,?,?,?,?, ?)`,
+			orgID, "linear", team, project, nil, "native", at, nil, at, at)
 		exec("repo "+repo, `INSERT INTO repos (id, org_id, repo, provider, last_synced) VALUES (?,?,?,?,?)`,
 			repoUUID(repo), orgID, "acme/"+repo, "github", at)
 		exec("repo ownership "+repo, `INSERT INTO team_repo_ownership (org_id, provider, team_id, repo_id, repo_full_name, match_type, source, is_primary, specificity, priority, valid_from, valid_to, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)`,

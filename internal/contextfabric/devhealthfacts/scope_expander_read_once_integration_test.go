@@ -39,7 +39,7 @@ func TestScopedHistoricalStatementsReadTheCandidatesOnceOnRealClickHouse(t *test
 	ctx, direct, fixture := h.ctx, h.direct, h.fixture
 	since := time.Now().UTC().Add(-7 * 24 * time.Hour)
 	// devhealthschema:not-a-production-replica: test seed over tables the shared DDL creates; it declares no column, type or engine.
-	if err := direct.Exec(ctx, `INSERT INTO project_membership_transitions (org_id, source_id, repo_id, subject_kind, subject_id, provider, from_project_id, to_project_id, from_project_key, to_project_key, actor, occurred_at, last_synced, event_id) VALUES (?, NULL, ?, 'work_item', 'issue-Q', 'linear', '', 'Q', '', '', '', ?, ?, 'linear:issue-Q-add')`, fixture.orgID, fixture.shared, since, since); err != nil {
+	if err := direct.Exec(ctx, `INSERT INTO project_membership_transitions (org_id, source_id, repo_id, subject_kind, subject_id, provider, from_project_id, to_project_id, from_project_key, to_project_key, actor, occurred_at, last_synced, event_id, ingested_at) VALUES (?, NULL, ?, 'work_item', 'issue-Q', 'linear', '', 'Q', '', '', '', ?, ?, 'linear:issue-Q-add', ?)`, fixture.orgID, fixture.shared, since, since, since); err != nil {
 		t.Fatalf("seed: %v", err)
 	}
 	h.seedRequestedWorkItems(t, since, 0, 5000)
@@ -120,17 +120,17 @@ func seedReadOnceHistoricalCounts(t *testing.T, h *readOnceHarness, since time.T
 		{`INSERT INTO work_items (work_item_id, repo_id, org_id, provider, title, status, url, parent_id, project_id, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`, []any{"issue-H", f.shared, f.orgID, "linear", "issue H", "open", "", "", "", left}},
 		{`INSERT INTO git_pull_requests (repo_id, org_id, number, title, state, last_synced, created_at, merged_at, closed_at, head_branch, body) VALUES (?,?,?,?,?,?,?,NULL,NULL,?,?)`, []any{historyRepo, f.orgID, uint32(1), "pr", "open", since, since, "feature", ""}},
 		{`INSERT INTO work_graph_issue_pr (repo_id, work_item_id, pr_number, confidence, provenance, evidence, last_synced, org_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`, []any{historyRepo, "issue-H", uint32(1), float32(1), "native", "", since, f.orgID}},
-		{`INSERT INTO project_membership_transitions (org_id, source_id, repo_id, subject_kind, subject_id, provider, from_project_id, to_project_id, from_project_key, to_project_key, actor, occurred_at, last_synced, event_id) VALUES
-  (?, NULL, ?, 'work_item', 'issue-H', 'linear', '', 'P', '', '', '', ?, ?, 'linear:issue-H-add'),
-  (?, NULL, ?, 'work_item', 'issue-H', 'linear', 'P', '', '', '', '', ?, ?, 'linear:issue-H-remove'),
-  (?, NULL, ?, 'work_item', 'issue-D', 'linear', 'P', '', '', '', '', ?, ?, 'linear:issue-D-remove'),
-  (?, NULL, ?, 'work_item', 'issue-A', 'linear', '', 'P', '', '', '', ?, ?, 'linear:issue-A-add'),
-  (?, NULL, ?, 'work_item', 'issue-A', 'linear', '', 'P', '', '', '', ?, ?, 'linear:issue-A-add-again')`, []any{
-			f.orgID, f.shared, since, since,
-			f.orgID, f.shared, left, left,
-			f.orgID, f.shared, since, since,
-			f.orgID, f.shared, since, since,
-			f.orgID, f.shared, left, left,
+		{`INSERT INTO project_membership_transitions (org_id, source_id, repo_id, subject_kind, subject_id, provider, from_project_id, to_project_id, from_project_key, to_project_key, actor, occurred_at, last_synced, event_id, ingested_at) VALUES
+  (?, NULL, ?, 'work_item', 'issue-H', 'linear', '', 'P', '', '', '', ?, ?, 'linear:issue-H-add', ?),
+  (?, NULL, ?, 'work_item', 'issue-H', 'linear', 'P', '', '', '', '', ?, ?, 'linear:issue-H-remove', ?),
+  (?, NULL, ?, 'work_item', 'issue-D', 'linear', 'P', '', '', '', '', ?, ?, 'linear:issue-D-remove', ?),
+  (?, NULL, ?, 'work_item', 'issue-A', 'linear', '', 'P', '', '', '', ?, ?, 'linear:issue-A-add', ?),
+  (?, NULL, ?, 'work_item', 'issue-A', 'linear', '', 'P', '', '', '', ?, ?, 'linear:issue-A-add-again', ?)`, []any{
+			f.orgID, f.shared, since, since, since,
+			f.orgID, f.shared, left, left, left,
+			f.orgID, f.shared, since, since, since,
+			f.orgID, f.shared, since, since, since,
+			f.orgID, f.shared, left, left, left,
 		}},
 	} {
 		if err := h.direct.Exec(h.ctx, seed.sql, seed.args...); err != nil {

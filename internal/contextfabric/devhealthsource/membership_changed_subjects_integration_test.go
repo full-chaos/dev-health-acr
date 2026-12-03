@@ -31,8 +31,8 @@ func seedChangedSubjectsStore(t *testing.T, seed changedSeeder, subjects int) {
 	base := time.Date(2026, 9, 1, 0, 0, 0, 0, time.UTC)
 	seed("repo", `INSERT INTO repos (id, org_id, repo, provider, last_synced) VALUES (?, ?, 'acme/changed', 'linear', ?)`, changedRepo, changedOrg, base)
 	for i := 0; i < 12; i++ {
-		seed("project", `INSERT INTO projects (id, org_id, name, project_key, provider, state, url, is_active, updated_at) VALUES (?, ?, ?, '', 'linear', 'backlog', '', 1, ?)`,
-			changedProjectID(i), changedOrg, fmt.Sprintf("P%d", i), base)
+		seed("project", `INSERT INTO projects (id, org_id, name, project_key, provider, state, url, is_active, updated_at, last_synced) VALUES (?, ?, ?, '', 'linear', 'backlog', '', 1, ?, ?)`,
+			changedProjectID(i), changedOrg, fmt.Sprintf("P%d", i), base, base)
 	}
 	pid := func(expr string) string {
 		return fmt.Sprintf("concat('71000000-0000-4000-8000-', leftPad(toString(%s), 12, '0'))", expr)
@@ -92,7 +92,7 @@ func TestLiveMembershipStatementPrunedEqualsFull(t *testing.T) {
 	}
 	seedChangedSubjectsStore(t, seed, 200)
 	late := time.Date(2026, 9, 1, 0, 0, 0, 0, time.UTC).Add(30 * 24 * time.Hour)
-	seed("project changed alone", `INSERT INTO projects (id, org_id, name, project_key, provider, state, url, is_active, updated_at) VALUES (?, ?, 'P3 renamed', '', 'linear', 'started', '', 1, ?)`, changedProjectID(3), changedOrg, late)
+	seed("project changed alone", `INSERT INTO projects (id, org_id, name, project_key, provider, state, url, is_active, updated_at, last_synced) VALUES (?, ?, 'P3 renamed', '', 'linear', 'started', '', 1, ?, ?)`, changedProjectID(3), changedOrg, late, late)
 	seed("repo changed alone", `INSERT INTO repos (id, org_id, repo, provider, last_synced) VALUES (?, ?, 'acme/changed-renamed', 'linear', ?)`, changedRepo, changedOrg, late)
 
 	base := time.Date(2026, 9, 1, 0, 0, 0, 0, time.UTC)

@@ -109,21 +109,21 @@ func TestWorkItemMembershipS1AgainstActualDDL(t *testing.T) {
 	seed(`INSERT INTO repos (id, org_id, repo, provider, last_synced) VALUES (?, ?, ?, ?, ?), (?, ?, ?, ?, ?)`,
 		allowedRepo, orgID, "acme/allowed", "linear", at,
 		deniedRepo, orgID, "acme/denied", "linear", at)
-	seed(`INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, url, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?), (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-		projectID, orgID, "linear", "P1", "Project 1", uint8(1), "active", "https://linear.app/p1", at,
-		otherID, orgID, "linear", "P2", "Project 2", uint8(1), "active", "https://linear.app/p2", at)
+	seed(`INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, url, updated_at, last_synced) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?), (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		projectID, orgID, "linear", "P1", "Project 1", uint8(1), "active", "https://linear.app/p1", at, at,
+		otherID, orgID, "linear", "P2", "Project 2", uint8(1), "active", "https://linear.app/p2", at, at)
 	seed(`INSERT INTO work_items (work_item_id, repo_id, org_id, title, status, url, updated_at, parent_id, provider, project_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?), (?, ?, ?, ?, ?, ?, ?, ?, ?, ?), (?, ?, ?, ?, ?, ?, ?, ?, ?, ?), (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 		"allowed", allowedRepo, orgID, "allowed", "open", "", at, "", "linear", "",
 		"denied", deniedRepo, orgID, "denied", "open", "", at, "", "linear", "",
 		"moved", allowedRepo, orgID, "moved", "open", "", at, "", "linear", "",
 		"self", allowedRepo, orgID, "self", "open", "", at, "", "linear", "")
-	seed(`INSERT INTO project_membership_transitions (org_id, repo_id, subject_kind, subject_id, provider, from_project_id, to_project_id, from_project_key, to_project_key, actor, occurred_at, last_synced, event_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?), (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?), (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?), (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-		orgID, allowedRepo, "work_item", "allowed", "linear", "", projectID, "", "P1", "fixture", at.Add(time.Hour), at, "allowed-add",
-		orgID, deniedRepo, "work_item", "denied", "linear", "", projectID, "", "P1", "fixture", at.Add(-time.Hour), at, "denied-add",
-		orgID, allowedRepo, "work_item", "moved", "linear", "", projectID, "", "P1", "fixture", at, at, "moved-add",
-		orgID, allowedRepo, "work_item", "self", "linear", projectID, projectID, "P1", "P1", "fixture", at.Add(-2*time.Hour), at, "self-touch")
-	seed(`INSERT INTO project_membership_transitions (org_id, repo_id, subject_kind, subject_id, provider, from_project_id, to_project_id, from_project_key, to_project_key, actor, occurred_at, last_synced, event_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-		orgID, allowedRepo, "work_item", "moved", "linear", projectID, otherID, "P1", "P2", "fixture", at.Add(time.Minute), at, "moved-out")
+	seed(`INSERT INTO project_membership_transitions (org_id, repo_id, subject_kind, subject_id, provider, from_project_id, to_project_id, from_project_key, to_project_key, actor, occurred_at, last_synced, event_id, ingested_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?), (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?), (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?), (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		orgID, allowedRepo, "work_item", "allowed", "linear", "", projectID, "", "P1", "fixture", at.Add(time.Hour), at, "allowed-add", at.Add(time.Hour),
+		orgID, deniedRepo, "work_item", "denied", "linear", "", projectID, "", "P1", "fixture", at.Add(-time.Hour), at, "denied-add", at.Add(-time.Hour),
+		orgID, allowedRepo, "work_item", "moved", "linear", "", projectID, "", "P1", "fixture", at, at, "moved-add", at,
+		orgID, allowedRepo, "work_item", "self", "linear", projectID, projectID, "P1", "P1", "fixture", at.Add(-2*time.Hour), at, "self-touch", at.Add(-2*time.Hour))
+	seed(`INSERT INTO project_membership_transitions (org_id, repo_id, subject_kind, subject_id, provider, from_project_id, to_project_id, from_project_key, to_project_key, actor, occurred_at, last_synced, event_id, ingested_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		orgID, allowedRepo, "work_item", "moved", "linear", projectID, otherID, "P1", "P2", "fixture", at.Add(time.Minute), at, "moved-out", at.Add(time.Minute))
 
 	gate, err := contextfabric.NewWorkItemMembershipGate(1, 1)
 	if err != nil {
@@ -164,8 +164,8 @@ func TestWorkItemMembershipS1AgainstActualDDL(t *testing.T) {
 	// the independent floor probe; the test's deferred release remains
 	// idempotent and protects the first path if an assertion fails above.
 	lease.Release()
-	seed(`INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, url, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-		"P-empty", orgID, "linear", "", "Empty Project", uint8(1), "active", "", at)
+	seed(`INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, url, updated_at, last_synced) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		"P-empty", orgID, "linear", "", "Empty Project", uint8(1), "active", "", at, at)
 	emptyCtx, cancelEmpty := context.WithTimeout(ctx, 30*time.Second)
 	emptyLease, emptyResult, err := reader.BeginWorkItemMembership(emptyCtx, storage.Principal{OrgID: orgID}, contextfabric.WorkItemMembershipRequest{
 		Anchor:                   workItemMembershipTestAnchor(t, "linear", "P-empty"),
@@ -199,8 +199,8 @@ func TestWorkItemMembershipS1AgainstActualDDL(t *testing.T) {
 	)
 	seed(`INSERT INTO repos (id, org_id, repo, provider, last_synced) VALUES (?, ?, ?, ?, ?)`,
 		columnRepoID, columnOrgID, columnRepoSlug, "linear", at)
-	seed(`INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, url, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-		columnProjectID, columnOrgID, "linear", columnProjectID, "Column floor", uint8(1), "active", "", at)
+	seed(`INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, url, updated_at, last_synced) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		columnProjectID, columnOrgID, "linear", columnProjectID, "Column floor", uint8(1), "active", "", at, at)
 	for start := 0; start < columnFloorRows; start += columnInsertSize {
 		end := start + columnInsertSize
 		if end > columnFloorRows {
@@ -248,12 +248,12 @@ func TestWorkItemMembershipS1AgainstActualDDL(t *testing.T) {
 	)
 	seed(`INSERT INTO repos (id, org_id, repo, provider, last_synced) VALUES (?, ?, ?, ?, ?)`,
 		selfRepoID, selfOrgID, selfRepoSlug, "linear", at)
-	seed(`INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, url, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-		selfProjectID, selfOrgID, "linear", selfProjectID, "Self transition", uint8(1), "active", "", at)
+	seed(`INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, url, updated_at, last_synced) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		selfProjectID, selfOrgID, "linear", selfProjectID, "Self transition", uint8(1), "active", "", at, at)
 	seed(`INSERT INTO work_items (work_item_id, repo_id, org_id, title, status, url, updated_at, parent_id, provider, project_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 		selfWorkID, selfRepoID, selfOrgID, selfWorkID, "open", "", at, "", "linear", "")
-	seed(`INSERT INTO project_membership_transitions (org_id, repo_id, subject_kind, subject_id, provider, from_project_id, to_project_id, from_project_key, to_project_key, actor, occurred_at, last_synced, event_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-		selfOrgID, selfRepoID, "work_item", selfWorkID, "linear", selfProjectID, selfProjectID, selfProjectID, selfProjectID, "fixture", at.Add(time.Hour), at, "self-only-future")
+	seed(`INSERT INTO project_membership_transitions (org_id, repo_id, subject_kind, subject_id, provider, from_project_id, to_project_id, from_project_key, to_project_key, actor, occurred_at, last_synced, event_id, ingested_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		selfOrgID, selfRepoID, "work_item", selfWorkID, "linear", selfProjectID, selfProjectID, selfProjectID, selfProjectID, "fixture", at.Add(time.Hour), at, "self-only-future", at.Add(time.Hour))
 	selfCtx, cancelSelf := context.WithTimeout(ctx, 30*time.Second)
 	selfLease, selfResult, err := reader.BeginWorkItemMembership(selfCtx, storage.Principal{OrgID: selfOrgID}, contextfabric.WorkItemMembershipRequest{
 		Anchor:                   workItemMembershipTestAnchor(t, "linear", selfProjectID),
@@ -283,13 +283,13 @@ func TestWorkItemMembershipS1AgainstActualDDL(t *testing.T) {
 	)
 	seed(`INSERT INTO repos (id, org_id, repo, provider, last_synced) VALUES (?, ?, ?, ?, ?)`,
 		duplicateRepoID, duplicateOrgID, duplicateRepoSlug, "linear", at)
-	seed(`INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, url, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-		duplicateProjectID, duplicateOrgID, "linear", duplicateProjectID, "Duplicate transition", uint8(1), "active", "", at)
+	seed(`INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, url, updated_at, last_synced) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		duplicateProjectID, duplicateOrgID, "linear", duplicateProjectID, "Duplicate transition", uint8(1), "active", "", at, at)
 	seed(`INSERT INTO work_items (work_item_id, repo_id, org_id, title, status, url, updated_at, parent_id, provider, project_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 		duplicateWorkID, duplicateRepoID, duplicateOrgID, duplicateWorkID, "open", "", at, "", "linear", "")
-	seed(`INSERT INTO project_membership_transitions (org_id, repo_id, subject_kind, subject_id, provider, from_project_id, to_project_id, from_project_key, to_project_key, actor, occurred_at, last_synced, event_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?), (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-		duplicateOrgID, duplicateRepoID, "work_item", duplicateWorkID, "linear", "", duplicateProjectID, "", duplicateProjectID, "fixture", at.Add(time.Hour), at, "duplicate-first",
-		duplicateOrgID, duplicateRepoID, "work_item", duplicateWorkID, "linear", "", duplicateProjectID, "", duplicateProjectID, "fixture", at.Add(2*time.Hour), at, "duplicate-second")
+	seed(`INSERT INTO project_membership_transitions (org_id, repo_id, subject_kind, subject_id, provider, from_project_id, to_project_id, from_project_key, to_project_key, actor, occurred_at, last_synced, event_id, ingested_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?), (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		duplicateOrgID, duplicateRepoID, "work_item", duplicateWorkID, "linear", "", duplicateProjectID, "", duplicateProjectID, "fixture", at.Add(time.Hour), at, "duplicate-first", at.Add(time.Hour),
+		duplicateOrgID, duplicateRepoID, "work_item", duplicateWorkID, "linear", "", duplicateProjectID, "", duplicateProjectID, "fixture", at.Add(2*time.Hour), at, "duplicate-second", at.Add(2*time.Hour))
 	duplicateCtx, cancelDuplicate := context.WithTimeout(ctx, 30*time.Second)
 	duplicateLease, duplicateResult, err := reader.BeginWorkItemMembership(duplicateCtx, storage.Principal{OrgID: duplicateOrgID}, contextfabric.WorkItemMembershipRequest{
 		Anchor:                   workItemMembershipTestAnchor(t, "linear", duplicateProjectID),
@@ -323,13 +323,13 @@ func TestWorkItemMembershipS1AgainstActualDDL(t *testing.T) {
 	)
 	seed(`INSERT INTO repos (id, org_id, repo, provider, last_synced) VALUES (?, ?, ?, ?, ?)`,
 		nativeRepoID, nativeOrgID, nativeRepoSlug, "linear", at)
-	seed(`INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, url, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-		nativeProjectID, nativeOrgID, "linear", nativeProjectID, "Native event", uint8(1), "active", "", at)
+	seed(`INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, url, updated_at, last_synced) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		nativeProjectID, nativeOrgID, "linear", nativeProjectID, "Native event", uint8(1), "active", "", at, at)
 	seed(`INSERT INTO work_items (work_item_id, repo_id, org_id, title, status, url, updated_at, parent_id, provider, project_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 		nativeWorkID, nativeRepoID, nativeOrgID, nativeWorkID, "open", "", at, "", "linear", "")
-	seed(`INSERT INTO project_membership_transitions (org_id, repo_id, subject_kind, subject_id, provider, from_project_id, to_project_id, from_project_key, to_project_key, actor, occurred_at, last_synced, event_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?), (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-		nativeOrgID, nativeRepoID, "work_item", nativeWorkID, "linear", "", nativeProjectID, "", nativeProjectID, "fixture", at.Add(time.Hour), at, "linear:native-moved",
-		nativeOrgID, nativeRepoID, "work_item", nativeWorkID, "linear", "", nativeProjectID, "", nativeProjectID, "fixture", at.Add(2*time.Hour), at.Add(time.Minute), "linear:native-moved")
+	seed(`INSERT INTO project_membership_transitions (org_id, repo_id, subject_kind, subject_id, provider, from_project_id, to_project_id, from_project_key, to_project_key, actor, occurred_at, last_synced, event_id, ingested_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?), (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		nativeOrgID, nativeRepoID, "work_item", nativeWorkID, "linear", "", nativeProjectID, "", nativeProjectID, "fixture", at.Add(time.Hour), at, "linear:native-moved", at.Add(time.Hour),
+		nativeOrgID, nativeRepoID, "work_item", nativeWorkID, "linear", "", nativeProjectID, "", nativeProjectID, "fixture", at.Add(2*time.Hour), at.Add(time.Minute), "linear:native-moved", at.Add(2*time.Hour))
 	nativeCtx, cancelNative := context.WithTimeout(ctx, 30*time.Second)
 	nativeLease, nativeResult, err := reader.BeginWorkItemMembership(nativeCtx, storage.Principal{OrgID: nativeOrgID}, contextfabric.WorkItemMembershipRequest{
 		Anchor:                   workItemMembershipTestAnchor(t, "linear", nativeProjectID),
@@ -351,8 +351,8 @@ func TestWorkItemMembershipS1AgainstActualDDL(t *testing.T) {
 	// same repository and subject identifiers.
 	seed(`INSERT INTO work_items (work_item_id, repo_id, org_id, title, status, url, updated_at, parent_id, provider, project_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 		"provider-mismatch", allowedRepo, orgID, "provider mismatch", "open", "", at, "", "jira", "")
-	seed(`INSERT INTO project_membership_transitions (org_id, repo_id, subject_kind, subject_id, provider, from_project_id, to_project_id, from_project_key, to_project_key, actor, occurred_at, last_synced, event_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-		orgID, allowedRepo, "work_item", "provider-mismatch", "linear", "", projectID, "", "P1", "fixture", at.Add(-time.Hour), at, "provider-mismatch-add")
+	seed(`INSERT INTO project_membership_transitions (org_id, repo_id, subject_kind, subject_id, provider, from_project_id, to_project_id, from_project_key, to_project_key, actor, occurred_at, last_synced, event_id, ingested_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		orgID, allowedRepo, "work_item", "provider-mismatch", "linear", "", projectID, "", "P1", "fixture", at.Add(-time.Hour), at, "provider-mismatch-add", at.Add(-time.Hour))
 	mismatchCtx, cancelMismatch := context.WithTimeout(ctx, 30*time.Second)
 	mismatchLease, mismatchResult, err := reader.BeginWorkItemMembership(mismatchCtx, storage.Principal{OrgID: orgID}, request)
 	cancelMismatch()
@@ -374,8 +374,8 @@ func TestWorkItemMembershipS1AgainstActualDDL(t *testing.T) {
 	// A same-project self-transition remains an assertion but creates no new
 	// membership boundary. The real view still returns the latest assertion;
 	// the same-statement history metadata keeps the future counter at one.
-	seed(`INSERT INTO project_membership_transitions (org_id, repo_id, subject_kind, subject_id, provider, from_project_id, to_project_id, from_project_key, to_project_key, actor, occurred_at, last_synced, event_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-		orgID, allowedRepo, "work_item", "self", "linear", projectID, projectID, "P1", "P1", "fixture", at.Add(time.Hour), at, "self-future")
+	seed(`INSERT INTO project_membership_transitions (org_id, repo_id, subject_kind, subject_id, provider, from_project_id, to_project_id, from_project_key, to_project_key, actor, occurred_at, last_synced, event_id, ingested_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		orgID, allowedRepo, "work_item", "self", "linear", projectID, projectID, "P1", "P1", "fixture", at.Add(time.Hour), at, "self-future", at.Add(time.Hour))
 	futureCtx, cancelFuture := context.WithTimeout(ctx, 30*time.Second)
 	futureLease, futureResult, err := reader.BeginWorkItemMembership(futureCtx, storage.Principal{OrgID: orgID}, request)
 	cancelFuture()
@@ -395,11 +395,11 @@ func TestWorkItemMembershipS1AgainstActualDDL(t *testing.T) {
 		"move-in", allowedRepo, orgID, "move in", "open", "", at, "", "linear", "",
 		"duplicate", allowedRepo, orgID, "duplicate", "open", "", at, "", "linear", "",
 		"dangling", allowedRepo, orgID, "dangling", "open", "", at, "", "linear", "")
-	seed(`INSERT INTO project_membership_transitions (org_id, repo_id, subject_kind, subject_id, provider, from_project_id, to_project_id, from_project_key, to_project_key, actor, occurred_at, last_synced, event_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?), (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?), (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?), (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-		orgID, allowedRepo, "work_item", "move-in", "linear", otherID, projectID, "P2", "P1", "fixture", at.Add(2*time.Hour), at, "move-in-boundary",
-		orgID, allowedRepo, "work_item", "duplicate", "linear", "", projectID, "", "P1", "fixture", at.Add(2*time.Hour), at, "duplicate-first",
-		orgID, allowedRepo, "work_item", "duplicate", "linear", "", projectID, "", "P1", "fixture", at.Add(3*time.Hour), at, "duplicate-second",
-		orgID, allowedRepo, "work_item", "dangling", "linear", projectID, "", "P1", "", "fixture", at.Add(4*time.Hour), at, "dangling-remove")
+	seed(`INSERT INTO project_membership_transitions (org_id, repo_id, subject_kind, subject_id, provider, from_project_id, to_project_id, from_project_key, to_project_key, actor, occurred_at, last_synced, event_id, ingested_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?), (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?), (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?), (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		orgID, allowedRepo, "work_item", "move-in", "linear", otherID, projectID, "P2", "P1", "fixture", at.Add(2*time.Hour), at, "move-in-boundary", at.Add(2*time.Hour),
+		orgID, allowedRepo, "work_item", "duplicate", "linear", "", projectID, "", "P1", "fixture", at.Add(2*time.Hour), at, "duplicate-first", at.Add(2*time.Hour),
+		orgID, allowedRepo, "work_item", "duplicate", "linear", "", projectID, "", "P1", "fixture", at.Add(3*time.Hour), at, "duplicate-second", at.Add(3*time.Hour),
+		orgID, allowedRepo, "work_item", "dangling", "linear", projectID, "", "P1", "", "fixture", at.Add(4*time.Hour), at, "dangling-remove", at.Add(4*time.Hour))
 	classificationCtx, cancelClassification := context.WithTimeout(ctx, 30*time.Second)
 	classificationLease, classificationResult, err := reader.BeginWorkItemMembership(classificationCtx, storage.Principal{OrgID: orgID}, request)
 	cancelClassification()
@@ -446,19 +446,19 @@ func TestWorkItemMembershipS1AgainstActualDDL(t *testing.T) {
 		gitlabAbsentRepo, orgID, "acme/gitlab-absent", "gitlab", at,
 		githubPresentRepo, orgID, "acme/github-present", "github", at,
 		githubAbsentRepo, orgID, "acme/github-absent", "github", at)
-	seed(`INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, url, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?), (?, ?, ?, ?, ?, ?, ?, ?, ?), (?, ?, ?, ?, ?, ?, ?, ?, ?), (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-		gitlabPresentProj, orgID, "gitlab", "group/present", "GitLab present", uint8(1), "active", "", at,
-		gitlabAbsentProj, orgID, "gitlab", "group/absent", "GitLab absent", uint8(1), "active", "", at,
-		githubPresentProj, orgID, "github", "owner/present", "GitHub present", uint8(1), "active", "", at,
-		githubAbsentProj, orgID, "github", "owner/absent", "GitHub absent", uint8(1), "active", "", at)
+	seed(`INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, url, updated_at, last_synced) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?), (?, ?, ?, ?, ?, ?, ?, ?, ?, ?), (?, ?, ?, ?, ?, ?, ?, ?, ?, ?), (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		gitlabPresentProj, orgID, "gitlab", "group/present", "GitLab present", uint8(1), "active", "", at, at,
+		gitlabAbsentProj, orgID, "gitlab", "group/absent", "GitLab absent", uint8(1), "active", "", at, at,
+		githubPresentProj, orgID, "github", "owner/present", "GitHub present", uint8(1), "active", "", at, at,
+		githubAbsentProj, orgID, "github", "owner/absent", "GitHub absent", uint8(1), "active", "", at, at)
 	seed(`INSERT INTO work_items (work_item_id, repo_id, org_id, title, status, url, updated_at, parent_id, provider, project_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?), (?, ?, ?, ?, ?, ?, ?, ?, ?, ?), (?, ?, ?, ?, ?, ?, ?, ?, ?, ?), (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 		"gitlab-present", gitlabPresentRepo, orgID, "gitlab present", "open", "", at, "", "gitlab", "",
 		"gitlab-absent", gitlabAbsentRepo, orgID, "gitlab absent", "open", "", at, "", "gitlab", gitlabAbsentProj,
 		"github-present", githubPresentRepo, orgID, "github present", "open", "", at, "", "github", "",
 		"github-absent", githubAbsentRepo, orgID, "github absent", "open", "", at, "", "github", githubAbsentProj)
-	seed(`INSERT INTO project_membership_transitions (org_id, repo_id, subject_kind, subject_id, provider, from_project_id, to_project_id, from_project_key, to_project_key, actor, occurred_at, last_synced, event_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?), (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-		orgID, gitlabPresentRepo, "work_item", "gitlab-present", "gitlab", "", gitlabPresentProj, "", "group/present", "fixture", at.Add(time.Hour), at, "gitlab-present-add",
-		orgID, githubPresentRepo, "work_item", "github-present", "github", "", githubPresentProj, "", "owner/present", "fixture", at.Add(time.Hour), at, "github-present-add")
+	seed(`INSERT INTO project_membership_transitions (org_id, repo_id, subject_kind, subject_id, provider, from_project_id, to_project_id, from_project_key, to_project_key, actor, occurred_at, last_synced, event_id, ingested_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?), (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		orgID, gitlabPresentRepo, "work_item", "gitlab-present", "gitlab", "", gitlabPresentProj, "", "group/present", "fixture", at.Add(time.Hour), at, "gitlab-present-add", at.Add(time.Hour),
+		orgID, githubPresentRepo, "work_item", "github-present", "github", "", githubPresentProj, "", "owner/present", "fixture", at.Add(time.Hour), at, "github-present-add", at.Add(time.Hour))
 	for _, tc := range []struct {
 		name              string
 		provider          string
@@ -500,16 +500,16 @@ func TestWorkItemMembershipS1AgainstActualDDL(t *testing.T) {
 		workValues := make([]string, 0, end-start)
 		workArgs := make([]any, 0, (end-start)*10)
 		transitionValues := make([]string, 0, end-start)
-		transitionArgs := make([]any, 0, (end-start)*13)
+		transitionArgs := make([]any, 0, (end-start)*14)
 		for index := start; index < end; index++ {
 			workID := fmt.Sprintf("floor-%04d", index)
 			workValues = append(workValues, "(?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")
 			workArgs = append(workArgs, workID, allowedRepo, orgID, workID, "open", "", at, "", "linear", "")
-			transitionValues = append(transitionValues, "(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")
-			transitionArgs = append(transitionArgs, orgID, allowedRepo, "work_item", workID, "linear", "", projectID, "", "P1", "fixture", at.Add(-time.Hour), at, fmt.Sprintf("floor-add-%04d", index))
+			transitionValues = append(transitionValues, "(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")
+			transitionArgs = append(transitionArgs, orgID, allowedRepo, "work_item", workID, "linear", "", projectID, "", "P1", "fixture", at.Add(-time.Hour), at, fmt.Sprintf("floor-add-%04d", index), at.Add(-time.Hour))
 		}
 		seed("INSERT INTO work_items (work_item_id, repo_id, org_id, title, status, url, updated_at, parent_id, provider, project_id) VALUES "+strings.Join(workValues, ", "), workArgs...)
-		seed("INSERT INTO project_membership_transitions (org_id, repo_id, subject_kind, subject_id, provider, from_project_id, to_project_id, from_project_key, to_project_key, actor, occurred_at, last_synced, event_id) VALUES "+strings.Join(transitionValues, ", "), transitionArgs...)
+		seed("INSERT INTO project_membership_transitions (org_id, repo_id, subject_kind, subject_id, provider, from_project_id, to_project_id, from_project_key, to_project_key, actor, occurred_at, last_synced, event_id, ingested_at) VALUES "+strings.Join(transitionValues, ", "), transitionArgs...)
 	}
 	floorCtx, cancelFloor := context.WithTimeout(ctx, 60*time.Second)
 	defer cancelFloor()
@@ -561,9 +561,9 @@ func TestWorkItemMembershipS1AgainstActualDDL(t *testing.T) {
 	)
 	seed(`INSERT INTO repos (id, org_id, repo, provider, last_synced) VALUES (?, ?, ?, ?, ?)`,
 		ambiguousRepoID, ambiguousOrgID, ambiguousRepoSlug, "linear", at)
-	seed(`INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, url, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?), (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-		ambiguousProjectA, ambiguousOrgID, "linear", ambiguousProjectKey, "Ambiguous A", uint8(1), "active", "", at,
-		ambiguousProjectB, ambiguousOrgID, "linear", ambiguousProjectKey, "Ambiguous B", uint8(1), "active", "", at)
+	seed(`INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, url, updated_at, last_synced) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?), (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		ambiguousProjectA, ambiguousOrgID, "linear", ambiguousProjectKey, "Ambiguous A", uint8(1), "active", "", at, at,
+		ambiguousProjectB, ambiguousOrgID, "linear", ambiguousProjectKey, "Ambiguous B", uint8(1), "active", "", at, at)
 	seed(`INSERT INTO work_items (work_item_id, repo_id, org_id, title, status, url, updated_at, parent_id, provider, project_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 		ambiguousWorkItemID, ambiguousRepoID, ambiguousOrgID, ambiguousWorkItemID, "open", "", at, "", "linear", ambiguousProjectKey)
 	ambiguousCtx, cancelAmbiguous := context.WithTimeout(ctx, 30*time.Second)
@@ -678,8 +678,8 @@ func TestWorkItemMembershipS1ReadLimitExceededIsCertifiedAgainstRealClickHouse(t
 	}
 	seed(`INSERT INTO repos (id, org_id, repo, provider, last_synced) VALUES (?, ?, ?, ?, ?)`,
 		repoID, orgID, repoSlug, "linear", at)
-	seed(`INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, url, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-		projectID, orgID, "linear", projectID, "Read limit", uint8(1), "active", "", at)
+	seed(`INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, url, updated_at, last_synced) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		projectID, orgID, "linear", projectID, "Read limit", uint8(1), "active", "", at, at)
 	values := make([]string, 0, rowCount)
 	args := make([]any, 0, rowCount*10)
 	for i := 0; i < rowCount; i++ {

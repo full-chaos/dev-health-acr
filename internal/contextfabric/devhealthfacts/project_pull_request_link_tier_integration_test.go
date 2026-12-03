@@ -27,8 +27,8 @@ func TestScopeExpander_ProjectToPullRequest_CarriesTheLinkTier(t *testing.T) {
 			t.Fatalf("seed %s: %v", label, err)
 		}
 	}
-	exec("second project", `INSERT INTO projects (id, org_id, name, project_key, provider, state, url, is_active, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-		otherProjectID, orgID, "acme web", otherProjectKey, "gitlab", "", "https://gitlab.com/"+otherProjectKey, uint8(1), at)
+	exec("second project", `INSERT INTO projects (id, org_id, name, project_key, provider, state, url, is_active, updated_at, last_synced) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		otherProjectID, orgID, "acme web", otherProjectKey, "gitlab", "", "https://gitlab.com/"+otherProjectKey, uint8(1), at, at)
 	exec("pull request 3", `INSERT INTO git_pull_requests (repo_id, org_id, number, title, state, last_synced, created_at, merged_at, closed_at, head_branch, body) VALUES (?, ?, ?, ?, ?, ?, ?, NULL, NULL, ?, ?)`,
 		chaos4099GitLabRepoID, orgID, uint32(3), "Text linked", "open", at, at, "feat/text", "")
 	exec("second project work item", `INSERT INTO work_items (work_item_id, repo_id, org_id, title, status, url, parent_id, project_id, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,

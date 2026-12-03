@@ -52,8 +52,8 @@ func TestLiveAWorkItemIdInTwoRepositoriesContributesNothing(t *testing.T) {
 				}
 			}
 			for _, project := range []string{id("LOCAL"), id("FOREIGN"), id("ONLY")} {
-				mustExec(t, ctx, direct, `INSERT INTO projects (id, org_id, name, project_key, provider, state, url, is_active, updated_at) VALUES (?, ?, ?, '', ?, 'started', '', 1, ?)`,
-					project, org, "Project "+project, provider, at)
+				mustExec(t, ctx, direct, `INSERT INTO projects (id, org_id, name, project_key, provider, state, url, is_active, updated_at, last_synced) VALUES (?, ?, ?, '', ?, 'started', '', 1, ?, ?)`,
+					project, org, "Project "+project, provider, at, at)
 			}
 			mustExec(t, ctx, direct, `INSERT INTO repos (id, org_id, repo, provider, last_synced) VALUES (?, ?, 'acme/local', ?, ?)`, local, org, provider, at)
 			// One id, two issues. The link below is to the foreign one; the
