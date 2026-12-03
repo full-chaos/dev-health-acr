@@ -168,14 +168,14 @@ type Config struct {
 	// AnchorBindingCountEnabled (ACR_CONTEXT_FABRIC_ANCHOR_BINDING_COUNT_ENABLED)
 	// applies the anchor binding's kind to a turn's reading before any
 	// resolution, so retrieval, the count, discovery and the capture read
-	// one kind. Default OFF; turned on per deployment after the corpus gate.
+	// one kind. Default ON; a deployment sets it false to turn it off.
 	AnchorBindingCountEnabled bool
 	// AnchorBindingCarryEnabled (ACR_CONTEXT_FABRIC_ANCHOR_BINDING_CARRY_ENABLED)
 	// makes the admitted anchor binding the only source of a same-question
 	// continuation's carried anchor. It also admits a changed question under
 	// a continuation onto the bound anchor, so a follow-up that names no
-	// subject offers the remembered one first. Default OFF; turned on per
-	// deployment after the corpus gate. The retired
+	// subject offers the remembered one first. Default ON; a deployment
+	// sets it false to turn it off. The retired
 	// ACR_CONTEXT_FABRIC_ANCHOR_BINDING_FOLLOW_UP_ENABLED is not read.
 	AnchorBindingCarryEnabled bool
 	// CompletionDistributionEnabled
