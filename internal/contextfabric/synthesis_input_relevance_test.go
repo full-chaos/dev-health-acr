@@ -111,6 +111,41 @@ func TestBoundSynthesisFactsRanksAPeriodFullyInsideAbovePartlyInside(t *testing.
 	}
 }
 
+func seriesFact(id string, days ...string) CanonicalFact {
+	rows := make([]FactValueRow, 0, len(days))
+	for _, day := range days {
+		rows = append(rows, FactValueRow{Fields: map[string]FactValue{"day": StringFactValue(day), "n": IntegerFactValue(1)}})
+	}
+	fact := relevanceFact(FactMetrics, id, *atDay(1), nil)
+	fact.Fields["trend"] = TableFactValue(FactTable{Shape: FactTableTimeSeries, Key: []string{"day"}, Measures: []string{"n"}, Rows: rows})
+	return fact
+}
+
+func TestBoundSynthesisFactsRanksATimeSeriesFactByTheSpanOfItsDays(t *testing.T) {
+	ranking := relevanceRanking()
+	unknown := ranking.score(relevanceFact(FactMetrics, "unknown", *atDay(1), nil))
+	inside := ranking.score(seriesFact("inside", "2026-08-03", "2026-08-01", "2026-08-20"))
+	partly := ranking.score(seriesFact("partly", "2026-06-20", "2026-07-10"))
+	outside := ranking.score(seriesFact("outside", "2026-01-01", "2026-01-31"))
+	if inside.overlap <= partly.overlap || partly.overlap != unknown.overlap || outside.overlap >= unknown.overlap {
+		t.Fatalf("series overlap inside=%d partly=%d outside=%d unknown=%d, want inside > partly = unknown > outside", inside.overlap, partly.overlap, outside.overlap, unknown.overlap)
+	}
+}
+
+func TestBoundSynthesisFactsRanksACompletionByItsCompletedAt(t *testing.T) {
+	ranking := relevanceRanking()
+	unknown := ranking.score(relevanceFact(FactActualCompletion, "unknown", *atDay(1), nil))
+	at := func(id, when string) factRelevance {
+		fact := relevanceFact(FactActualCompletion, id, *atDay(1), nil)
+		fact.Fields["completed_at"] = StringFactValue(when)
+		return ranking.score(fact)
+	}
+	inside, outside := at("inside", "2026-08-10T12:00:00Z"), at("outside", "2026-01-10T12:00:00Z")
+	if inside.overlap <= unknown.overlap || outside.overlap >= unknown.overlap {
+		t.Fatalf("completion overlap inside=%d outside=%d unknown=%d, want inside > unknown > outside", inside.overlap, outside.overlap, unknown.overlap)
+	}
+}
+
 func TestBoundSynthesisFactsKeepsTheReadOrderWhenNothingSeparatesTheFacts(t *testing.T) {
 	facts := boundFixtureFacts(FactWork, SubjectWorkItem, 10)
 	_, _, selection := boundSynthesisFacts(facts, relevanceRanking(), &ModelInputOverflow{Bytes: 200, MaxBytes: 100})
