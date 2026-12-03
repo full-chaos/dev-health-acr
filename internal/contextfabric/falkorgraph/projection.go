@@ -1026,7 +1026,8 @@ func (a *Adapter) retractOpenEdges(ctx context.Context, key string, batch contex
 // leaves the same issue and every one that enters the same pull request; a
 // native link the producer cannot project names its covered end by a tombstone
 // (TombstoneKindOutrankedIssueLinks, TombstoneKindOutrankedPullRequestLinks)
-// and gets the same deletion. Two statements per batch, whatever its size.
+// and gets the same deletion, as does a work item that is a pull request item
+// (TombstoneKindOutrankedIssueLinks from its work item row). Two statements per batch, whatever its size.
 // Ops deletes the outranked link row, so no row ever names the stored edge
 // again: the native link is the only signal, and it is the current truth, so
 // the lower-tier edges go whatever their stamps. An edge with no stored tier
