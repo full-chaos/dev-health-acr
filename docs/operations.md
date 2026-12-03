@@ -540,6 +540,8 @@ the same roll:** while the flag is off, membership changes are not followed,
 and every later work-item write removes the value, so a value written while it
 was on can be stale for a work item not written since.
 
+The membership read logs one line per arm and page. Its `other_table_rows` field counts the distinct rows of other tables the shared cursor moved past on that page before the run's first membership row, so a page that consumes no membership row explains itself. The `devhealthsource project membership read drained` line carries `other_rows_before_first_membership`, the same count over the whole run (a row seen twice counts once).
+
 **Raw-id hiding change needs no rebuild and bumps no source version, on purpose.** Two
 edges used to label a pull request's end with its canonical id, so a node they
 created and an edge's `fact` could hold that id. The writers are fixed, and the
