@@ -223,6 +223,17 @@ func BlockerCurrentSQL(d string) string {
 	return ` AND (` + d + `.source_work_item_id, ` + d + `.target_work_item_id, ` + d + `.relationship_type) NOT IN ` + BlockerEndedKeysSQL()
 }
 
+// IgnoredTypes are the dependency types the graph projection asserts no edge
+// for (an unresolved external key is not a work item).
+var IgnoredTypes = []string{"external_issue_key"}
+
+// NonBlockerCurrentSQL keeps the rows of d the graph projection's end rule has
+// not ended (ProjectionRowsSQL: ended and not a kept kind). Every table the
+// subquery reads is bound to {org_id}.
+func NonBlockerCurrentSQL(d string) string {
+	return ` AND (` + d + `.source_work_item_id, ` + d + `.target_work_item_id, ` + d + `.relationship_type) NOT IN (SELECT s, t, rt FROM ` + ProjectionRowsSQL(IgnoredTypes) + ` WHERE ended AND kept = 0)`
+}
+
 // EndedKeysSQL is the keys of the blocker rows the provider no longer
 // reports. Every reader tests membership in this one subquery.
 func EndedKeysSQL() string {

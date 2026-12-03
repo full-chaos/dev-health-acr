@@ -3717,6 +3717,8 @@ func recordModelReceipt(ctx context.Context, principal storage.Principal, sink M
 	if receipt.Operation == "" {
 		return nil
 	}
+	// The tokens were spent whether or not the receipt is valid or stored.
+	meterModelUsage(ctx, receipt)
 	if err := receipt.Validate(); err != nil {
 		return fmt.Errorf("%w: model receipt: %w", ErrModelReceiptUnrecorded, err)
 	}

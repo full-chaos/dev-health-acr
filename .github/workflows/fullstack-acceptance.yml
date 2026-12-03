@@ -236,11 +236,43 @@ jobs:
           export HOME="$warm"
           export XDG_CONFIG_HOME="$warm/config" XDG_DATA_HOME="$warm/data"
           export XDG_CACHE_HOME="$warm/cache" XDG_STATE_HOME="$warm/state"
-          warm_rc=0
-          timeout 300 opencode --pure run --format json --model contextfabric/oracle "warmup" || warm_rc=$?
-          if [ "$warm_rc" = 124 ]; then
-            echo "pre-warm stalled: 'opencode --pure run ... warmup' hit its 300 s bound" >&2
-          fi
+          # CHAOS-14819: on a bad run opencode alone grew from ~1.3 GB to the full 16 GB in
+          # 150 s and the runner died; a wall-time bound is too slow. Kill its process group
+          # when runner memory in use passes WARM_MEM_CAP_MB, then retry once on a clean cache.
+          warm_cap_mb="${WARM_MEM_CAP_MB:-6144}"
+          warm_rc=1
+          for warm_attempt in 1 2; do
+            rm -rf "$warm/data" "$warm/cache" "$warm/state"
+            mkdir -p "$warm"/{data,cache,state}
+            setsid opencode --pure run --format json --model contextfabric/oracle "warmup" &
+            warm_pid=$!
+            warm_start=$SECONDS
+            warm_killed=0
+            while kill -0 "$warm_pid" 2>/dev/null; do
+              warm_used_mb="$(awk '/^MemTotal:/{t=$2} /^MemAvailable:/{a=$2} END{print int((t-a)/1024)}' /proc/meminfo)"
+              if [ "$warm_used_mb" -gt "$warm_cap_mb" ]; then
+                echo "pre-warm watchdog kill: attempt $warm_attempt/2 used ${warm_used_mb} MB > cap ${warm_cap_mb} MB" >&2
+                warm_killed=1
+              elif [ $((SECONDS - warm_start)) -ge 300 ]; then
+                echo "pre-warm watchdog kill: attempt $warm_attempt/2 hit its 300 s bound" >&2
+                warm_killed=1
+              fi
+              if [ "$warm_killed" = 1 ]; then
+                kill -KILL -- "-$warm_pid" 2>/dev/null || kill -KILL "$warm_pid" 2>/dev/null || true
+                break
+              fi
+              sleep 2
+            done
+            warm_rc=0
+            wait "$warm_pid" || warm_rc=$?
+            if [ "$warm_killed" = 0 ]; then
+              echo "pre-warm attempt $warm_attempt/2 ended on its own, rc=$warm_rc"
+              break
+            fi
+            sleep 3
+            free -m || true
+          done
+          echo "pre-warm end state: rc=$warm_rc killed_last_attempt=$warm_killed"
           test -d "$warm/.npm" || echo "note: npm cache did not materialise" >&2
           # OpenCode's provider loader keeps its own resolved-package cache under
           # <XDG_CACHE_HOME>/opencode/packages/<name>@<version>/, entirely separate from any

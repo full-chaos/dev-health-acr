@@ -816,3 +816,15 @@ func TestQueryVersionMovedPastTheWorkFactWithoutTimes(t *testing.T) {
 		t.Fatalf("QueryVersion = %q, want v301 or later -- an answer saved under v300 has a work fact without created_at and updated_at and must not be reused", devhealthfacts.QueryVersion)
 	}
 }
+
+func TestQueryVersionMovedPastRequiredChildrenWithRemovedLinks(t *testing.T) {
+	t.Parallel()
+	const prefix = "devhealthfacts.clickhouse.v"
+	number, err := strconv.Atoi(strings.TrimPrefix(devhealthfacts.QueryVersion, prefix))
+	if err != nil {
+		t.Fatalf("QueryVersion = %q: %v", devhealthfacts.QueryVersion, err)
+	}
+	if number < 302 {
+		t.Fatalf("QueryVersion = %q, want v302 or later -- an answer saved under v301 may name a removed required_children link", devhealthfacts.QueryVersion)
+	}
+}

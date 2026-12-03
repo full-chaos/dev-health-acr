@@ -25,6 +25,31 @@ type limitClaimContextKey struct{}
 type limitClaimHolder struct {
 	claim    *limits.Claim
 	detached atomic.Bool
+	spent    atomic.Pointer[func() int64]
+}
+
+// close closes the claim. A claim no answer charged is charged the model
+// tokens its run spent, with no ceiling: the tokens are spent already.
+func (h *limitClaimHolder) close() {
+	var tokens int64
+	if spent := h.spent.Load(); spent != nil {
+		tokens = (*spent)()
+	}
+	if tokens <= 0 {
+		h.claim.DoneClaim()
+		return
+	}
+	_ = h.claim.CompleteWithBudget(limits.ResourceUsage{Tokens: tokens}, limits.ResourceBudget{})
+}
+
+// chargeSpentModelTokensOnClose binds spent to ctx's limit claim, so the
+// claim's close charges those tokens when no answer charged it first.
+func chargeSpentModelTokensOnClose(ctx context.Context, spent func() int64) {
+	holder, _ := ctx.Value(limitClaimContextKey{}).(*limitClaimHolder)
+	if holder == nil || holder.claim == nil {
+		return
+	}
+	holder.spent.Store(&spent)
 }
 
 // DetachLimitClaim hands ctx's limit claim to work that outlives its
@@ -38,7 +63,7 @@ func DetachLimitClaim(ctx context.Context) (closeClaim func()) {
 		return func() {}
 	}
 	holder.detached.Store(true)
-	return holder.claim.DoneClaim
+	return holder.close
 }
 
 func claimOf(ctx context.Context) *limits.Claim {
@@ -89,7 +114,7 @@ func LimitMiddleware(manager *limits.Manager, class limits.RequestClass, next ht
 		holder := &limitClaimHolder{claim: claim}
 		defer func() {
 			if !holder.detached.Load() {
-				claim.DoneClaim()
+				holder.close()
 			}
 		}()
 		next.ServeHTTP(w, r.WithContext(context.WithValue(r.Context(), limitClaimContextKey{}, holder)))

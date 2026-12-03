@@ -324,7 +324,7 @@ FROM work_item_dependencies AS d FINAL
 INNER JOIN work_items AS s FINAL ON s.org_id = d.org_id AND s.work_item_id = d.source_work_item_id
 `+counterpartRepositoryJoinSQL("d.target_work_item_id")+`
 WHERE d.org_id = {org_id:String} AND concat(toString(s.repo_id), ':', d.source_work_item_id) IN {ids:Array(String)} AND NOT (`+blockerPredicateSQL("d")+`)
-  AND d.source_work_item_id IN `+authorized+` AND d.target_work_item_id IN `+authorized+`
+  AND d.source_work_item_id IN `+authorized+` AND d.target_work_item_id IN `+authorized+relationcurrent.NonBlockerCurrentSQL("d")+`
 ORDER BY toString(s.repo_id), d.source_work_item_id, d.target_work_item_id, `+dependencyrelation.KeySQL("d.relationship_type")+`, lower(ifNull(d.relationship_type, ''))
 LIMIT 1 BY toString(s.repo_id), d.source_work_item_id, d.target_work_item_id, `+dependencyrelation.KeySQL("d.relationship_type")), settings)
 	rowCount := 0
