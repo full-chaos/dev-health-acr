@@ -239,7 +239,7 @@ jobs:
           # CHAOS-14819: on a bad run opencode alone grew from ~1.3 GB to the full 16 GB in
           # 150 s and the runner died; a wall-time bound is too slow. Kill its process group
           # when runner memory in use passes WARM_MEM_CAP_MB, then retry once on a clean cache.
-          warm_cap_mb="${WARM_MEM_CAP_MB:-6144}"
+          warm_cap_mb=1500
           warm_rc=1
           for warm_attempt in 1 2; do
             rm -rf "$warm/data" "$warm/cache" "$warm/state"
