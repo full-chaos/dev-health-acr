@@ -1221,7 +1221,7 @@
           "source": "none",
           "refusal": {
             "code": "variable_not_allowed",
-            "reason": "the ops resolver does not apply this variable: [ops] graph/schema.resolvers.go:1033 does not pass TeamIds (RM §6, design D.3)"
+            "reason": "acr does not accept a client team scope for this operation; scope by input.repoIds (design D.3)"
           }
         },
         {
