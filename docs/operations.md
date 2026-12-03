@@ -780,7 +780,7 @@ watermark:
   `github_comment_linear_url`) keep their edge and are counted in the
   `removed-link retraction left out` log line. Edges of links removed before
   v19 stay until `acr-projector rebuild --org <organization-id>` runs.
-- v19, no version change (CHAOS-14838): a `jira_dev_status` row ends only when
+- v19, no version change: a `jira_dev_status` row ends only when
   its Jira issue has a `work_item_link_reads` row (link kind
   `jira_dev_status`, which ops writes for a full dev-status read) whose newest
   `read_at` is later than the row's `last_synced`, and it ends at that
