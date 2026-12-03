@@ -38,7 +38,10 @@ type membershipArmPage struct {
 type membershipPage struct {
 	n    int
 	more bool
-	arms map[string]*membershipArmPage
+	// otherRows: rows of other tables the cursor moved past on this page
+	// before the run's first membership row.
+	otherRows int
+	arms      map[string]*membershipArmPage
 }
 
 // replay reports a page that consumed membership rows and no new one: the
@@ -69,6 +72,11 @@ type membershipReadLedger struct {
 	// statement) or when a page consumes rows (after a page statement), so a
 	// call that runs no membership statement never drains on an older one.
 	lastDrained bool
+	// otherBeforeFirst counts distinct rows of other tables the cursor moved
+	// past before the run's first membership row.
+	otherBeforeFirst    int
+	firstMembershipSeen bool
+	otherSeen           map[uint64]struct{}
 }
 
 func (p *membershipPage) arm(name string) *membershipArmPage {
@@ -123,10 +131,40 @@ func (l *presenceTelemetryLedger) recordConsumed(all []candidate) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	m := &l.membership
-	if len(m.pages) == 0 {
+	var page *membershipPage
+	if len(m.pages) > 0 {
+		page = &m.pages[len(m.pages)-1]
+	}
+	for _, c := range all {
+		if m.firstMembershipSeen {
+			break
+		}
+		if c.table == membershipTable && c.arm != "" {
+			m.firstMembershipSeen = true
+			break
+		}
+		if c.table == membershipTable {
+			continue
+		}
+		h := fnv.New64a()
+		_, _ = h.Write([]byte(c.table))
+		_, _ = h.Write([]byte{0})
+		id := h.Sum64() ^ rowHash(c)
+		if m.otherSeen == nil {
+			m.otherSeen = map[uint64]struct{}{}
+		}
+		if _, ok := m.otherSeen[id]; ok {
+			continue
+		}
+		m.otherSeen[id] = struct{}{}
+		m.otherBeforeFirst++
+		if page != nil {
+			page.otherRows++
+		}
+	}
+	if page == nil {
 		return
 	}
-	page := &m.pages[len(m.pages)-1]
 	inPage := map[string]map[uint64]struct{}{}
 	for _, c := range all {
 		if c.table != membershipTable || c.arm == "" {
@@ -196,6 +234,7 @@ func logMembershipPages(ctx context.Context, logger *slog.Logger, orgID string, 
 	pages := m.pages
 	m.pages = nil
 	run, statements := m.run, m.statements
+	otherBeforeFirst := m.otherBeforeFirst
 	// total starts at each arm's distinct total as it stood before these pages.
 	total, pagesWithRows := map[string]int{}, map[string]int{}
 	for _, name := range membershipArms {
@@ -225,7 +264,8 @@ func logMembershipPages(ctx context.Context, logger *slog.Logger, orgID string, 
 				"org_id", contextfabric.SanitizeLogAttr(redactOrg(orgID)), "source", TeamsProjectsSourceName, "arm", contextfabric.SanitizeLogAttr(name), "run", run, "page_n", page.n,
 				"statement_rows", arm.statementRows, "statement_more", page.more,
 				"consumed_rows", arm.consumedRows, "consumed_new", arm.consumedNew, "consumed_total", total[name], "replay", page.replay(),
-				"last_stamp", contextfabric.SanitizeLogAttr(lastStamp), "last_key_digest", contextfabric.SanitizeLogAttr(keyDigest(arm.lastKey)))
+				"last_stamp", contextfabric.SanitizeLogAttr(lastStamp), "last_key_digest", contextfabric.SanitizeLogAttr(keyDigest(arm.lastKey)),
+				"other_table_rows", page.otherRows)
 			// A first read moves the cursor past each row once. Rows that are
 			// not new on a page that is not a replay share one cursor position
 			// (shared_position_rows), or the page changed between two attempts.
@@ -244,7 +284,8 @@ func logMembershipPages(ctx context.Context, logger *slog.Logger, orgID string, 
 		logger.InfoContext(ctx, "devhealthsource project membership read drained",
 			"org_id", contextfabric.SanitizeLogAttr(redactOrg(orgID)), "source", TeamsProjectsSourceName, "arm", contextfabric.SanitizeLogAttr(name), "run", run,
 			"rows_total", total[name], "pages", pagesWithRows[name], "statements", statements,
-			"scanned_rows_total", ledger.presenceReadCount(name, "work_item")+ledger.presenceReadCount(name, "pull_request"))
+			"scanned_rows_total", ledger.presenceReadCount(name, "work_item")+ledger.presenceReadCount(name, "pull_request"),
+			"other_rows_before_first_membership", otherBeforeFirst)
 	}
 }
 
