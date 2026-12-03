@@ -687,9 +687,11 @@ YAML
 # stopped by PID, never by pattern.
 PROBE_PROXY_PID=""
 PROBE_PROXY_PORT=""
+PROBE_BODY_FILE=""
 
 start_probe_proxy() {
   local proxy_log
+  PROBE_BODY_FILE="$(mktemp)"
   proxy_log="$(mktemp)"
   kubectl proxy --address=127.0.0.1 --port=0 >"$proxy_log" 2>&1 &
   PROBE_PROXY_PID=$!
@@ -714,15 +716,28 @@ stop_probe_proxy() {
   fi
   PROBE_PROXY_PID=""
   PROBE_PROXY_PORT=""
+  [[ -n "$PROBE_BODY_FILE" ]] && rm -f "$PROBE_BODY_FILE"
+  PROBE_BODY_FILE=""
 }
 
 # probe_http prints the HTTP status the Service answered with, or ERR when it
 # could not be reached at all.
 probe_http() {
   local lane="$1" svc="$2" port="$3" path="$4" code
-  code="$(curl -s -o /dev/null -w '%{http_code}' --max-time 15 \
+  : >"$PROBE_BODY_FILE"
+  code="$(curl -s -o "$PROBE_BODY_FILE" -w '%{http_code}' --max-time 15 \
     "http://127.0.0.1:${PROBE_PROXY_PORT}/api/v1/namespaces/${lane}/services/http:${svc}:${port}/proxy${path}" 2>/dev/null || true)"
   if [[ -z "$code" || "$code" = "000" ]]; then echo ERR; else echo "$code"; fi
+}
+
+# probe_reason prints the first line of the last probe's response body for a
+# failure line: control characters stripped, at most 200 bytes. The probes hit
+# readiness endpoints only and send no credentials, so the body holds no secret.
+probe_reason() {
+  [[ -s "$PROBE_BODY_FILE" ]] || return 0
+  local line
+  line="$(head -n 1 "$PROBE_BODY_FILE" | LC_ALL=C tr -d '\000-\037\177' | head -c 200)"
+  [[ -z "$line" ]] || printf ' -- %s' "$line"
 }
 
 verify_lane() {
@@ -745,7 +760,7 @@ verify_lane_probes() {
   step "verifying '$lane'"
   local hw
   hw="$(probe_http "$lane" "${lane}-dev-health-api" 8000 /health/workers)"
-  [[ "$hw" = "200" ]] && log "  /health/workers 200" || { log "  /health/workers $hw (EXPECTED 200)"; failed=1; }
+  [[ "$hw" = "200" ]] && log "  /health/workers 200" || { log "  /health/workers $hw (EXPECTED 200)$(probe_reason)"; failed=1; }
   for probe in "api:8000:/ready" "metrics-api:8000:/ready" "web:3000:/health"; do
     # Split across statements, not one `local`: bash expands every RHS in a
     # single `local` before binding any of them, so `port="${rest%%:*}"` on the
@@ -756,12 +771,12 @@ verify_lane_probes() {
     port="${rest%%:*}"
     path="${rest#*:}"
     code="$(probe_http "$lane" "${lane}-dev-health-${svc}" "$port" "$path")"
-    [[ "$code" = "200" ]] && log "  ${svc}${path} 200" || { log "  ${svc}${path} ${code} (EXPECTED 200)"; failed=1; }
+    [[ "$code" = "200" ]] && log "  ${svc}${path} 200" || { log "  ${svc}${path} ${code} (EXPECTED 200)$(probe_reason)"; failed=1; }
   done
   if [[ "${LANE_SKIP_ACR:-0}" != "1" ]]; then
     local acr
     acr="$(probe_http "$lane" "${lane}-acr" 8080 /readyz)"
-    [[ "$acr" = "200" ]] && log "  acr /readyz 200" || { log "  acr /readyz ${acr} (EXPECTED 200)"; failed=1; }
+    [[ "$acr" = "200" ]] && log "  acr /readyz 200" || { log "  acr /readyz ${acr} (EXPECTED 200)$(probe_reason)"; failed=1; }
   fi
   if [[ "${LANE_SKIP_ACR:-0}" != "1" ]]; then
     # Progress, not a gate: the first projection of a freshly seeded org takes
