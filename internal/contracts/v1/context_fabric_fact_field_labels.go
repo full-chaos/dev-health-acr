@@ -73,6 +73,8 @@ var contextFabricFactFieldLabels = map[string]string{
 	"commits_count":                                           "Commits",
 	"completed":                                               "Completed",
 	"completed_at":                                            "Completed at",
+	"created_at":                                              "Created at",
+	"updated_at":                                              "Updated at",
 	"completed_count":                                         "Completed work items",
 	"completion_ratio":                                        "Completion ratio",
 	"complexity_basis":                                        "Complexity basis",

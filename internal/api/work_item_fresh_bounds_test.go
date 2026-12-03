@@ -125,7 +125,7 @@ func runFreshTupleCanonicalBound(t *testing.T, mode string) {
 		ids = append(ids, id)
 		f.client.rowsByPhase["s1"] = append(f.client.rowsByPhase["s1"], []any{id, "repo-1", workID, hostedTestRepository, uint8(1), uint64(2001), uint64(2001), uint64(0), uint64(0), uint64(0)})
 		f.client.rowsByPhase["status"] = append(f.client.rowsByPhase["status"], []any{workID, "open", "repo-1", ""})
-		f.client.rowsByPhase["work"] = append(f.client.rowsByPhase["work"], []any{workID, "Title " + workID, "repo-1"})
+		f.client.rowsByPhase["work"] = append(f.client.rowsByPhase["work"], freshWorkRow(workID, "Title "+workID))
 	}
 	sort.Strings(ids)
 	observed := false
@@ -488,7 +488,7 @@ func TestWorkItemFreshListedMembersBeyondTheModelsReadAreLabelledWithTheirTitles
 		}
 		f.client.rowsByPhase["s1"] = append(f.client.rowsByPhase["s1"], []any{id, "repo-1", workID, hostedTestRepository, uint8(1), uint64(n), uint64(n), uint64(0), uint64(0), uint64(0)})
 		f.client.rowsByPhase["status"] = append(f.client.rowsByPhase["status"], []any{workID, "open", "repo-1", ""})
-		f.client.rowsByPhase["work"] = append(f.client.rowsByPhase["work"], []any{workID, "Title " + workID, "repo-1"})
+		f.client.rowsByPhase["work"] = append(f.client.rowsByPhase["work"], freshWorkRow(workID, "Title "+workID))
 	}
 	body := investigationRequestBody()
 	body.Question = "What is the state and count of this project's work items?"

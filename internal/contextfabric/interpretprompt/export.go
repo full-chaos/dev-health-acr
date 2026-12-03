@@ -61,7 +61,11 @@ const (
 	// hold the window pull request cycle median, and a rule routes a team's cycle time
 	// (and a team's or repository's PR cycle) to metrics; a project's cycle time, work
 	// item cycle and lead time stay flow.
-	PromptVersion = "context-fabric-interpretation.v39"
+	//
+	// v39 -> v40 (CHAOS-14818): the work glossary line says the work fact holds
+	// a work item's created and last updated times beside its title; a creation
+	// date is no longer an example of an attribute no kind holds.
+	PromptVersion = "context-fabric-interpretation.v40"
 	// OutputVersion names the model-output contract the prompt asks for.
 	//
 	// v10 -> v11: the fact_requirements kind enum names commitment.

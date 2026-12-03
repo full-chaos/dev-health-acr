@@ -322,7 +322,7 @@ func runWorkItemInfoChild(t *testing.T, scenario string) {
 			id, _, _ := identity.Derive(identity.KindWorkItem, []string{"repo-1", workID}, nil)
 			client.rowsByPhase["s1"] = append(client.rowsByPhase["s1"], []any{id, "repo-1", workID, infoRepository, uint8(1), uint64(2001), uint64(2001), uint64(0), uint64(0), uint64(0)})
 			client.rowsByPhase["status"] = append(client.rowsByPhase["status"], []any{workID, "open", "repo-1", ""})
-			client.rowsByPhase["work"] = append(client.rowsByPhase["work"], []any{workID, "Title " + workID, "repo-1"})
+			client.rowsByPhase["work"] = append(client.rowsByPhase["work"], []any{workID, "Title " + workID, "repo-1", time.Time{}, time.Time{}})
 		}
 	}
 	// The retry scenario writes a status and a title claim per member: the claims alone overrun
@@ -409,7 +409,7 @@ func (c *infoTupleQueryClient) Query(_ context.Context, sql string, bindings []c
 	}
 	if strings.Contains(sql, "w.title") {
 		phase = "work"
-		rows = [][]any{{"work-1", "Implement the thing", "repo-1"}}
+		rows = [][]any{{"work-1", "Implement the thing", "repo-1", time.Time{}, time.Time{}}}
 	}
 	if strings.Contains(sql, "work_item_transitions") {
 		phase = "status_since"

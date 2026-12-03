@@ -327,6 +327,9 @@ func (s *fakeScanner) Scan(dest ...any) error {
 			case *[]uint8:
 				*value = nil
 				continue
+			case *time.Time:
+				*value = time.Time{}
+				continue
 			}
 		}
 		switch value := target.(type) {

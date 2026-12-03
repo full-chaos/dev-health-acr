@@ -521,7 +521,7 @@ func t4Cases() []t4Case {
 		{match: "FROM work_items", rows: [][]any{{"WIDGET-101", "in_progress", "repo-1", ""}, {"WIDGET-101", "", "repo-1", ""}}},
 	}})
 	add(t4Case{name: "work/work_item", kind: contextfabric.FactWork, subjects: work, tables: []fakeTable{
-		{match: "FROM work_items", rows: [][]any{{"WIDGET-101", "Investigate checkout flake", "repo-1"}, {"WIDGET-101", "", "repo-1"}}},
+		{match: "FROM work_items", rows: [][]any{{"WIDGET-101", "Investigate checkout flake", "repo-1", time.Date(2026, 1, 2, 9, 30, 0, 0, time.UTC), time.Date(2026, 1, 14, 12, 0, 0, 0, time.UTC)}, {"WIDGET-101", "", "repo-1"}}},
 	}})
 	add(t4Case{name: "actual_completion/work_item", kind: contextfabric.FactActualCompletion, subjects: work, tables: []fakeTable{
 		{match: "FROM work_items", rows: [][]any{

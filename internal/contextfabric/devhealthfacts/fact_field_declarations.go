@@ -292,7 +292,10 @@ func statusFields() []fieldDecl {
 	}
 }
 
-func workFields() []fieldDecl { return []fieldDecl{declNullable(fStr("title"))} }
+// created_at and updated_at are null when the source holds no real time.
+func workFields() []fieldDecl {
+	return []fieldDecl{declNullable(fStr("title")), declNullable(fStr("created_at")), declNullable(fStr("updated_at"))}
+}
 
 func actualCompletionFields() []fieldDecl {
 	return declJoin(

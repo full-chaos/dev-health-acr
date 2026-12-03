@@ -50,6 +50,11 @@ func (s *servedCapScanner) Scan(dest ...any) error {
 	row := s.rows[s.next]
 	s.next++
 	for index, target := range dest {
+		// The work read's created and updated times: zero, served as null.
+		if at, isTime := target.(*time.Time); isTime {
+			*at = time.Time{}
+			continue
+		}
 		value, ok := target.(*string)
 		if !ok || index >= len(row) {
 			return fmt.Errorf("servedCapScanner: column %d is %T, want a string column the row holds", index, target)

@@ -82,7 +82,7 @@ func TestWorkItemDisplayProducerStatuses(t *testing.T) {
 			status = "waiting"
 		}
 		f.client.rowsByPhase["status"] = append(f.client.rowsByPhase["status"], []any{workID, status, "repo-1", ""})
-		f.client.rowsByPhase["work"] = append(f.client.rowsByPhase["work"], []any{workID, strings.Repeat("Long descriptive title ", 21) + workID, "repo-1"})
+		f.client.rowsByPhase["work"] = append(f.client.rowsByPhase["work"], freshWorkRow(workID, strings.Repeat("Long descriptive title ", 21)+workID))
 	}
 	body := investigationRequestBody()
 	body.Options.MaxCohortMembers = 12

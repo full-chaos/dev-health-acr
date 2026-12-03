@@ -13,6 +13,7 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"time"
 
 	"github.com/full-chaos/dev-health-acr/internal/contextfabric"
 	"github.com/full-chaos/dev-health-acr/internal/contextfabric/graphrank"
@@ -51,7 +52,7 @@ func (c *freshTupleQueryClient) Query(_ context.Context, sql string, bindings []
 	}
 	if strings.Contains(sql, "w.title") {
 		phase = "work"
-		rows = [][]any{{"work-1", "Implement the thing", "repo-1"}}
+		rows = [][]any{freshWorkRow("work-1", "Implement the thing")}
 	}
 	if strings.Contains(sql, "work_item_transitions") {
 		phase = "status_since"
@@ -121,6 +122,12 @@ type freshTupleQueryRows struct {
 	index   int
 	rowErr  error
 	scanned func()
+}
+
+// freshWorkRow is one canned row of the work read: id, title, repository, and
+// zero created and updated times (served as null).
+func freshWorkRow(id, title string) []any {
+	return []any{id, title, "repo-1", time.Time{}, time.Time{}}
 }
 
 func (r *freshTupleQueryRows) Next() bool { return r.index < len(r.rows) }

@@ -394,7 +394,7 @@ FactStatus
   fields             status status_basis status_duration_seconds status_in_vocabulary status_provenance status_since status_since_basis
 
 FactWork
-  reached_funcs      96
+  reached_funcs      97
   dynamic_key_sites  0
   leaked_call_sites  4
     leak interface_method     4
@@ -402,12 +402,12 @@ FactWork
     leak rebound_func_value   0
     leak no_body              0
     leak unresolvable         0
-    calls followed            1043
+    calls followed            1045
     calls accounted           13
     calls not_a_call          6
-    calls excluded_by_design  80
+    calls excluded_by_design  86
     calls leaked              4
-  fields             title
+  fields             created_at title updated_at
 
 FactWorkload
   reached_funcs      123
