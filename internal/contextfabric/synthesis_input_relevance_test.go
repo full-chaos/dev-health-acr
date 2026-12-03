@@ -106,8 +106,8 @@ func TestBoundSynthesisFactsRanksAPeriodFullyInsideAbovePartlyInside(t *testing.
 	partly := ranking.score(period("partly", "2026-06-01", "2026-07-15"))
 	outside := ranking.score(period("outside", "2026-01-01", "2026-02-01"))
 	unknown := ranking.score(relevanceFact(FactMetrics, "unknown", *atDay(1), nil))
-	if !(inside.overlap > partly.overlap && partly.overlap > unknown.overlap && unknown.overlap > outside.overlap) {
-		t.Fatalf("overlap inside=%d partly=%d unknown=%d outside=%d, want inside > partly > unknown > outside", inside.overlap, partly.overlap, unknown.overlap, outside.overlap)
+	if !(inside.overlap > partly.overlap && partly.overlap == unknown.overlap && unknown.overlap > outside.overlap) {
+		t.Fatalf("overlap inside=%d partly=%d unknown=%d outside=%d, want inside > partly = unknown > outside", inside.overlap, partly.overlap, unknown.overlap, outside.overlap)
 	}
 }
 
@@ -127,8 +127,8 @@ func TestBoundSynthesisFactsRanksATimeSeriesFactByTheSpanOfItsDays(t *testing.T)
 	inside := ranking.score(seriesFact("inside", "2026-08-03", "2026-08-01", "2026-08-20"))
 	partly := ranking.score(seriesFact("partly", "2026-06-20", "2026-07-10"))
 	outside := ranking.score(seriesFact("outside", "2026-01-01", "2026-01-31"))
-	if inside.overlap <= partly.overlap || partly.overlap <= unknown.overlap || outside.overlap >= unknown.overlap {
-		t.Fatalf("series overlap inside=%d partly=%d outside=%d unknown=%d, want inside > partly > unknown > outside", inside.overlap, partly.overlap, outside.overlap, unknown.overlap)
+	if inside.overlap <= partly.overlap || partly.overlap != unknown.overlap || outside.overlap >= unknown.overlap {
+		t.Fatalf("series overlap inside=%d partly=%d outside=%d unknown=%d, want inside > partly = unknown > outside", inside.overlap, partly.overlap, outside.overlap, unknown.overlap)
 	}
 }
 

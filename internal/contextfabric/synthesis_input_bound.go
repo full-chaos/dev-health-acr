@@ -231,13 +231,14 @@ func (r factRanking) score(fact CanonicalFact) factRelevance {
 	return score
 }
 
-// Window-overlap ranks, highest first. A fact whose time cannot be read
-// (overlapUnknown) ranks below one known to touch the question window and
-// above one known to miss it.
+// Window-overlap ranks, highest first. A fact with no period (a snapshot) is
+// neither inside nor outside the window, so overlapUnknown is pinned equal to
+// overlapPartial: demoting it would change which facts survive the bound for
+// "now" questions and needs an owner ruling.
 const (
 	overlapOutside = 0
-	overlapUnknown = 1
 	overlapPartial = 2
+	overlapUnknown = overlapPartial
 	overlapWithin  = 3
 )
 
