@@ -145,10 +145,23 @@ EOF
 
 # curl answers each probe with the status a scenario names. KFAKE_CURL_CODES is
 # a space-separated list of `<url-substring>=<code>`; a URL matching none gets 200.
+# KFAKE_CURL_BODIES is the same shape (`<url-substring>=<body>`, no spaces) and
+# writes the body to the -o file when the call has one other than /dev/null.
 cat >"$tmp/bin/curl" <<'EOF'
 #!/usr/bin/env bash
 url="${*: -1}"
 printf 'curl %s\n' "$url" >>"$EVENTS"
+out=""
+prev=""
+for arg in "$@"; do
+  [[ "$prev" == "-o" ]] && out="$arg"
+  prev="$arg"
+done
+if [[ -n "$out" && "$out" != /dev/null ]]; then
+  for pair in ${KFAKE_CURL_BODIES:-}; do
+    if [[ "$url" == *"${pair%%=*}"* ]]; then printf '%b' "${pair#*=}" >"$out"; break; fi
+  done
+fi
 for pair in ${KFAKE_CURL_CODES:-}; do
   if [[ "$url" == *"${pair%%=*}"* ]]; then printf '%s' "${pair#*=}"; exit 0; fi
 done
@@ -201,7 +214,7 @@ run_lane() {
 scenario() {
   unset KFAKE_CREATE_NS_RC KFAKE_SEED_MARKER KFAKE_NS_LABEL_OUT KFAKE_NS_LABEL_ERR \
         KFAKE_NS_LABEL_RC KFAKE_LANE_PG_NODEPORT KFAKE_SVC_TABLE KFAKE_NODE_IMAGES \
-        KFAKE_CLUSTER_EXISTS KFAKE_TRIALDATA_FAIL_ON LANE_SKIP_ACR KFAKE_SVC_LIST_ERR KFAKE_CURL_CODES KFAKE_CTX_SERVER KFAKE_FILE_SERVER
+        KFAKE_CLUSTER_EXISTS KFAKE_TRIALDATA_FAIL_ON LANE_SKIP_ACR KFAKE_SVC_LIST_ERR KFAKE_CURL_CODES KFAKE_CURL_BODIES KFAKE_CTX_SERVER KFAKE_FILE_SERVER
   printf '\n%s\n' "$1"
 }
 
@@ -513,6 +526,25 @@ check_contains "a 204 from the acr probe is not accepted" "acr /readyz 204 (EXPE
 check_contains "a 204 from the workers probe is not accepted" "/health/workers 204 (EXPECTED 200)" "$LAST_OUT"
 check_contains "an unreachable probe is reported as ERR" "metrics-api/ready ERR (EXPECTED 200)" "$LAST_OUT"
 check_contains "the probes that answered 200 still pass" "web/health 200" "$LAST_OUT"
+
+scenario '[6477] a failed probe line carries the first line of the response body'
+gate_env
+export KFAKE_CURL_CODES='dev-health-web:3000=503 lanefake-probe-acr:8080=503 dev-health-api:8000/proxy/ready=200'
+export KFAKE_CURL_BODIES='dev-health-web:3000=service\x20"x"\x20has\x20no\x20endpoints\nsecond\x20line dev-health-api:8000/proxy/ready=ignored\x20200\x20body lanefake-probe-acr:8080=\x1b[31mred\x1b[0m'
+run_lane up lanefake-probe
+check_contains "the 503 line shows the body's first line" 'web/health 503 (EXPECTED 200) -- service "x" has no endpoints' "$LAST_OUT"
+check_absent "only the first body line is shown" "second line" "$LAST_OUT"
+check_contains "control characters are stripped from the body" "acr /readyz 503 (EXPECTED 200) -- [31mred[0m" "$LAST_OUT"
+check_contains "a 200 probe stays as today" "api/ready 200" "$LAST_OUT"
+check_absent "a 200 probe shows no body" "ignored 200 body" "$LAST_OUT"
+
+scenario '[6477] a long body is capped at 200 bytes'
+gate_env
+long="$(printf 'z%.0s' $(seq 1 300))"
+export KFAKE_CURL_CODES='dev-health-web:3000=503' KFAKE_CURL_BODIES="dev-health-web:3000=$long"
+run_lane up lanefake-probe
+check_contains "200 bytes of the body are shown" "web/health 503 (EXPECTED 200) -- $(printf 'z%.0s' $(seq 1 200))" "$LAST_OUT"
+check_absent "byte 201 is cut" "$(printf 'z%.0s' $(seq 1 201))" "$LAST_OUT"
 
 # ---------------------------------------------------------------------------
 # [4514] A resumed cluster leaves the pinned kubeconfig missing or stale
