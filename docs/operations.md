@@ -1379,6 +1379,24 @@ keyed by subject kind). The line carries no canonical id, label or question
 text. A rise in `label_fallback` or `unresolved` suggests web's ids no longer
 match acr's, or that the subject is not in the graph yet.
 
+### Anchor binding across turns
+
+Two `acr-api` switches control how a conversation keeps its accepted subject
+(the anchor) from one turn to the next. Both default to `true`. No helm key
+sets them; set the env var on `acr-api` to change one.
+
+| Variable | Default | Effect |
+| --- | --- | --- |
+| `ACR_CONTEXT_FABRIC_ANCHOR_BINDING_COUNT_ENABLED` | `true` | The anchor binding's kind (a redeemed anchor receipt, else an admitted carried binding) applies to the turn before resolution, so retrieval, the count, discovery and the capture read one kind. |
+| `ACR_CONTEXT_FABRIC_ANCHOR_BINDING_CARRY_ENABLED` | `true` | The admitted anchor binding is the only source of the carried anchor on a same-question continuation. A changed question under a continuation is also admitted onto the bound anchor, so a follow-up that names no subject offers the remembered one first. |
+
+`false` restores the behaviour before CHAOS-9320 (both switches off): the
+model's kind stands, and the confirmed-need ledger carries the anchor. A value
+that is not a boolean fails startup. Startup logs both values as
+`context_fabric_anchor_binding_count_enabled` and
+`context_fabric_anchor_binding_carry_enabled`. The retired
+`ACR_CONTEXT_FABRIC_ANCHOR_BINDING_FOLLOW_UP_ENABLED` is not read.
+
 ### Ask Dev run lease
 
 `ACR_CONTEXT_FABRIC_RUN_LEASE_ENABLED` (helm `contextFabric.runLeaseEnabled`,
