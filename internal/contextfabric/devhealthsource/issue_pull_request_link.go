@@ -31,7 +31,9 @@ import (
 //     the falkorgraph projection removes every lower-tier LINKS_PULL_REQUEST
 //     edge of an issue and of a pull request when a batch asserts a native
 //     link of either (retractOutrankedLinks), or names an end a native row it
-//     cannot project covers (an outranked-link tombstone). A lower-tier row a native row
+//     cannot project covers (an outranked-link tombstone). A work item row of
+//     a pull request item names that item the same way (scanWorkItemRow): ops
+//     deletes its lower-tier rows too. A lower-tier row a native row
 //     still covers when this producer reads it is skipped and counted, never
 //     projected, so the producer emits only links the tier rule allows.
 //   - work_items is keyed by (org_id, repo_id, work_item_id) and a row names no
