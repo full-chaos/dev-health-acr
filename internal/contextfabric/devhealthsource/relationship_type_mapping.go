@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"github.com/full-chaos/dev-health-acr/internal/contextfabric/dependencyrelation"
+	"github.com/full-chaos/dev-health-acr/internal/contextfabric/relationcurrent"
 	contractsv1 "github.com/full-chaos/dev-health-acr/internal/contracts/v1"
 )
 
@@ -46,7 +47,13 @@ func orientDependencyEndpoints(from, to contractsv1.ContextFabricSubjectRef, swa
 //
 // external_issue_key is ignored because its target is an unresolved external
 // key, not a work item, and a key prefix alone is not linked-issue inheritance.
-var ignoredDependencyTypes = map[string]struct{}{"external_issue_key": {}}
+var ignoredDependencyTypes = func() map[string]struct{} {
+	ignored := map[string]struct{}{}
+	for _, name := range relationcurrent.IgnoredTypes {
+		ignored[name] = struct{}{}
+	}
+	return ignored
+}()
 
 // ignoredDependencyTypeNames is ignoredDependencyTypes in order.
 func ignoredDependencyTypeNames() []string {

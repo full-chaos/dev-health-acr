@@ -1544,7 +1544,11 @@ import (
 // v300 -> v301: the work fact carries created_at and updated_at (null when the
 // source holds no real time), read in the same statement as its title. An
 // answer saved under v300 lacks them.
-const QueryVersion = "devhealthfacts.clickhouse.v301"
+//
+// v301 -> v302: required_children applies the graph projection's end rule
+// (CHAOS-9829) to non-blocks links, so a link the provider removed is no longer
+// served. An answer saved under v301 may name a removed link.
+const QueryVersion = "devhealthfacts.clickhouse.v302"
 
 // repositoryFromOpsVersionSuffix marks the version of a deployment that reads
 // the repository investment mix from ops (CHAOS-12690): the numbers differ for
