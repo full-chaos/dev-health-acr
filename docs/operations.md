@@ -786,8 +786,9 @@ watermark:
   `read_at` is later than the row's `last_synced`, and it ends at that
   `read_at`. An issue with no such row keeps its links; they are counted in
   the same log line. A missed retraction is sent again at the next full read
-  of the issue, so no rebuild is needed. The table must exist before this
-  build runs: roll ops first.
+  of the issue, so no rebuild is needed. The non-blocks dependency facts read
+  (acr-api) applies the same rule. The table must exist before this build
+  runs, for the projector and for acr-api: roll ops first.
 - `TeamsProjectsSourceVersion` v13 → v14: a team owning more than 200
   repositories is no longer quarantined (the entity authorization bound is
   5000), so its `team_repo_ownership` edges project.

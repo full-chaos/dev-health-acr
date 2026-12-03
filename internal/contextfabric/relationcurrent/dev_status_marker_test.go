@@ -18,8 +18,9 @@ func TestUnknownWriterKindsLeaveJiraDevStatusToTheReadMarker(t *testing.T) {
 	}
 }
 
-// Only the graph projection arm reads the marker; the blocker fact and
-// authorization arms read no new table.
+// The projection rule reads the marker, in the graph projection and in the
+// non-blocks fact read that reuses it; the blocker fact and authorization arms
+// read no new table.
 func TestOnlyTheProjectionArmReadsTheLinkReadMarker(t *testing.T) {
 	for name, statement := range map[string]string{
 		"RowsSQL":                     RowsSQL(),
@@ -31,6 +32,9 @@ func TestOnlyTheProjectionArmReadsTheLinkReadMarker(t *testing.T) {
 		if strings.Contains(statement, "work_item_link_reads") {
 			t.Errorf("%s reads work_item_link_reads:\n%s", name, statement)
 		}
+	}
+	if statement := NonBlockerCurrentSQL("d"); !strings.Contains(statement, "FROM work_item_link_reads WHERE org_id = {org_id:String} AND link_kind = 'jira_dev_status'") {
+		t.Errorf("NonBlockerCurrentSQL does not read the dev-status marker:\n%s", statement)
 	}
 	projection := ProjectionRowsSQL(nil)
 	for _, want := range []string{
