@@ -35,7 +35,7 @@ func TestInterpretationPromptStatesTheKindTraps(t *testing.T) {
 		"Not team membership and not project membership.",
 		"reviews: the state of one review",
 		"never review time; review timing is flow",
-		"work: the title of one work item and nothing else",
+		"work: the title of one work item and when it was created and last updated",
 		"evidence: holds nothing and has no provider",
 		"never list it",
 	} {

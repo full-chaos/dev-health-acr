@@ -804,3 +804,15 @@ func TestQueryVersionMovedPastTheFailedReadWording(t *testing.T) {
 		t.Fatalf("QueryVersion = %q, want v293 or later -- an answer saved under v292 holds the old failed-read wording and must not be reused", devhealthfacts.QueryVersion)
 	}
 }
+
+func TestQueryVersionMovedPastTheWorkFactWithoutTimes(t *testing.T) {
+	t.Parallel()
+	const prefix = "devhealthfacts.clickhouse.v"
+	number, err := strconv.Atoi(strings.TrimPrefix(devhealthfacts.QueryVersion, prefix))
+	if err != nil {
+		t.Fatalf("QueryVersion = %q: %v", devhealthfacts.QueryVersion, err)
+	}
+	if number < 301 {
+		t.Fatalf("QueryVersion = %q, want v301 or later -- an answer saved under v300 has a work fact without created_at and updated_at and must not be reused", devhealthfacts.QueryVersion)
+	}
+}

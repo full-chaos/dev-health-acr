@@ -319,6 +319,61 @@ func TestWorkProviderHappyPath(t *testing.T) {
 	}
 }
 
+// TestWorkFactCarriesCreatedAndUpdatedTimes pins the work fact's created_at
+// and updated_at, read in the same statement as its title.
+func TestWorkFactCarriesCreatedAndUpdatedTimes(t *testing.T) {
+	t.Parallel()
+	createdAt := time.Date(2026, 1, 2, 9, 30, 0, 0, time.UTC)
+	updatedAt := time.Date(2026, 1, 14, 12, 0, 0, 0, time.UTC)
+	client := &fakeClient{tables: []fakeTable{{match: "FROM work_items", rows: [][]any{{"WIDGET-101", "Investigate checkout flake", "repo-1", createdAt, updatedAt}}}}}
+	provider := findProvider(t, devhealthfacts.NewProviders(client), contextfabric.FactWork)
+	result, err := provider.ReadFacts(context.Background(), storage.Principal{OrgID: "org-1"}, contextfabric.FactQuery{
+		Time: contextfabric.TimeContext{Axis: contextfabric.TemporalCurrent},
+		Kind: contextfabric.FactWork, Subjects: []contextfabric.SubjectRef{workItemSubject("repo-1", "WIDGET-101")},
+	})
+	if err != nil {
+		t.Fatalf("ReadFacts() error = %v", err)
+	}
+	if len(result.Facts) != 1 {
+		t.Fatalf("facts = %#v, want one", result.Facts)
+	}
+	if len(client.queries) != 1 {
+		t.Fatalf("query count = %d, want the one title read", len(client.queries))
+	}
+	for field, want := range map[string]string{"created_at": "2026-01-02T09:30:00Z", "updated_at": "2026-01-14T12:00:00Z"} {
+		got := result.Facts[0].Fields[field]
+		if got.String == nil || *got.String != want {
+			t.Errorf("%s = %#v, want %q", field, got, want)
+		}
+	}
+}
+
+// TestWorkFactTimesAreNullWhenUnknown pins that a zero or epoch time is served
+// as null, never as a date.
+func TestWorkFactTimesAreNullWhenUnknown(t *testing.T) {
+	t.Parallel()
+	for name, unknown := range map[string]time.Time{"zero": {}, "epoch": time.Unix(0, 0).UTC()} {
+		client := &fakeClient{tables: []fakeTable{{match: "FROM work_items", rows: [][]any{{"WIDGET-101", "Investigate checkout flake", "repo-1", unknown, unknown}}}}}
+		provider := findProvider(t, devhealthfacts.NewProviders(client), contextfabric.FactWork)
+		result, err := provider.ReadFacts(context.Background(), storage.Principal{OrgID: "org-1"}, contextfabric.FactQuery{
+			Time: contextfabric.TimeContext{Axis: contextfabric.TemporalCurrent},
+			Kind: contextfabric.FactWork, Subjects: []contextfabric.SubjectRef{workItemSubject("repo-1", "WIDGET-101")},
+		})
+		if err != nil {
+			t.Fatalf("%s: ReadFacts() error = %v", name, err)
+		}
+		if len(result.Facts) != 1 {
+			t.Fatalf("%s: facts = %#v, want one", name, result.Facts)
+		}
+		for _, field := range []string{"created_at", "updated_at"} {
+			value, ok := result.Facts[0].Fields[field]
+			if !ok || !value.Null {
+				t.Errorf("%s: %s = %#v (present %v), want null", name, field, value, ok)
+			}
+		}
+	}
+}
+
 func TestActualCompletionProviderCompleted(t *testing.T) {
 	t.Parallel()
 	completedAt := time.Date(2026, 1, 14, 12, 0, 0, 0, time.UTC)
