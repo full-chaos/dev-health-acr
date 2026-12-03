@@ -192,8 +192,9 @@ func openPostgres(ctx context.Context, cfg config.Config, logger *slog.Logger) (
 		}
 	}
 	// CHAOS-6191: gated on the OAuth login being configured (see
-	// startConfiguredOAuthPurge); its initial purge proves DELETE on both
-	// OAuth tables, so a missing grant fails startup loudly.
+	// startConfiguredOAuthPurge); its initial purge proves DELETE on all three
+	// OAuth tables it purges (requests, clients, device authorizations), so a
+	// missing grant fails startup loudly.
 	stopOAuthPurgeLoop, err := startConfiguredOAuthPurge(ctx, cfg, oauth, logger)
 	if err != nil {
 		return fail(errors.Join(fmt.Errorf("purge expired oauth rows: %w", err), stopPurgeLoop(), stopWorkloadCredentialPurgeLoop()))
