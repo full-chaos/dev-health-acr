@@ -575,7 +575,7 @@ provision_ops_control_plane() {
   fi
   org_id="$(printf '%s\n' "$output" | sed -nE 's/.*id:[[:space:]]*([0-9a-fA-F-]{36}).*/\1/p')"
   [[ "$org_id" =~ ^[0-9a-fA-F-]{36}$ ]] || die 'Ops org provisioning did not return an ID'
-  dho admin bundles assign-org --org-id "$org_id" --feature-key agent_context_runtime --reason 'isolated compose E2E' --expires-days 1 >/dev/null
+  dho admin bundles assign-org --org-id "$org_id" --feature-key ask_dev --reason 'isolated compose E2E' --expires-days 1 >/dev/null
   printf '%s' "$org_id" > "$STATE/org-id"
 }
 

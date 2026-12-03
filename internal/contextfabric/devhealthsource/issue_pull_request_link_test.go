@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"log/slog"
+	"sort"
 	"strings"
 	"testing"
 	"time"
@@ -419,5 +420,54 @@ func TestNativeRowsTheProducerCannotProjectNameTheirCoveredEndOncePerPage(t *tes
 	}
 	if buf.Len() != 0 {
 		t.Fatalf("the page logged at Warn: %s", buf.String())
+	}
+}
+
+// TestPullRequestWorkItemRowNamesItsLowerTierLinksForRetraction pins the
+// retraction of a work item that is a pull request item: ops deletes its
+// lower-tier work_graph_issue_pr rows, so no link row names their edges again,
+// and its own work item row names it by an outranked-issue-links tombstone.
+// An issue-typed row names nothing.
+func TestPullRequestWorkItemRowNamesItsLowerTierLinksForRetraction(t *testing.T) {
+	t.Parallel()
+	at := time.Date(2026, 1, 14, 12, 0, 0, 0, time.UTC)
+	tables := baseTables(at)
+	for i := range tables {
+		if tables[i].match == "FROM work_items AS w" {
+			tables[i].rows = [][]any{
+				{"WIDGET-101", "repo-1", "example-org/widget-service", "Investigate checkout flake", "in_progress", "", at, at, uint8(0), zeroTime, "bug", "", "", []string{}},
+				{"WIDGET-PR", "repo-1", "example-org/widget-service", "Typed session tokens", "open", "", at, at, uint8(0), zeroTime, "pr", "", "", []string{}},
+				{"WIDGET-MR", "repo-1", "example-org/widget-service", "Rotate tokens", "open", "", at, at, uint8(0), zeroTime, " Merge_Request ", "", "", []string{}},
+			}
+		}
+	}
+	source, err := devhealthsource.NewClickHouseProjectionSource(&fakeClient{tables: tables})
+	if err != nil {
+		t.Fatal(err)
+	}
+	batch, ok, err := source.NextProjectionBatch(context.Background(), contextfabric.ProjectionCheckpoint{OrgID: "org-1", Source: devhealthsource.SourceName})
+	if err != nil || !ok {
+		t.Fatalf("batch: ok=%v err=%v", ok, err)
+	}
+	if err := batch.Validate(); err != nil {
+		t.Fatalf("batch failed contract validation: %v", err)
+	}
+	var want []string
+	for _, workItemID := range []string{"WIDGET-MR", "WIDGET-PR"} {
+		id, _, err := identity.Derive(identity.KindWorkItem, []string{"repo-1", workItemID}, nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		want = append(want, contextfabric.TombstoneKindOutrankedIssueLinks+"|"+id)
+	}
+	var got []string
+	for _, tombstone := range batch.Tombstones {
+		if tombstone.Kind == contextfabric.TombstoneKindOutrankedIssueLinks {
+			got = append(got, tombstone.Kind+"|"+tombstone.CanonicalID)
+		}
+	}
+	sort.Strings(got)
+	if fmt.Sprint(got) != fmt.Sprint(want) {
+		t.Fatalf("outranked-issue-links tombstones = %v, want %v", got, want)
 	}
 }

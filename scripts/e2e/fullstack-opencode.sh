@@ -1560,8 +1560,9 @@ seed_web_owner_membership() {
 # client fails 426.
 #
 # The shared driver already grants it: provision_ops_control_plane in compose.sh issues
-# `bundles assign-org --feature-key agent_context_runtime --expires-days 1` when it creates the
-# organization, and ops stores that grant under ask_dev. This function therefore only *verifies* — an attempt to grant it a second time
+# `bundles assign-org --feature-key ask_dev --expires-days 1` when it creates the organization
+# (ops stores a grant of the retired agent_context_runtime key as ask_dev too, and one org holds
+# one override per feature). This function therefore only *verifies* — an attempt to grant it a second time
 # fails on the existing row. What was missing was never the grant; it was any check that the
 # grant is in effect, so a regression in the driver would surface as that opaque timeout rather
 # than as a named failure here.

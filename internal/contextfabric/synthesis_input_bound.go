@@ -231,23 +231,33 @@ func (r factRanking) score(fact CanonicalFact) factRelevance {
 	return score
 }
 
-// overlap places the fact's own period, or its event time when it has no
-// period, against the question window.
+// Window-overlap ranks, highest first. A fact with no period (a snapshot) is
+// neither inside nor outside the window, so overlapUnknown is pinned equal to
+// overlapPartial: demoting it would change which facts survive the bound for
+// "now" questions and needs an owner ruling.
+const (
+	overlapOutside = 0
+	overlapPartial = 2
+	overlapUnknown = overlapPartial
+	overlapWithin  = 3
+)
+
+// overlap places the fact's own period against the question window.
 func (r factRanking) overlap(fact CanonicalFact) int {
 	if r.windowStart == nil {
-		return 0
+		return overlapOutside
 	}
 	from, to, ok := factPeriod(fact)
 	if !ok {
-		return 2
+		return overlapUnknown
 	}
 	switch {
 	case to.Before(*r.windowStart) || from.After(*r.windowEnd):
-		return 0
+		return overlapOutside
 	case !from.Before(*r.windowStart) && !to.After(*r.windowEnd):
-		return 3
+		return overlapWithin
 	default:
-		return 2
+		return overlapPartial
 	}
 }
 
@@ -255,6 +265,11 @@ func sameSubject(a, b SubjectRef) bool {
 	return a.Kind == b.Kind && a.CanonicalID == b.CanonicalID
 }
 
+// factPeriod reads a fact's own time, in order: its window_start/window_end
+// pair, its event time, the span of the days in its time_series tables, then
+// completed_at. A fact with none of these (a point-in-time snapshot, an
+// entity listing, a membership or identity fact) has no period and ranks
+// overlapUnknown.
 func factPeriod(fact CanonicalFact) (time.Time, time.Time, bool) {
 	start, end := factTimeField(fact, "window_start"), factTimeField(fact, "window_end")
 	if start != nil && end != nil {
@@ -263,7 +278,50 @@ func factPeriod(fact CanonicalFact) (time.Time, time.Time, bool) {
 	if fact.EventAt != nil {
 		return *fact.EventAt, *fact.EventAt, true
 	}
+	if from, to, ok := timeSeriesSpan(fact); ok {
+		return from, to, true
+	}
+	if at := factTimeField(fact, "completed_at"); at != nil {
+		return *at, *at, true
+	}
 	return time.Time{}, time.Time{}, false
+}
+
+func timeSeriesSpan(fact CanonicalFact) (time.Time, time.Time, bool) {
+	var from, to time.Time
+	found := false
+	for _, value := range fact.Fields {
+		if value.Table == nil || value.Table.Shape != FactTableTimeSeries || len(value.Table.Key) != 1 {
+			continue
+		}
+		for _, row := range value.Rows {
+			cell := row.Fields[value.Table.Key[0]]
+			if cell.String == nil {
+				continue
+			}
+			at, ok := parseFactInstant(*cell.String)
+			if !ok {
+				continue
+			}
+			if !found || at.Before(from) {
+				from = at
+			}
+			if !found || at.After(to) {
+				to = at
+			}
+			found = true
+		}
+	}
+	return from, to, found
+}
+
+func parseFactInstant(value string) (time.Time, bool) {
+	for _, layout := range []string{time.RFC3339Nano, "2006-01-02"} {
+		if parsed, err := time.Parse(layout, value); err == nil {
+			return parsed, true
+		}
+	}
+	return time.Time{}, false
 }
 
 func factTimeField(fact CanonicalFact, name string) *time.Time {
@@ -271,10 +329,8 @@ func factTimeField(fact CanonicalFact, name string) *time.Time {
 	if !ok || value.String == nil {
 		return nil
 	}
-	for _, layout := range []string{time.RFC3339Nano, "2006-01-02"} {
-		if parsed, err := time.Parse(layout, *value.String); err == nil {
-			return &parsed
-		}
+	if parsed, ok := parseFactInstant(*value.String); ok {
+		return &parsed
 	}
 	return nil
 }

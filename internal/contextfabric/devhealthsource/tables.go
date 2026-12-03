@@ -470,6 +470,17 @@ func scanWorkItemRow(r contextpacket.ClickHouseRowScanner) ([]candidate, error) 
 		if repoSlug != "" {
 			candidates = append(candidates, belongsToRepository(subject, repoSlug, repoID, observedAt, evidenceRefID, rowSortKey, validFrom, validTo))
 		}
+		// A pull request item gets no lower-tier link, and ops deletes the
+		// rows of the ones projected while it was an issue, so only its own
+		// row can name their edges for retraction.
+		if _, isPullRequest := pullRequestWorkItemTypes[strings.ToLower(strings.TrimSpace(itemType))]; isPullRequest {
+			tombstone := contractsv1.ContextFabricProjectionTombstone{
+				Kind: contextfabric.TombstoneKindOutrankedIssueLinks, CanonicalID: canonicalID,
+				Reason:      "a pull request work item gets no lower-tier link",
+				EffectiveAt: observedAt, SourceVersion: ClickHouseSourceVersion,
+			}
+			candidates = append(candidates, candidate{observedAt: observedAt, sortKey: rowSortKey, tombstone: &tombstone})
+		}
 		return candidates, nil
 	}
 }
