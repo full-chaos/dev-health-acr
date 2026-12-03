@@ -27,6 +27,14 @@ func TestRemovedDependencyLinkOfAnyTypeRetractsOrKeepsItsEdge(t *testing.T) {
 	linked := now.Add(-5 * time.Hour)
 	resynced := now.Add(-time.Hour)
 	type item struct{ id, provider string }
+	// marker is a work_item_link_reads row written with the resync; otherOrg
+	// writes it under another organization.
+	type marker struct {
+		id, kind string
+		at       time.Time
+		otherOrg bool
+	}
+	devStatusIssue := item{"jira:RDL-16", "jira"}
 	cases := []struct {
 		name           string
 		source, target item
@@ -35,6 +43,7 @@ func TestRemovedDependencyLinkOfAnyTypeRetractsOrKeepsItsEdge(t *testing.T) {
 		resync         []string
 		stillReported  bool
 		twin           *struct{ relType, raw string }
+		markers        []marker
 		wantRetracted  bool
 		// wantDisclosed is the log attribute the kept edge is counted under:
 		// kept_links (the writer is not known) or left_out_links (a twin
@@ -55,8 +64,22 @@ func TestRemovedDependencyLinkOfAnyTypeRetractsOrKeepsItsEdge(t *testing.T) {
 			resync: []string{"jira:RDL-11", "jira:RDL-12"}, stillReported: true, wantRetracted: false},
 		{name: "relates_to removed beside a live RELATES twin", source: item{"jira:RDL-13", "jira"}, target: item{"jira:RDL-14", "jira"}, relType: "relates_to", raw: "relates to",
 			resync: []string{"jira:RDL-13", "jira:RDL-14"}, twin: &struct{ relType, raw string }{"RELATES", "relates to"}, wantRetracted: false, wantDisclosed: "left_out_links=1"},
-		{name: "jira dev status link, writer pass can skip", source: item{"ghpr:acme/rdl#15", "github"}, target: item{"jira:RDL-16", "jira"}, relType: "relates_to", raw: "jira_dev_status",
+		{name: "jira dev status link, capped: no read marker", source: item{"ghpr:acme/rdl#15", "github"}, target: devStatusIssue, relType: "relates_to", raw: "jira_dev_status",
 			resync: []string{"ghpr:acme/rdl#15", "jira:RDL-16"}, wantRetracted: false, wantDisclosed: "kept_links=1"},
+		{name: "jira dev status link, read and removed: newer marker", source: item{"ghpr:acme/rdl#25", "github"}, target: devStatusIssue, relType: "relates_to", raw: "jira_dev_status",
+			resync: []string{"ghpr:acme/rdl#25", "jira:RDL-16"}, markers: []marker{{id: "jira:RDL-16", kind: "jira_dev_status", at: resynced}}, wantRetracted: true},
+		{name: "jira dev status link still reported: marker equals the link", source: item{"ghpr:acme/rdl#26", "github"}, target: devStatusIssue, relType: "relates_to", raw: "jira_dev_status",
+			resync: []string{"jira:RDL-16"}, stillReported: true, markers: []marker{{id: "jira:RDL-16", kind: "jira_dev_status", at: resynced}}, wantRetracted: false},
+		{name: "jira dev status link, marker older than the link", source: item{"ghpr:acme/rdl#27", "github"}, target: devStatusIssue, relType: "relates_to", raw: "jira_dev_status",
+			resync: []string{"ghpr:acme/rdl#27", "jira:RDL-16"}, markers: []marker{{id: "jira:RDL-16", kind: "jira_dev_status", at: linked.Add(-time.Hour)}}, wantRetracted: false},
+		{name: "jira dev status link, marker on the pull request only", source: item{"ghpr:acme/rdl#28", "github"}, target: devStatusIssue, relType: "relates_to", raw: "jira_dev_status",
+			resync: []string{"ghpr:acme/rdl#28", "jira:RDL-16"}, markers: []marker{{id: "ghpr:acme/rdl#28", kind: "jira_dev_status", at: resynced}}, wantRetracted: false, wantDisclosed: "kept_links=1"},
+		{name: "jira dev status link, marker of another link kind", source: item{"ghpr:acme/rdl#29", "github"}, target: devStatusIssue, relType: "relates_to", raw: "jira_dev_status",
+			resync: []string{"ghpr:acme/rdl#29", "jira:RDL-16"}, markers: []marker{{id: "jira:RDL-16", kind: "gitlab_closing_reference", at: resynced}}, wantRetracted: false, wantDisclosed: "kept_links=1"},
+		{name: "jira dev status link, marker of another organization", source: item{"ghpr:acme/rdl#30", "github"}, target: devStatusIssue, relType: "relates_to", raw: "jira_dev_status",
+			resync: []string{"ghpr:acme/rdl#30", "jira:RDL-16"}, markers: []marker{{id: "jira:RDL-16", kind: "jira_dev_status", at: resynced, otherOrg: true}}, wantRetracted: false, wantDisclosed: "kept_links=1"},
+		{name: "linear attachment link ignores a dev status marker", source: item{"ghpr:acme/rdl#31", "github"}, target: item{"linear:RDL-32", "linear"}, relType: "relates_to", raw: "linear_attachment",
+			resync: []string{"ghpr:acme/rdl#31", "linear:RDL-32"}, markers: []marker{{id: "linear:RDL-32", kind: "jira_dev_status", at: resynced}}, wantRetracted: false, wantDisclosed: "kept_links=1"},
 		{name: "linear attachment link, writer not stored", source: item{"ghpr:acme/rdl#17", "github"}, target: item{"linear:RDL-18", "linear"}, relType: "relates_to", raw: "linear_attachment",
 			resync: []string{"ghpr:acme/rdl#17", "linear:RDL-18"}, wantRetracted: false, wantDisclosed: "kept_links=1"},
 		{name: "github closing reference", source: item{"ghpr:acme/rdl#19", "github"}, target: item{"gh:acme/rdl#20", "github"}, relType: "relates_to", raw: "github_closing_reference",
@@ -70,6 +93,7 @@ func TestRemovedDependencyLinkOfAnyTypeRetractsOrKeepsItsEdge(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 			org := fmt.Sprintf("95290000-0000-4000-8000-0000000001%02d", index)
+			otherOrg := fmt.Sprintf("95290000-0000-4000-8000-0000000003%02d", index)
 			repo := fmt.Sprintf("95290000-0000-4000-8000-0000000002%02d", index)
 			mustExec(t, ctx, direct, `INSERT INTO repos (id, repo, ref, created_at, tags, last_synced, org_id, provider) VALUES (?,?,?,?,?,?,?,?)`, repo, fmt.Sprintf("acme/removed-link-%d", index), nil, now, nil, linked, org, tc.source.provider)
 			insertItem := func(it item, at time.Time) {
@@ -135,6 +159,14 @@ func TestRemovedDependencyLinkOfAnyTypeRetractsOrKeepsItsEdge(t *testing.T) {
 			}
 			if tc.stillReported {
 				insertRow(tc.relType, tc.raw, resynced)
+			}
+			for _, m := range tc.markers {
+				markerOrg := org
+				if m.otherOrg {
+					markerOrg = otherOrg
+				}
+				mustExec(t, ctx, direct, `INSERT INTO work_item_link_reads (org_id, provider, work_item_id, link_kind, read_at) VALUES (?, ?, ?, ?, ?)`,
+					markerOrg, "jira", m.id, m.kind, m.at)
 			}
 			if tc.twin != nil {
 				insertRow(tc.twin.relType, tc.twin.raw, resynced)

@@ -589,6 +589,16 @@ var ProductionColumns = map[string][]Column{
 		{Name: "work_item_id", Type: "String"},
 		{Name: "relations_read_at", Type: "DateTime64(3)"},
 	},
+	// ops migration work_item_link_reads (CHAOS-14835): per item and link kind,
+	// a row for each full read of the item's links; read it as max(read_at)
+	// per item. Typed from the ops migration, not yet from production.
+	"work_item_link_reads": {
+		{Name: "org_id", Type: "String"},
+		{Name: "provider", Type: "String"},
+		{Name: "work_item_id", Type: "String"},
+		{Name: "link_kind", Type: "String"},
+		{Name: "read_at", Type: "DateTime64(3)"},
+	},
 	"work_item_dependency_first_seen": {
 		{Name: "org_id", Type: "String"},
 		{Name: "source_work_item_id", Type: "String"},
@@ -1013,6 +1023,7 @@ var EngineFull = map[string]string{
 	"work_item_transitions":                 "ReplacingMergeTree(last_synced) PRIMARY KEY (org_id, repo_id, work_item_id, occurred_at) ORDER BY (org_id, repo_id, work_item_id, occurred_at, tie_ordinal) SETTINGS index_granularity = 8192",
 	"work_item_dependencies":                "ReplacingMergeTree(last_synced) ORDER BY (org_id, source_work_item_id, target_work_item_id, relationship_type) SETTINGS index_granularity = 8192",
 	"work_item_relations_read":              "ReplacingMergeTree(relations_read_at) ORDER BY (org_id, work_item_id) SETTINGS index_granularity = 8192",
+	"work_item_link_reads":                  "ReplacingMergeTree(read_at) ORDER BY (org_id, link_kind, work_item_id) SETTINGS index_granularity = 8192",
 	"work_item_dependency_first_seen":       "AggregatingMergeTree ORDER BY (org_id, source_work_item_id, target_work_item_id, relationship_type) SETTINGS index_granularity = 8192",
 	"work_item_measure_capability":          "ReplacingMergeTree(computed_at) ORDER BY (org_id, provider, measure, window_end) SETTINGS index_granularity = 8192",
 	"work_item_metrics_daily":               "ReplacingMergeTree(computed_at) PARTITION BY toYYYYMM(day) PRIMARY KEY (org_id, provider, day, work_scope_id, team_id) ORDER BY (org_id, provider, day, work_scope_id, team_id, row_view) SETTINGS index_granularity = 8192",

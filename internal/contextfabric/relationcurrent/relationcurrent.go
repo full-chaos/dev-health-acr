@@ -88,13 +88,33 @@ func RowsSQL() string {
 // unknownWriterKinds are the relationship_type_raw values of non-blocks rows
 // whose writer the stored row does not show and whose item can be read again
 // without the link being written again: a pass can skip the read that writes
-// it (jira_dev_status past the per-run request cap, gitlab_closing_reference
-// on a failed closed_by fetch, github_comment_linear_url when comments are
-// not read), or one item alone writes the row and no writer is stored
-// (linear_attachment, github_closing_reference). The end rule never ends such
-// a row, so its edge stays, and the projection counts the rows it kept. The
-// writer and read-time rule for these kinds belongs to ops (follow-up 10166).
-var unknownWriterKinds = []string{"github_closing_reference", "github_comment_linear_url", "gitlab_closing_reference", "jira_dev_status", "linear_attachment"}
+// it (gitlab_closing_reference on a failed closed_by fetch,
+// github_comment_linear_url when comments are not read), or one item alone
+// writes the row and no writer is stored (linear_attachment,
+// github_closing_reference). The end rule never ends such a row, so its edge
+// stays, and the projection counts the rows it kept. The writer and read-time
+// rule for these kinds belongs to ops (follow-up 10166).
+var unknownWriterKinds = []string{"github_closing_reference", "github_comment_linear_url", "gitlab_closing_reference", "linear_attachment"}
+
+// DevStatusKind is the raw value of a Jira dev-status link. A pass can skip
+// the dev-status read (the per-run request cap, a failed fetch), so a later
+// sync of the issue does not say the link is gone. Ops writes a
+// work_item_link_reads row (link_kind DevStatusKind) only for an issue whose
+// panel was fully read, at the same time as the links that read wrote. Such a
+// row ends only when its target has a marker newer than the row (strict: an
+// equal marker is the read that wrote it); with no marker it is kept.
+const DevStatusKind = "jira_dev_status"
+
+// devStatusReadSQL is, per item, the newest full dev-status read; seen is 1
+// for an item with a marker (a left join gives a default, not NULL, for none).
+func devStatusReadSQL(alias, endpoints string) string {
+	return `(SELECT work_item_id, max(read_at) AS newest_read, 1 AS seen FROM work_item_link_reads WHERE org_id = {org_id:String} AND link_kind = '` + DevStatusKind + `' AND work_item_id IN ` + endpoints + ` GROUP BY work_item_id) AS ` + alias
+}
+
+// devStatusRowSQL is 1 for a non-blocks row of DevStatusKind.
+func devStatusRowSQL(d string) string {
+	return `toUInt8(NOT ` + dependencyrelation.BlockerPredicateSQL(d+".relationship_type") + ` AND ifNull(` + d + `.relationship_type_raw, '') = '` + DevStatusKind + `')`
+}
 
 // projectionWriterCodeSQL is WriterCodeSQL for a blocks row of any spelling.
 // A row of another type ends by its stored relation_writer, by the item whose
@@ -134,37 +154,48 @@ func projectionTypeConditionSQL(alias string, ignoredKeys []string) string {
 
 // ProjectionRowsSQL is RowsSQL over every dependency type the graph projection
 // asserts (all but ignoredTypes), with a kept column: 1 for a row of an
-// unknownWriterKinds raw value, which is never ended. A twin spelling is
-// judged by the same rule instead of being assumed live.
+// unknownWriterKinds raw value, which is never ended, and for a DevStatusKind
+// row whose target has no dev-status read marker. A DevStatusKind row whose
+// target has a marker ends by the marker alone. A twin spelling is judged by
+// the same rule instead of being assumed live.
 func ProjectionRowsSQL(ignoredTypes []string) string {
 	ignoredKeys := make([]string, 0, len(ignoredTypes))
 	for _, typ := range ignoredTypes {
 		ignoredKeys = append(ignoredKeys, dependencyrelation.Key(typ))
 	}
 	endpoints := `(SELECT arrayJoin([be.source_work_item_id, be.target_work_item_id]) FROM work_item_dependencies AS be FINAL WHERE be.org_id = {org_id:String} AND ` + projectionTypeConditionSQL("be", ignoredKeys) + `)`
-	return rowsWith(projectionTypeConditionSQL("de", ignoredKeys), endpoints, projectionWriterCodeSQL("de"), projectionKeptSQL("de"))
+	return rowsWith(projectionTypeConditionSQL("de", ignoredKeys), endpoints, projectionWriterCodeSQL("de"), true)
 }
 
 func rowsSQL(typeCondition, endpoints string) string {
-	return rowsWith(typeCondition, endpoints, WriterCodeSQL("de"), "")
+	return rowsWith(typeCondition, endpoints, WriterCodeSQL("de"), false)
 }
 
 // rowsWith is the rule over the rows of typeCondition with writer code code;
-// a non-empty kept expression adds a kept column.
-func rowsWith(typeCondition, endpoints, code, kept string) string {
-	keptOut, keptIn, keptGroup := "", "", ""
-	if kept != "" {
-		keptOut, keptIn, keptGroup = ` e.kept AS kept,`, ` `+kept+` AS kept,`, `, e.kept`
+// projection adds the kept column and the dev-status read marker rule.
+func rowsWith(typeCondition, endpoints, code string, projection bool) string {
+	ended := `multiIf(e.code = 1, sp = 1 AND e.ls < ssync, e.code = 2, tp = 1 AND e.ls < tsync, e.code = 3, (sp = 1 AND e.ls < ssync) OR (tp = 1 AND e.ls < tsync), (sp = 1 AND e.ls < ssync) AND (tp = 1 AND e.ls < tsync))`
+	endedAt := `multiIf(e.code = 1, ssync, e.code = 2, tsync, e.code = 3, least(if(sp = 1 AND e.ls < ssync, ssync, tsync), if(tp = 1 AND e.ls < tsync, tsync, ssync)), greatest(ssync, tsync))`
+	keptOut, keptIn, keptGroup, markerJoin := "", "", "", ""
+	if projection {
+		read := `e.dev = 1 AND dseen = 1`
+		ended = `if(` + read + `, e.ls < dread, ` + ended + `)`
+		endedAt = `if(` + read + `, dread, ` + endedAt + `)`
+		keptOut = ` if(e.dev = 1, toUInt8(dseen = 0), e.kept_kind) AS kept, max(m.seen) AS dseen, max(m.newest_read) AS dread,`
+		keptIn = ` ` + projectionKeptSQL("de") + ` AS kept_kind, ` + devStatusRowSQL("de") + ` AS dev,`
+		keptGroup = `, e.kept_kind, e.dev`
+		markerJoin = `
+    LEFT JOIN ` + devStatusReadSQL("m", endpoints) + ` ON m.work_item_id = e.t`
 	}
 	return `(SELECT e.s AS s, e.t AS t, e.rt AS rt, e.code AS code,` + keptOut + `
-      multiIf(e.code = 1, sp = 1 AND e.ls < ssync, e.code = 2, tp = 1 AND e.ls < tsync, e.code = 3, (sp = 1 AND e.ls < ssync) OR (tp = 1 AND e.ls < tsync), (sp = 1 AND e.ls < ssync) AND (tp = 1 AND e.ls < tsync)) AS ended,
-      multiIf(e.code = 1, ssync, e.code = 2, tsync, e.code = 3, least(if(sp = 1 AND e.ls < ssync, ssync, tsync), if(tp = 1 AND e.ls < tsync, tsync, ssync)), greatest(ssync, tsync)) AS ended_at,
+      ` + ended + ` AS ended,
+      ` + endedAt + ` AS ended_at,
       maxIf(w.synced, e.side = 1) AS ssync, maxIf(w.synced, e.side = 2) AS tsync, sumIf(w.present, e.side = 1) AS sp, sumIf(w.present, e.side = 2) AS tp
     FROM (SELECT de.source_work_item_id AS s, de.target_work_item_id AS t, de.relationship_type AS rt, de.last_synced AS ls, ` + code + ` AS code,` + keptIn + `
         arrayJoin([(1, de.source_work_item_id), (2, de.target_work_item_id)]) AS end_pair, end_pair.1 AS side, end_pair.2 AS end_id
       FROM work_item_dependencies AS de FINAL
       WHERE de.org_id = {org_id:String} AND ` + typeCondition + `) AS e
-    LEFT JOIN ` + itemReadSQL("w", endpoints) + ` ON w.work_item_id = e.end_id
+    LEFT JOIN ` + itemReadSQL("w", endpoints) + ` ON w.work_item_id = e.end_id` + markerJoin + `
     GROUP BY e.s, e.t, e.rt, e.ls, e.code` + keptGroup + `)`
 }
 
