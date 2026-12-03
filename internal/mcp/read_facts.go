@@ -97,6 +97,9 @@ func (in readFactsInput) validate() error {
 		if w.Days < 0 {
 			return fmt.Errorf("window.days is out of bounds")
 		}
+		if w.Mode == "trailing" && w.Days < 1 {
+			return fmt.Errorf("window.days must be at least 1 when window.mode is trailing: a trailing window takes days from 1 to the maximum of the kinds asked")
+		}
 	}
 	return nil
 }

@@ -9,7 +9,6 @@ import (
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
-	"regexp"
 	"sort"
 	"strconv"
 	"strings"
@@ -44,12 +43,9 @@ import (
 type publishedIntegerField struct {
 	path       []string // object keys; "[]" is a list element
 	boundaries []int64  // every minimum, maximum and const stated at the field
-	// zeroDefault: the published description says 0 means the default.
+	// zeroDefault: the published schema marks 0 as the default.
 	zeroDefault bool
 }
-
-// zeroDefaultPhrase is how a published integer field says 0 is the default.
-var zeroDefaultPhrase = regexp.MustCompile(`\b0 (means not set|or absent means the default)`)
 
 // discoverPublishedIntegerFields walks a decoded schema the way a validator does:
 // properties, items, local $refs and the allOf/anyOf/oneOf branches.
@@ -79,8 +75,7 @@ func discoverPublishedIntegerFields(root, node map[string]any, at []string, seen
 	}
 	var out []publishedIntegerField
 	if node["type"] == "integer" {
-		description, _ := node["description"].(string)
-		out = append(out, publishedIntegerField{path: append([]string{}, at...), boundaries: collectBoundaries(node), zeroDefault: zeroDefaultPhrase.MatchString(description)})
+		out = append(out, publishedIntegerField{path: append([]string{}, at...), boundaries: collectBoundaries(node), zeroDefault: node[zeroMarkerKeyword] == true})
 	}
 	if props, ok := node["properties"].(map[string]any); ok {
 		names := make([]string, 0, len(props))
@@ -504,7 +499,7 @@ func logWithoutTimestamps(raw string) string {
 // A field whose published schema says 0 means the default is left out of the
 // request the server forwards, never forwarded as 0: the hosted route may treat
 // a 0 as a value (a trailing window of 0 days) where omission means "not set".
-// The set of such fields is read from the published descriptions, not listed.
+// The set of such fields is read from the published schema marker, not listed.
 //
 // Where a handler forwards the field at the path it arrived at (read_facts,
 // read_relationships, the data tools), the zero must be gone from that path.
@@ -616,7 +611,7 @@ func TestZeroDefaultIntegerFieldsAreOmittedFromTheForwardedRequest(t *testing.T)
 		}
 	}
 	if checked < 12 {
-		t.Fatalf("only %d zero-default fields were derived from the published descriptions", checked)
+		t.Fatalf("only %d zero-default fields were derived from the published schema marker", checked)
 	}
 	t.Logf("checked %d zero-default fields: never forwarded as 0", checked)
 }

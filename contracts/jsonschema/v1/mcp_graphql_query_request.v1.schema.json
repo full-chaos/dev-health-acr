@@ -33,6 +33,7 @@
     },
     "max_bytes": {
       "type": "integer",
+      "x-zero-means-default": true,
       "description": "Upper bound for the size of the returned data in bytes. 0 or absent means the default, 32768; the largest is 262144. Data over the bound is refused with response_budget, never cut: select fewer fields or ask for less instead.",
       "minimum": 0,
       "maximum": 262144
