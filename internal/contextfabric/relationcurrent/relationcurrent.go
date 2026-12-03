@@ -108,7 +108,7 @@ const DevStatusKind = "jira_dev_status"
 // devStatusReadSQL is, per item, the newest full dev-status read; seen is 1
 // for an item with a marker (a left join gives a default, not NULL, for none).
 func devStatusReadSQL(alias, endpoints string) string {
-	return `(SELECT work_item_id, max(read_at) AS newest_read, 1 AS seen FROM work_item_link_reads WHERE org_id = {org_id:String} AND link_kind = '` + DevStatusKind + `' AND work_item_id IN ` + endpoints + ` GROUP BY work_item_id) AS ` + alias
+	return `(SELECT work_item_id, CAST(max(read_at) AS DateTime64(3)) AS newest_read, 1 AS seen FROM work_item_link_reads WHERE org_id = {org_id:String} AND link_kind = '` + DevStatusKind + `' AND work_item_id IN ` + endpoints + ` GROUP BY work_item_id) AS ` + alias
 }
 
 // devStatusRowSQL is 1 for a non-blocks row of DevStatusKind.

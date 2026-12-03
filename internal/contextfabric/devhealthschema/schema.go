@@ -591,13 +591,14 @@ var ProductionColumns = map[string][]Column{
 	},
 	// ops migration work_item_link_reads (CHAOS-14835): per item and link kind,
 	// a row for each full read of the item's links; read it as max(read_at)
-	// per item. Typed from the ops migration, not yet from production.
+	// per item. Typed from ops migration 177_work_item_link_reads.sql, not yet
+	// from production.
 	"work_item_link_reads": {
 		{Name: "org_id", Type: "String"},
 		{Name: "provider", Type: "String"},
 		{Name: "work_item_id", Type: "String"},
-		{Name: "link_kind", Type: "String"},
-		{Name: "read_at", Type: "DateTime64(3)"},
+		{Name: "link_kind", Type: "LowCardinality(String)"},
+		{Name: "read_at", Type: "DateTime64(3, 'UTC')"},
 	},
 	"work_item_dependency_first_seen": {
 		{Name: "org_id", Type: "String"},
