@@ -608,7 +608,10 @@ same rows; no edge is provider-specific. Producers are in
   (for a pull request item, the item too, since it may have been an issue when
   an earlier link of it was projected) by an `outranked_issue_links` or
   `outranked_pull_request_links` tombstone, and the same rule retracts that
-  end's lower-tier links. An edge with no tier
+  end's lower-tier links. A work item that is a pull request item gets no
+  lower-tier link, and ops deletes its rows, so its own work item row names it
+  by an `outranked_issue_links` tombstone on every sync, and the same rule
+  retracts its lower-tier links; its native links stay. An edge with no tier
   is left as it is. `RELATES_TO`
   from `work_item_dependencies` stays for issue-to-issue relations and is no
   part of the tree. One rebuild per projected organization is needed to gain
