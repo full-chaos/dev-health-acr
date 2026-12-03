@@ -55,8 +55,8 @@ func TestPullRequestFactProjectRowsFollowTheStrictLinkReading(t *testing.T) {
 	link("pr-typed item link to PR 5", "I-pr-typed", policyTreeRepoA, 5, "native")
 	// A project key that resolves to two projects: omitted, never guessed.
 	for _, id := range []string{"AMB-1", "AMB-2"} {
-		exec("project "+id, `INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, url, updated_at) VALUES (?,?,?,?,?,?,?,?,?)`,
-			id, policyTreeOrgID, policyTreeProvider, "AMB", id, uint8(1), "active", "", at)
+		exec("project "+id, `INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, url, updated_at, last_synced) VALUES (?,?,?,?,?,?,?,?,?, ?)`,
+			id, policyTreeOrgID, policyTreeProvider, "AMB", id, uint8(1), "active", "", at, at)
 	}
 	pullRequest("PR 6", policyTreeRepoA, 6)
 	item("I-ambiguous", policyTreeProvider, "issue", "AMB")
@@ -69,8 +69,8 @@ func TestPullRequestFactProjectRowsFollowTheStrictLinkReading(t *testing.T) {
 	pullRequest("PR 7", policyTreeRepoA, 7)
 	// One project id string under two providers: a jira work item must not
 	// reach the linear project that carries the same string.
-	exec("linear project SHARED", `INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, url, updated_at) VALUES (?,?,?,?,?,?,?,?,?)`,
-		"SHARED", policyTreeOrgID, "linear", nil, "Shared", uint8(1), "active", "", at)
+	exec("linear project SHARED", `INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, url, updated_at, last_synced) VALUES (?,?,?,?,?,?,?,?,?, ?)`,
+		"SHARED", policyTreeOrgID, "linear", nil, "Shared", uint8(1), "active", "", at, at)
 	exec("jira work item on SHARED", `INSERT INTO work_items (work_item_id, repo_id, org_id, provider, title, type, status, url, parent_id, project_id, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 		"JIRA-SHARED", policyTreeRepoC, policyTreeOrgID, "jira", "jira issue", "issue", "open", "", "", "SHARED", at)
 	pullRequest("PR 8", policyTreeRepoA, 8)

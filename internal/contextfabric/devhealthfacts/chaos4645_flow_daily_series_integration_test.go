@@ -107,8 +107,8 @@ func TestFlowProviderProjectDailySeriesAgainstRealClickHouse(t *testing.T) {
 	providers := devhealthfacts.NewProviders(query)
 
 	const orgID = "org-flow-project-daily-series"
-	if err := direct.Exec(ctx, `INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, url, updated_at) VALUES (?,?,?,?,?,?,?,?,?)`,
-		"proj-flow-series", orgID, "linear", "FLOWSERIES", "Project", uint8(1), "active", "", ts(2026, 1, 1, 0, 0, 0)); err != nil {
+	if err := direct.Exec(ctx, `INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, url, updated_at, last_synced) VALUES (?,?,?,?,?,?,?,?,?, ?)`,
+		"proj-flow-series", orgID, "linear", "FLOWSERIES", "Project", uint8(1), "active", "", ts(2026, 1, 1, 0, 0, 0), ts(2026, 1, 1, 0, 0, 0)); err != nil {
 		t.Fatalf("seed projects row: %v", err)
 	}
 	seed := func(teamID string, computedAt interface{ Unix() int64 }, started, completed uint32) {

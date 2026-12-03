@@ -198,18 +198,18 @@ func TestInvestmentSplitStatementsMatchTheirOldTextOnRealClickHouse(t *testing.T
 	s.batch(`INSERT INTO work_unit_membership (org_id, node_type, node_id, work_unit_id, category_kind, category, computed_at, run_id)`, members)
 	s.exec(`INSERT INTO team_repo_ownership (org_id, provider, team_id, repo_id, repo_full_name, match_type, source, is_primary, specificity, priority, valid_from, valid_to, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)`,
 		splitDiffOrg, "github", "team-1", repoUUID("sd-r1"), "acme/r1", "exact", "native", uint8(1), uint16(100), int32(0), ts(2026, 1, 1, 0, 0, 0), nil, s.at)
-	s.exec(`INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, url, updated_at) VALUES (?,?,?,?,?,?,?,?,?)`,
-		"proj-1", splitDiffOrg, "linear", nil, "proj-1", uint8(1), "active", "", s.at)
-	s.exec(`INSERT INTO teams (id, name, description, updated_at, org_id, provider, project_keys, is_active) VALUES (?, ?, NULL, ?, ?, ?, [], ?)`,
-		"team-1", "team-1", s.at, splitDiffOrg, "linear", uint8(1))
-	s.exec(`INSERT INTO team_project_ownership (org_id, provider, team_id, project_id, project_key, source, valid_from, valid_to, updated_at) VALUES (?,?,?,?,?,?,?,?,?)`,
-		splitDiffOrg, "linear", "team-1", "proj-1", nil, "native", ts(2026, 1, 1, 0, 0, 0), nil, s.at)
-	s.exec(`INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, url, updated_at) VALUES (?,?,?,?,?,?,?,?,?)`,
-		"proj-2", splitDiffOrg, "linear", nil, "proj-2", uint8(1), "active", "", s.at)
-	s.exec(`INSERT INTO teams (id, name, description, updated_at, org_id, provider, project_keys, is_active) VALUES (?, ?, NULL, ?, ?, ?, [], ?)`,
-		"team-2", "team-2", s.at, splitDiffOrg, "linear", uint8(1))
-	s.exec(`INSERT INTO team_project_ownership (org_id, provider, team_id, project_id, project_key, source, valid_from, valid_to, updated_at) VALUES (?,?,?,?,?,?,?,?,?)`,
-		splitDiffOrg, "linear", "team-2", "proj-2", nil, "native", ts(2026, 1, 1, 0, 0, 0), nil, s.at)
+	s.exec(`INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, url, updated_at, last_synced) VALUES (?,?,?,?,?,?,?,?,?, ?)`,
+		"proj-1", splitDiffOrg, "linear", nil, "proj-1", uint8(1), "active", "", s.at, s.at)
+	s.exec(`INSERT INTO teams (id, name, description, updated_at, org_id, provider, project_keys, is_active, last_synced) VALUES (?, ?, NULL, ?, ?, ?, [], ?, ?)`,
+		"team-1", "team-1", s.at, splitDiffOrg, "linear", uint8(1), s.at)
+	s.exec(`INSERT INTO team_project_ownership (org_id, provider, team_id, project_id, project_key, source, valid_from, valid_to, updated_at, last_synced) VALUES (?,?,?,?,?,?,?,?,?, ?)`,
+		splitDiffOrg, "linear", "team-1", "proj-1", nil, "native", ts(2026, 1, 1, 0, 0, 0), nil, s.at, s.at)
+	s.exec(`INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, url, updated_at, last_synced) VALUES (?,?,?,?,?,?,?,?,?, ?)`,
+		"proj-2", splitDiffOrg, "linear", nil, "proj-2", uint8(1), "active", "", s.at, s.at)
+	s.exec(`INSERT INTO teams (id, name, description, updated_at, org_id, provider, project_keys, is_active, last_synced) VALUES (?, ?, NULL, ?, ?, ?, [], ?, ?)`,
+		"team-2", "team-2", s.at, splitDiffOrg, "linear", uint8(1), s.at)
+	s.exec(`INSERT INTO team_project_ownership (org_id, provider, team_id, project_id, project_key, source, valid_from, valid_to, updated_at, last_synced) VALUES (?,?,?,?,?,?,?,?,?, ?)`,
+		splitDiffOrg, "linear", "team-2", "proj-2", nil, "native", ts(2026, 1, 1, 0, 0, 0), nil, s.at, s.at)
 	// Linked pull requests: direct and issue-side references, a pull request
 	// in a repository the team owns (counted by the owned arm, not here), one
 	// linked to both teams, and high fan-out units.
@@ -365,12 +365,12 @@ func TestInvestmentSplitStatementsPickTheSameVersionOnAComputedAtTieOnRealClickH
 	}
 	s.exec(`INSERT INTO team_repo_ownership (org_id, provider, team_id, repo_id, repo_full_name, match_type, source, is_primary, specificity, priority, valid_from, valid_to, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)`,
 		org, "github", "team-1", repoUUID("sd-r3"), "acme/r3", "exact", "native", uint8(1), uint16(100), int32(0), ts(2026, 1, 1, 0, 0, 0), nil, s.at)
-	s.exec(`INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, url, updated_at) VALUES (?,?,?,?,?,?,?,?,?)`,
-		"proj-1", org, "linear", nil, "proj-1", uint8(1), "active", "", s.at)
-	s.exec(`INSERT INTO teams (id, name, description, updated_at, org_id, provider, project_keys, is_active) VALUES (?, ?, NULL, ?, ?, ?, [], ?)`,
-		"team-1", "team-1", s.at, org, "linear", uint8(1))
-	s.exec(`INSERT INTO team_project_ownership (org_id, provider, team_id, project_id, project_key, source, valid_from, valid_to, updated_at) VALUES (?,?,?,?,?,?,?,?,?)`,
-		org, "linear", "team-1", "proj-1", nil, "native", ts(2026, 1, 1, 0, 0, 0), nil, s.at)
+	s.exec(`INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, url, updated_at, last_synced) VALUES (?,?,?,?,?,?,?,?,?, ?)`,
+		"proj-1", org, "linear", nil, "proj-1", uint8(1), "active", "", s.at, s.at)
+	s.exec(`INSERT INTO teams (id, name, description, updated_at, org_id, provider, project_keys, is_active, last_synced) VALUES (?, ?, NULL, ?, ?, ?, [], ?, ?)`,
+		"team-1", "team-1", s.at, org, "linear", uint8(1), s.at)
+	s.exec(`INSERT INTO team_project_ownership (org_id, provider, team_id, project_id, project_key, source, valid_from, valid_to, updated_at, last_synced) VALUES (?,?,?,?,?,?,?,?,?, ?)`,
+		org, "linear", "team-1", "proj-1", nil, "native", ts(2026, 1, 1, 0, 0, 0), nil, s.at, s.at)
 	s.exec(`INSERT INTO work_items (work_item_id, repo_id, org_id, title, status, url, updated_at, parent_id, provider, project_id, completed_at) VALUES (?, ?, ?, ?, 'open', '', ?, '', 'linear', ?, NULL)`,
 		"i-1", repoUUID("sd-r1"), org, "title", s.at, "proj-1")
 	s.exec(`INSERT INTO work_graph_issue_pr (repo_id, work_item_id, pr_number, confidence, provenance, evidence, last_synced, org_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,

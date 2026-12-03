@@ -126,8 +126,8 @@ func TestLiveMembershipEdgeCountPeakAndThreads(t *testing.T) {
 	}
 	seed("repo", `INSERT INTO repos (id, org_id, repo, provider, last_synced) VALUES (?, ?, 'acme/threads', 'linear', ?)`, edgeThreadsRepo, edgeThreadsOrg, base)
 	for i := 0; i < 12; i++ {
-		seed("project", `INSERT INTO projects (id, org_id, name, project_key, provider, state, url, is_active, updated_at) VALUES (?, ?, ?, '', 'linear', 'backlog', '', 1, ?)`,
-			fmt.Sprintf("75000000-0000-4000-8000-%012d", i), edgeThreadsOrg, fmt.Sprintf("P%d", i), base)
+		seed("project", `INSERT INTO projects (id, org_id, name, project_key, provider, state, url, is_active, updated_at, last_synced) VALUES (?, ?, ?, '', 'linear', 'backlog', '', 1, ?, ?)`,
+			fmt.Sprintf("75000000-0000-4000-8000-%012d", i), edgeThreadsOrg, fmt.Sprintf("P%d", i), base, base)
 	}
 	workItems := func(label, idExpr string, count int, minutes int) {
 		seed(label, fmt.Sprintf(`INSERT INTO work_items (work_item_id, repo_id, org_id, title, status, url, parent_id, provider, project_id, updated_at, ingested_at, last_synced)

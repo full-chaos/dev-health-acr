@@ -77,12 +77,12 @@ func seedChaos7127(t *testing.T, ctx context.Context, direct interface {
 			t.Fatalf("seed %s: %v", what, err)
 		}
 	}
-	exec("project", `INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, url, updated_at) VALUES (?,?,?,?,?,?,?,?,?)`,
-		chaos7127ProjectID, orgID, "linear", "PAY", "Payments", uint8(1), "active", "", epoch)
-	exec("team", `INSERT INTO teams (id, name, description, updated_at, org_id, provider, project_keys, is_active) VALUES (?, ?, NULL, ?, ?, ?, [], ?)`,
-		chaos7127TeamID, "Payments Team", epoch, orgID, "linear", uint8(1))
-	exec("team_project_ownership", `INSERT INTO team_project_ownership (org_id, provider, team_id, project_id, project_key, source, valid_from, valid_to, updated_at) VALUES (?,?,?,?,?,?,?,?,?)`,
-		orgID, "linear", chaos7127TeamID, chaos7127ProjectID, "PAY", "native", epoch, nil, epoch)
+	exec("project", `INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, url, updated_at, last_synced) VALUES (?,?,?,?,?,?,?,?,?, ?)`,
+		chaos7127ProjectID, orgID, "linear", "PAY", "Payments", uint8(1), "active", "", epoch, epoch)
+	exec("team", `INSERT INTO teams (id, name, description, updated_at, org_id, provider, project_keys, is_active, last_synced) VALUES (?, ?, NULL, ?, ?, ?, [], ?, ?)`,
+		chaos7127TeamID, "Payments Team", epoch, orgID, "linear", uint8(1), epoch)
+	exec("team_project_ownership", `INSERT INTO team_project_ownership (org_id, provider, team_id, project_id, project_key, source, valid_from, valid_to, updated_at, last_synced) VALUES (?,?,?,?,?,?,?,?,?, ?)`,
+		orgID, "linear", chaos7127TeamID, chaos7127ProjectID, "PAY", "native", epoch, nil, epoch, epoch)
 	exec("compounding_risk_daily team", `INSERT INTO compounding_risk_daily (org_id, day, scope, scope_id, compounding_risk, severity, computed_at) VALUES (?,?,?,?,?,?,?)`,
 		orgID, day, "team", chaos7127TeamID, 0.40, "elevated", day.Add(6*time.Hour))
 	for _, repo := range []string{chaos7127AllowedRepo, chaos7127PrivateRepo} {

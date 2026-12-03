@@ -36,15 +36,15 @@ func TestFlowProviderProjectRollupSumsAcrossTeamOwnScopesAndProviders(t *testing
 	providers := devhealthfacts.NewProviders(query)
 
 	const orgID = "org-flow-project-rollup"
-	if err := direct.Exec(ctx, `INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, url, updated_at) VALUES (?,?,?,?,?,?,?,?,?)`,
-		"proj-flow", orgID, "linear", "FLOW1", "Project", uint8(1), "active", "", ts(2026, 1, 1, 0, 0, 0)); err != nil {
+	if err := direct.Exec(ctx, `INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, url, updated_at, last_synced) VALUES (?,?,?,?,?,?,?,?,?, ?)`,
+		"proj-flow", orgID, "linear", "FLOW1", "Project", uint8(1), "active", "", ts(2026, 1, 1, 0, 0, 0), ts(2026, 1, 1, 0, 0, 0)); err != nil {
 		t.Fatalf("seed projects row: %v", err)
 	}
-	if err := direct.Exec(ctx, `INSERT INTO team_project_ownership (org_id, provider, team_id, project_id, project_key, source, valid_from, valid_to, updated_at) VALUES (?,?,?,?,?,?,?,?,?)`,
+	if err := direct.Exec(ctx, `INSERT INTO team_project_ownership (org_id, provider, team_id, project_id, project_key, source, valid_from, valid_to, updated_at, last_synced) VALUES (?,?,?,?,?,?,?,?,?, ?)`,
 		// Left in place deliberately: flow no longer consults ownership at
 		// all, so this row existing (and pointing at an irrelevant
 		// project_id) proves the read is independent of it.
-		orgID, "linear", "team-flow-a", "irrelevant", "FLOW1", "native", ts(2026, 1, 1, 0, 0, 0), nil, ts(2026, 1, 1, 0, 0, 0)); err != nil {
+		orgID, "linear", "team-flow-a", "irrelevant", "FLOW1", "native", ts(2026, 1, 1, 0, 0, 0), nil, ts(2026, 1, 1, 0, 0, 0), ts(2026, 1, 1, 0, 0, 0)); err != nil {
 		t.Fatalf("seed team_project_ownership: %v", err)
 	}
 	// CHAOS-4521b: the work scopes are the PROJECT'S OWN identity, not an

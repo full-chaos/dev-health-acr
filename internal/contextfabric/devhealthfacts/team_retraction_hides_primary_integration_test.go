@@ -32,21 +32,21 @@ func TestProjectMixRetractionOverRetiredBareTeamIDDoesNotHideActiveKeyedPrimaryA
 
 	seedTeamRow := func(orgID, id string, active uint8) {
 		t.Helper()
-		if err := direct.Exec(ctx, `INSERT INTO teams (id, name, description, updated_at, org_id, provider, project_keys, is_active) VALUES (?, ?, NULL, ?, ?, ?, [], ?)`,
-			id, "Platform", t1, orgID, "linear", active); err != nil {
+		if err := direct.Exec(ctx, `INSERT INTO teams (id, name, description, updated_at, org_id, provider, project_keys, is_active, last_synced) VALUES (?, ?, NULL, ?, ?, ?, [], ?, ?)`,
+			id, "Platform", t1, orgID, "linear", active, t1); err != nil {
 			t.Fatalf("seed team %s: %v", id, err)
 		}
 	}
 	seedScenario := func(orgID, projectID, repoLabel string, withRetraction bool) {
 		t.Helper()
-		if err := direct.Exec(ctx, `INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, url, updated_at) VALUES (?,?,?,?,?,?,?,?,?)`,
-			projectID, orgID, "linear", nil, "Project "+projectID, uint8(1), "active", "", t1); err != nil {
+		if err := direct.Exec(ctx, `INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, url, updated_at, last_synced) VALUES (?,?,?,?,?,?,?,?,?, ?)`,
+			projectID, orgID, "linear", nil, "Project "+projectID, uint8(1), "active", "", t1, t1); err != nil {
 			t.Fatalf("seed project: %v", err)
 		}
 		seedTeamRow(orgID, bareID, 0)
 		seedTeamRow(orgID, keyedID, 1)
-		if err := direct.Exec(ctx, `INSERT INTO team_project_ownership (org_id, provider, team_id, project_id, project_key, source, valid_from, valid_to, updated_at) VALUES (?,?,?,?,?,?,?,?,?)`,
-			orgID, "linear", keyedID, projectID, nil, "native", t1, nil, t1); err != nil {
+		if err := direct.Exec(ctx, `INSERT INTO team_project_ownership (org_id, provider, team_id, project_id, project_key, source, valid_from, valid_to, updated_at, last_synced) VALUES (?,?,?,?,?,?,?,?,?, ?)`,
+			orgID, "linear", keyedID, projectID, nil, "native", t1, nil, t1, t1); err != nil {
 			t.Fatalf("seed team_project_ownership: %v", err)
 		}
 		if err := direct.Exec(ctx, `INSERT INTO repos (id, org_id, repo, provider, last_synced) VALUES (?,?,?,?,?)`,

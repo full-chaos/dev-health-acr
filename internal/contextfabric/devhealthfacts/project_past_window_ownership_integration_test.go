@@ -37,12 +37,12 @@ func TestProjectRollupsReadOwnershipAsSyncedForAPastWindowAgainstRealClickHouse(
 			t.Fatalf("seed: %v", err)
 		}
 	}
-	exec(`INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, url, updated_at) VALUES (?,?,?,?,?,?,?,?,?)`,
-		"proj-past", orgID, "linear", "PAST1", "Project", uint8(1), "active", "", syncedAfterWindow)
-	exec(`INSERT INTO teams (id, name, description, updated_at, org_id, provider, project_keys, is_active) VALUES (?, ?, NULL, ?, ?, ?, [], ?)`,
-		"team-past", "Team Past", syncedAfterWindow, orgID, "linear", uint8(1))
-	exec(`INSERT INTO team_project_ownership (org_id, provider, team_id, project_id, project_key, source, valid_from, valid_to, updated_at) VALUES (?,?,?,?,?,?,?,?,?)`,
-		orgID, "linear", "team-past", "irrelevant", "PAST1", "native", syncedAfterWindow, nil, syncedAfterWindow)
+	exec(`INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, url, updated_at, last_synced) VALUES (?,?,?,?,?,?,?,?,?, ?)`,
+		"proj-past", orgID, "linear", "PAST1", "Project", uint8(1), "active", "", syncedAfterWindow, syncedAfterWindow)
+	exec(`INSERT INTO teams (id, name, description, updated_at, org_id, provider, project_keys, is_active, last_synced) VALUES (?, ?, NULL, ?, ?, ?, [], ?, ?)`,
+		"team-past", "Team Past", syncedAfterWindow, orgID, "linear", uint8(1), syncedAfterWindow)
+	exec(`INSERT INTO team_project_ownership (org_id, provider, team_id, project_id, project_key, source, valid_from, valid_to, updated_at, last_synced) VALUES (?,?,?,?,?,?,?,?,?, ?)`,
+		orgID, "linear", "team-past", "irrelevant", "PAST1", "native", syncedAfterWindow, nil, syncedAfterWindow, syncedAfterWindow)
 	inWindow := time.Date(2026, 5, 20, 0, 0, 0, 0, time.UTC)
 	computed := inWindow.Add(6 * time.Hour)
 	exec(`INSERT INTO team_metrics_daily (day, team_id, team_name, commits_count, after_hours_commits_count, weekend_commits_count, after_hours_commit_ratio, weekend_commit_ratio, computed_at, org_id) VALUES (?,?,?,?,?,?,?,?,?,?)`,

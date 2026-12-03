@@ -45,8 +45,8 @@ func TestScopeExpander_TeamToRepository_ConflictingOwnershipIdentityReachesNoPro
 		// project's own repository.
 		for n, name := range []string{"a", "b", "c", "d"} {
 			projectID := provider + "-p" + name
-			mustSeed("project "+projectID, `INSERT INTO projects (id, org_id, name, project_key, provider, state, url, is_active, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-				projectID, teamReachConflictOrgID, projectID, "grp/"+projectID, provider, "", "", uint8(1), at)
+			mustSeed("project "+projectID, `INSERT INTO projects (id, org_id, name, project_key, provider, state, url, is_active, updated_at, last_synced) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+				projectID, teamReachConflictOrgID, projectID, "grp/"+projectID, provider, "", "", uint8(1), at, at)
 			mustSeed("repo "+projectID, `INSERT INTO repos (id, org_id, repo, provider, last_synced) VALUES (?, ?, ?, ?, ?)`,
 				repoID(i, n), teamReachConflictOrgID, "acme/"+projectID, provider, at)
 			issue := "wi-" + projectID
@@ -62,10 +62,10 @@ func TestScopeExpander_TeamToRepository_ConflictingOwnershipIdentityReachesNoPro
 			{provider + "-same", provider + "-pc", "grp/" + provider + "-pc"},
 			{provider + "-fallback", provider + "-no-such-project", "grp/" + provider + "-pd"},
 		} {
-			mustSeed("team "+o.team, `INSERT INTO teams (id, name, description, updated_at, org_id, provider, native_team_key, is_active) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-				o.team, o.team, "", at, teamReachConflictOrgID, provider, o.team, uint8(1))
-			mustSeed("ownership "+o.team, `INSERT INTO team_project_ownership (org_id, provider, team_id, project_id, project_key, source, valid_from, valid_to, updated_at) VALUES (?,?,?,?,?,?,?,?,?)`,
-				teamReachConflictOrgID, provider, o.team, o.ref, o.key, "native", at.Add(-time.Hour), nil, at)
+			mustSeed("team "+o.team, `INSERT INTO teams (id, name, description, updated_at, org_id, provider, native_team_key, is_active, last_synced) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+				o.team, o.team, "", at, teamReachConflictOrgID, provider, o.team, uint8(1), at)
+			mustSeed("ownership "+o.team, `INSERT INTO team_project_ownership (org_id, provider, team_id, project_id, project_key, source, valid_from, valid_to, updated_at, last_synced) VALUES (?,?,?,?,?,?,?,?,?, ?)`,
+				teamReachConflictOrgID, provider, o.team, o.ref, o.key, "native", at.Add(-time.Hour), nil, at, at)
 		}
 	}
 

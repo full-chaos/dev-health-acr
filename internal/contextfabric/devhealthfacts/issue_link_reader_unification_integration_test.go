@@ -86,8 +86,8 @@ func TestIssueLinkReader_TeamRepositoriesSkipStaleLinkAndCountTheIssue(t *testin
 	query, direct := sharedClickHouseFixture(t)
 	at := time.Now().UTC()
 	seedEntityTreeFixture(t, ctx, direct, orgID, at)
-	if err := direct.Exec(ctx, `INSERT INTO team_project_ownership (org_id, provider, team_id, project_id, project_key, source, valid_from, valid_to, updated_at) VALUES (?,?,?,?,?,?,?,?,?)`,
-		orgID, "jira", entityTreeTeam, entityTreeProject, nil, "native", at.Add(-time.Hour), nil, at); err != nil {
+	if err := direct.Exec(ctx, `INSERT INTO team_project_ownership (org_id, provider, team_id, project_id, project_key, source, valid_from, valid_to, updated_at, last_synced) VALUES (?,?,?,?,?,?,?,?,?, ?)`,
+		orgID, "jira", entityTreeTeam, entityTreeProject, nil, "native", at.Add(-time.Hour), nil, at, at); err != nil {
 		t.Fatalf("seed project ownership: %v", err)
 	}
 	seedStaleIssueLink(t, ctx, direct, orgID, at)

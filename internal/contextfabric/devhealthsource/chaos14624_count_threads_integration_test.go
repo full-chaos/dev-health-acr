@@ -73,8 +73,8 @@ func TestCHAOS14624TotalCountStatementsRunAtTwoThreads(t *testing.T) {
 	exec(fmt.Sprintf("INSERT INTO ci_pipeline_runs (repo_id, run_id, status, started_at, last_synced, org_id) SELECT %s, concat('R-', toString(number)), 'success', %s, %s, '%s' FROM numbers(7)", repo("number % 3"), c14624Seed, c14624Seed, c14624Org))
 	exec(fmt.Sprintf("INSERT INTO operational_service_repository_mappings (org_id, source_version_at, id, service_id, repo_id, is_active) SELECT '%s', %s, concat('map-', toString(number)), concat('svc-', toString(number)), %s, 1 FROM numbers(2)", c14624Org, c14624Seed, repo("number")))
 	exec(fmt.Sprintf("INSERT INTO operational_incidents (org_id, source_version_at, id, observed_at, last_synced, service_id, title, is_deleted) SELECT '%s', %s, concat('inc-', toString(number)), %s, %s, concat('svc-', toString(number %% 2)), 'i', 0 FROM numbers(3)", c14624Org, c14624Seed, c14624Seed, c14624Seed))
-	exec(fmt.Sprintf("INSERT INTO teams (id, name, updated_at, org_id, provider, project_keys, is_active) SELECT concat('team-', toString(number)), 'n', %s, '%s', 'github', [], 1 FROM numbers(2)", c14624Seed, c14624Org))
-	exec(fmt.Sprintf("INSERT INTO projects (id, org_id, provider, name, is_active, state, url, updated_at) SELECT concat('P-', toString(number)), '%s', 'github', 'p', 1, 'backlog', '', %s FROM numbers(2)", c14624Org, c14624Seed))
+	exec(fmt.Sprintf("INSERT INTO teams (id, name, updated_at, org_id, provider, project_keys, is_active, last_synced) SELECT concat('team-', toString(number)), 'n', %s, '%s', 'github', [], 1, %s FROM numbers(2)", c14624Seed, c14624Org, c14624Seed))
+	exec(fmt.Sprintf("INSERT INTO projects (id, org_id, provider, name, is_active, state, url, updated_at, last_synced) SELECT concat('P-', toString(number)), '%s', 'github', 'p', 1, 'backlog', '', %s, %s FROM numbers(2)", c14624Org, c14624Seed, c14624Seed))
 
 	// The counts of the same statements without the pin, through the same client under another reader.
 	var baseline []uint64

@@ -34,11 +34,11 @@ func TestLandscapeServesOneCopyOfTheStatsForTeamAndProject(t *testing.T) {
 			t.Fatalf("seed: %v", err)
 		}
 	}
-	exec(`INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, url, updated_at) VALUES (?,?,?,?,?,?,?,?,?)`,
-		"proj-oc", orgID, "github", "OC1", "Project", uint8(1), "active", "", synced)
+	exec(`INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, url, updated_at, last_synced) VALUES (?,?,?,?,?,?,?,?,?, ?)`,
+		"proj-oc", orgID, "github", "OC1", "Project", uint8(1), "active", "", synced, synced)
 	for _, team := range []string{"team-three-maps", "team-one-map"} {
-		exec(`INSERT INTO team_project_ownership (org_id, provider, team_id, project_id, project_key, source, valid_from, valid_to, updated_at) VALUES (?,?,?,?,?,?,?,?,?)`,
-			orgID, "github", team, "proj-oc", "OC1", "native", synced, nil, synced)
+		exec(`INSERT INTO team_project_ownership (org_id, provider, team_id, project_id, project_key, source, valid_from, valid_to, updated_at, last_synced) VALUES (?,?,?,?,?,?,?,?,?, ?)`,
+			orgID, "github", team, "proj-oc", "OC1", "native", synced, nil, synced, synced)
 	}
 	seed := func(team, identity, mapName string, x, y float64, churn uint64, delivery uint32, cycle float64, wip uint32) {
 		exec(`INSERT INTO ic_landscape_rolling_30d (org_id, repo_id, as_of_day, identity_id, team_id, map_name, x_raw, y_raw, x_norm, y_norm, churn_loc_30d, delivery_units_30d, cycle_p50_30d_hours, wip_max_30d, computed_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,

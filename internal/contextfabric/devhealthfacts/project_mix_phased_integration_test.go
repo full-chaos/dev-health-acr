@@ -503,8 +503,8 @@ func rollupInputWrites(t *testing.T, ctx context.Context, direct clickhousedrive
 	t.Helper()
 	insertVersionAtMilli(t, ctx, direct, orgID, "wu-pin", repoUUID("r1a"), `{"issues":[],"prs":[]}`, "risk", at.Add(-30*time.Minute))
 	if kind == mixWriteAfterScope {
-		if err := direct.Exec(ctx, `INSERT INTO team_project_ownership (org_id, provider, team_id, project_id, project_key, source, valid_from, valid_to, updated_at) VALUES (?,?,?,?,?,?,?,?,?)`,
-			orgID, "linear", "team-2", "proj-1", nil, "native", at.Add(-100*24*time.Hour), nil, at); err != nil {
+		if err := direct.Exec(ctx, `INSERT INTO team_project_ownership (org_id, provider, team_id, project_id, project_key, source, valid_from, valid_to, updated_at, last_synced) VALUES (?,?,?,?,?,?,?,?,?, ?)`,
+			orgID, "linear", "team-2", "proj-1", nil, "native", at.Add(-100*24*time.Hour), nil, at, at); err != nil {
 			t.Fatalf("insert ownership: %v", err)
 		}
 		return
@@ -530,8 +530,8 @@ func nativeInputWrites(t *testing.T, ctx context.Context, direct clickhousedrive
 		}
 		return
 	}
-	if err := direct.Exec(ctx, `INSERT INTO project_membership_transitions (org_id, source_id, repo_id, subject_kind, subject_id, provider, from_project_id, to_project_id, from_project_key, to_project_key, actor, occurred_at, last_synced, event_id) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
-		orgID, nil, "00000000-0000-0000-0000-000000000000", "work_item", "linear:A-1", "linear", "n-p1", "n-p2", "", "", "", at.Add(time.Hour), at.Add(-2*time.Hour), "ev-backdated"); err != nil {
+	if err := direct.Exec(ctx, `INSERT INTO project_membership_transitions (org_id, source_id, repo_id, subject_kind, subject_id, provider, from_project_id, to_project_id, from_project_key, to_project_key, actor, occurred_at, last_synced, event_id, ingested_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?, ?)`,
+		orgID, nil, "00000000-0000-0000-0000-000000000000", "work_item", "linear:A-1", "linear", "n-p1", "n-p2", "", "", "", at.Add(time.Hour), at.Add(-2*time.Hour), "ev-backdated", at.Add(time.Hour)); err != nil {
 		t.Fatalf("insert transition: %v", err)
 	}
 }

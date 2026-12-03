@@ -55,8 +55,8 @@ func TestCHAOS4363ProjectRollupsAgainstRealClickHouse(t *testing.T) {
 
 	seedProject := func(id, orgID, provider, projectKey string) {
 		t.Helper()
-		if err := direct.Exec(ctx, `INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, url, updated_at) VALUES (?,?,?,?,?,?,?,?,?)`,
-			id, orgID, provider, projectKey, "Project", uint8(1), "active", "", ts(2026, 1, 1, 0, 0, 0)); err != nil {
+		if err := direct.Exec(ctx, `INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, url, updated_at, last_synced) VALUES (?,?,?,?,?,?,?,?,?, ?)`,
+			id, orgID, provider, projectKey, "Project", uint8(1), "active", "", ts(2026, 1, 1, 0, 0, 0), ts(2026, 1, 1, 0, 0, 0)); err != nil {
 			t.Fatalf("seed projects row: %v", err)
 		}
 	}
@@ -67,15 +67,15 @@ func TestCHAOS4363ProjectRollupsAgainstRealClickHouse(t *testing.T) {
 		// native_team_key, project_keys, is_active) -- a deliberate PARTIAL
 		// declaration of the production table (only columns this package's
 		// readers actually touch), not the full live column set.
-		if err := direct.Exec(ctx, `INSERT INTO teams (id, name, description, updated_at, org_id, provider, project_keys, is_active) VALUES (?, ?, NULL, ?, ?, ?, [], ?)`,
-			id, name, ts(2026, 1, 1, 0, 0, 0), orgID, "linear", uint8(1)); err != nil {
+		if err := direct.Exec(ctx, `INSERT INTO teams (id, name, description, updated_at, org_id, provider, project_keys, is_active, last_synced) VALUES (?, ?, NULL, ?, ?, ?, [], ?, ?)`,
+			id, name, ts(2026, 1, 1, 0, 0, 0), orgID, "linear", uint8(1), ts(2026, 1, 1, 0, 0, 0)); err != nil {
 			t.Fatalf("seed teams row: %v", err)
 		}
 	}
 	seedOwnership := func(orgID, provider, teamID, projectKey string) {
 		t.Helper()
-		if err := direct.Exec(ctx, `INSERT INTO team_project_ownership (org_id, provider, team_id, project_id, project_key, source, valid_from, valid_to, updated_at) VALUES (?,?,?,?,?,?,?,?,?)`,
-			orgID, provider, teamID, "irrelevant", projectKey, "native", ts(2026, 1, 1, 0, 0, 0), nil, ts(2026, 1, 1, 0, 0, 0)); err != nil {
+		if err := direct.Exec(ctx, `INSERT INTO team_project_ownership (org_id, provider, team_id, project_id, project_key, source, valid_from, valid_to, updated_at, last_synced) VALUES (?,?,?,?,?,?,?,?,?, ?)`,
+			orgID, provider, teamID, "irrelevant", projectKey, "native", ts(2026, 1, 1, 0, 0, 0), nil, ts(2026, 1, 1, 0, 0, 0), ts(2026, 1, 1, 0, 0, 0)); err != nil {
 			t.Fatalf("seed team_project_ownership: %v", err)
 		}
 	}
@@ -321,9 +321,9 @@ func TestCHAOS4363ProjectRollupsAgainstRealClickHouse(t *testing.T) {
 		// project_id collapse into one under FINAL. A team owning two
 		// DISTINCT projects needs each row's project_id to actually name
 		// its own project.
-		if err := direct.Exec(ctx, `INSERT INTO team_project_ownership (org_id, provider, team_id, project_id, project_key, source, valid_from, valid_to, updated_at) VALUES (?,?,?,?,?,?,?,?,?), (?,?,?,?,?,?,?,?,?)`,
-			orgID, "linear", "team-shared-x", "proj-shared-a", "SHARED-A", "native", ts(2026, 1, 1, 0, 0, 0), nil, ts(2026, 1, 1, 0, 0, 0),
-			orgID, "linear", "team-shared-x", "proj-shared-b", "SHARED-B", "native", ts(2026, 1, 1, 0, 0, 0), nil, ts(2026, 1, 1, 0, 0, 0)); err != nil {
+		if err := direct.Exec(ctx, `INSERT INTO team_project_ownership (org_id, provider, team_id, project_id, project_key, source, valid_from, valid_to, updated_at, last_synced) VALUES (?,?,?,?,?,?,?,?,?, ?), (?,?,?,?,?,?,?,?,?, ?)`,
+			orgID, "linear", "team-shared-x", "proj-shared-a", "SHARED-A", "native", ts(2026, 1, 1, 0, 0, 0), nil, ts(2026, 1, 1, 0, 0, 0), ts(2026, 1, 1, 0, 0, 0),
+			orgID, "linear", "team-shared-x", "proj-shared-b", "SHARED-B", "native", ts(2026, 1, 1, 0, 0, 0), nil, ts(2026, 1, 1, 0, 0, 0), ts(2026, 1, 1, 0, 0, 0)); err != nil {
 			t.Fatalf("seed team_project_ownership rows: %v", err)
 		}
 		seedRepoOwnership(orgID, "team-shared-x", repoID, "acme/shared-only-a")
@@ -354,8 +354,8 @@ func TestCHAOS4363ProjectRollupsAgainstRealClickHouse(t *testing.T) {
 		seedProject("proj-dup", orgID, "linear", "DUP1")
 		seedTeam("team-dup-a", orgID, "Team Dup A")
 		seedOwnership(orgID, "linear", "team-dup-a", "DUP1")
-		if err := direct.Exec(ctx, `INSERT INTO team_project_ownership (org_id, provider, team_id, project_id, project_key, source, valid_from, valid_to, updated_at) VALUES (?,?,?,?,?,?,?,?,?)`,
-			orgID, "linear", "team-dup-a", "irrelevant", "DUP1", "provider_access", ts(2026, 1, 1, 0, 0, 0), nil, ts(2026, 1, 1, 0, 0, 0)); err != nil {
+		if err := direct.Exec(ctx, `INSERT INTO team_project_ownership (org_id, provider, team_id, project_id, project_key, source, valid_from, valid_to, updated_at, last_synced) VALUES (?,?,?,?,?,?,?,?,?, ?)`,
+			orgID, "linear", "team-dup-a", "irrelevant", "DUP1", "provider_access", ts(2026, 1, 1, 0, 0, 0), nil, ts(2026, 1, 1, 0, 0, 0), ts(2026, 1, 1, 0, 0, 0)); err != nil {
 			t.Fatalf("seed second team_project_ownership source row: %v", err)
 		}
 		seedRisk(orgID, "team", "team-dup-a", "high", 0.75, recentHealthDay(1))

@@ -37,8 +37,8 @@ func TestLiveWorkItemProjectMembershipComesFromTheIssuesOwnProjectLink(t *testin
 	createProjectMembershipPresenceView(t, ctx, direct)
 	const org = "org-12226"
 	project := func(id, key string) {
-		mustExec(t, ctx, direct, `INSERT INTO projects (id, org_id, name, project_key, provider, state, url, is_active, updated_at) VALUES (?, ?, ?, ?, 'linear', 'started', '', 1, ?)`,
-			id, org, "Project "+id, key, t1)
+		mustExec(t, ctx, direct, `INSERT INTO projects (id, org_id, name, project_key, provider, state, url, is_active, updated_at, last_synced) VALUES (?, ?, ?, ?, 'linear', 'started', '', 1, ?, ?)`,
+			id, org, "Project "+id, key, t1, t1)
 	}
 	project("P1", "ENG")
 	project("P2", "")

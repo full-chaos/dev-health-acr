@@ -67,14 +67,14 @@ func TestProjectNativeThemeMixAgainstRealClickHouse(t *testing.T) {
 		}
 	}
 	seedProject := func(id, orgID string) {
-		exec("project "+id, `INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, url, updated_at) VALUES (?,?,?,?,?,?,?,?,?)`,
-			id, orgID, "linear", nil, "Project "+id, uint8(1), "active", "", at)
+		exec("project "+id, `INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, url, updated_at, last_synced) VALUES (?,?,?,?,?,?,?,?,?, ?)`,
+			id, orgID, "linear", nil, "Project "+id, uint8(1), "active", "", at, at)
 	}
 	seedOwnedRepo := func(orgID, projectID, teamID, repoLabel string) {
-		exec("team "+teamID, `INSERT INTO teams (id, name, description, updated_at, org_id, provider, project_keys, is_active) VALUES (?, ?, NULL, ?, ?, ?, [], ?)`,
-			teamID, teamID, at, orgID, "linear", uint8(1))
-		exec("ownership "+teamID, `INSERT INTO team_project_ownership (org_id, provider, team_id, project_id, project_key, source, valid_from, valid_to, updated_at) VALUES (?,?,?,?,?,?,?,?,?)`,
-			orgID, "linear", teamID, projectID, nil, "native", at, nil, at)
+		exec("team "+teamID, `INSERT INTO teams (id, name, description, updated_at, org_id, provider, project_keys, is_active, last_synced) VALUES (?, ?, NULL, ?, ?, ?, [], ?, ?)`,
+			teamID, teamID, at, orgID, "linear", uint8(1), at)
+		exec("ownership "+teamID, `INSERT INTO team_project_ownership (org_id, provider, team_id, project_id, project_key, source, valid_from, valid_to, updated_at, last_synced) VALUES (?,?,?,?,?,?,?,?,?, ?)`,
+			orgID, "linear", teamID, projectID, nil, "native", at, nil, at, at)
 		exec("repo "+repoLabel, `INSERT INTO repos (id, org_id, repo, provider, last_synced) VALUES (?,?,?,?,?)`, repoUUID(repoLabel), orgID, "acme/"+repoLabel, "github", at)
 		exec("repo ownership "+repoLabel, `INSERT INTO team_repo_ownership (org_id, provider, team_id, repo_id, repo_full_name, match_type, source, is_primary, specificity, priority, valid_from, valid_to, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)`,
 			orgID, "linear", teamID, repoUUID(repoLabel), "acme/"+repoLabel, "exact", "native", uint8(1), uint16(100), int32(0), at, nil, at)

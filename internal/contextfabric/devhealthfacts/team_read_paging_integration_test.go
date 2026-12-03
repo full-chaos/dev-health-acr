@@ -53,12 +53,12 @@ func TestTeamProjectReachedRepositoriesPageUnderTheClientRowCapOnRealClickHouse(
 			t.Fatalf("seed %s: %v\n%s", label, err, statement)
 		}
 	}
-	exec("project", `INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, url, updated_at) VALUES (?,?,?,?,?,?,?,?,?)`,
-		"proj-wide", pagedReachOrg, "linear", nil, "wide", uint8(1), "active", "", at)
-	exec("team", `INSERT INTO teams (id, name, description, updated_at, org_id, provider, project_keys, is_active) VALUES (?, ?, NULL, ?, ?, ?, [], ?)`,
-		"team-wide", "team-wide", at, pagedReachOrg, "linear", uint8(1))
-	exec("project ownership", `INSERT INTO team_project_ownership (org_id, provider, team_id, project_id, project_key, source, valid_from, valid_to, updated_at) VALUES (?,?,?,?,?,?,?,?,?)`,
-		pagedReachOrg, "linear", "team-wide", "proj-wide", nil, "native", ts(2026, 1, 1, 0, 0, 0), nil, at)
+	exec("project", `INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, url, updated_at, last_synced) VALUES (?,?,?,?,?,?,?,?,?, ?)`,
+		"proj-wide", pagedReachOrg, "linear", nil, "wide", uint8(1), "active", "", at, at)
+	exec("team", `INSERT INTO teams (id, name, description, updated_at, org_id, provider, project_keys, is_active, last_synced) VALUES (?, ?, NULL, ?, ?, ?, [], ?, ?)`,
+		"team-wide", "team-wide", at, pagedReachOrg, "linear", uint8(1), at)
+	exec("project ownership", `INSERT INTO team_project_ownership (org_id, provider, team_id, project_id, project_key, source, valid_from, valid_to, updated_at, last_synced) VALUES (?,?,?,?,?,?,?,?,?, ?)`,
+		pagedReachOrg, "linear", "team-wide", "proj-wide", nil, "native", ts(2026, 1, 1, 0, 0, 0), nil, at, at)
 	exec("repos", `INSERT INTO repos (id, org_id, repo, provider, last_synced) SELECT `+pagedUUID("number")+`, '`+pagedReachOrg+`', concat('acme/wide-', toString(number)), 'github', `+when+` FROM numbers(`+n+`)`)
 	exec("issues", `INSERT INTO work_items (work_item_id, repo_id, org_id, title, status, url, updated_at, parent_id, provider, project_id, completed_at) SELECT concat('wi-', toString(number)), `+pagedUUID("0")+`, '`+pagedReachOrg+`', 'issue', 'open', '', `+when+`, '', 'linear', 'proj-wide', NULL FROM numbers(`+n+`)`)
 	exec("links", `INSERT INTO work_graph_issue_pr (repo_id, work_item_id, pr_number, confidence, provenance, evidence, last_synced, org_id) SELECT `+pagedUUID("number")+`, concat('wi-', toString(number)), toUInt32(1), toFloat32(1), 'native', '', `+when+`, '`+pagedReachOrg+`' FROM numbers(`+n+`)`)
@@ -94,12 +94,12 @@ func TestScopeExpanderTeamSlugsPageUnderTheClientRowCapOnRealClickHouse(t *testi
 			t.Fatalf("seed %s: %v\n%s", label, err, statement)
 		}
 	}
-	exec("project", `INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, url, updated_at) VALUES (?,?,?,?,?,?,?,?,?)`,
-		"PROJ-SLUGS", pagedSlugOrg, "linear", nil, "slugs", uint8(1), "active", "", at)
-	exec("team", `INSERT INTO teams (id, name, description, updated_at, org_id, provider, native_team_key, is_active) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-		"team-slugs", "team-slugs", "", at, pagedSlugOrg, "linear", "team-slugs", uint8(1))
-	exec("project ownership", `INSERT INTO team_project_ownership (org_id, provider, team_id, project_id, project_key, source, valid_from, valid_to, updated_at) VALUES (?,?,?,?,?,?,?,?,?)`,
-		pagedSlugOrg, "linear", "team-slugs", "PROJ-SLUGS", nil, "native", at.Add(-time.Hour), nil, at)
+	exec("project", `INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, url, updated_at, last_synced) VALUES (?,?,?,?,?,?,?,?,?, ?)`,
+		"PROJ-SLUGS", pagedSlugOrg, "linear", nil, "slugs", uint8(1), "active", "", at, at)
+	exec("team", `INSERT INTO teams (id, name, description, updated_at, org_id, provider, native_team_key, is_active, last_synced) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		"team-slugs", "team-slugs", "", at, pagedSlugOrg, "linear", "team-slugs", uint8(1), at)
+	exec("project ownership", `INSERT INTO team_project_ownership (org_id, provider, team_id, project_id, project_key, source, valid_from, valid_to, updated_at, last_synced) VALUES (?,?,?,?,?,?,?,?,?, ?)`,
+		pagedSlugOrg, "linear", "team-slugs", "PROJ-SLUGS", nil, "native", at.Add(-time.Hour), nil, at, at)
 	exec("repos", `INSERT INTO repos (id, org_id, repo, provider, last_synced) SELECT `+pagedUUID("number")+`, '`+pagedSlugOrg+`', concat('acme/slug-', toString(number)), 'github', now64(3) FROM numbers(`+n+`)`)
 	exec("repository ownership", `INSERT INTO team_repo_ownership (org_id, provider, team_id, repo_id, repo_full_name, match_type, source, is_primary, specificity, priority, valid_from, valid_to, updated_at) SELECT '`+pagedSlugOrg+`', 'github', 'team-slugs', `+pagedUUID("number")+`, concat('acme/slug-', toString(number)), 'exact', 'native', 1, 100, 0, `+when+`, NULL, now64(3) FROM numbers(`+n+`)`)
 

@@ -151,22 +151,23 @@ func seedLinkedProdShape(t *testing.T, ctx context.Context, direct clickhousedri
 		}
 	}
 	repoArr := "[" + strings.Join(quoted, ",") + "]"
-	exec(`INSERT INTO teams (id, name, description, updated_at, org_id, provider, project_keys, is_active)
-SELECT concat('T-', toString(number)), concat('T-', toString(number)), NULL, ?, ?, 'linear', [], 1 FROM numbers(?)`, at, orgID, uint64(s.teams))
-	exec(`INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, url, updated_at)
-SELECT concat('P-', toString(number % ?)), ?, 'linear', concat('K', toString(number % ?)), 'project', 1, 'started', '', ? + toIntervalSecond(number) FROM numbers(?)`,
-		uint64(s.projects), orgID, uint64(s.projects), at, uint64(s.projectRows))
+	exec(`INSERT INTO teams (id, name, description, updated_at, org_id, provider, project_keys, is_active, last_synced)
+SELECT concat('T-', toString(number)), concat('T-', toString(number)), NULL, ?, ?, 'linear', [], 1, ? FROM numbers(?)`, at, orgID, at, uint64(s.teams))
+	exec(`INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, url, updated_at, last_synced)
+SELECT concat('P-', toString(number % ?)), ?, 'linear', concat('K', toString(number % ?)), 'project', 1, 'started', '', ? + toIntervalSecond(number), ? + toIntervalSecond(number) FROM numbers(?)`,
+		uint64(s.projects), orgID, uint64(s.projects), at, at, uint64(s.projectRows))
 	// Pair p < teamProjects is (T-0, P-p); the rest belong to the other teams
 	// over the remaining projects. Each pair carries its share of the history;
 	// the last version of the first ownershipOpen pairs stays open.
 	versions := s.ownershipRows / s.ownershipPairs
-	exec(`INSERT INTO team_project_ownership (org_id, provider, team_id, project_id, project_key, source, valid_from, valid_to, updated_at)
+	exec(`INSERT INTO team_project_ownership (org_id, provider, team_id, project_id, project_key, source, valid_from, valid_to, updated_at, last_synced)
 SELECT ?, 'linear',
 	if(p < ?, 'T-0', concat('T-', toString(1 + (p - ?) % (? - 1)))),
 	if(p < ?, concat('P-', toString(p)), concat('P-', toString(? + intDiv(p - ?, ? - 1) % (? - ?)))),
 	NULL, 'native',
 	? + toIntervalHour(v),
 	if(p < ? AND v = ? - 1, NULL, ? + toIntervalHour(v) + toIntervalMinute(30)),
+	?,
 	?
 FROM (SELECT number % ? AS p, intDiv(number, ?) AS v FROM numbers(?))`,
 		orgID,
@@ -174,6 +175,7 @@ FROM (SELECT number % ? AS p, intDiv(number, ?) AS v FROM numbers(?))`,
 		uint64(s.teamProjects), uint64(s.teamProjects), uint64(s.teamProjects), uint64(s.teams), uint64(s.projects), uint64(s.teamProjects),
 		at.AddDate(-2, 0, 0),
 		uint64(s.ownershipOpen), uint64(versions), at.AddDate(-2, 0, 0),
+		at,
 		at,
 		uint64(s.ownershipPairs), uint64(s.ownershipPairs), uint64(versions*s.ownershipPairs))
 	// Items below teamLinkedItems sit in T-0's projects; the other linked items

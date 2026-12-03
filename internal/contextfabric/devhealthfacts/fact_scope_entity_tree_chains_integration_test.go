@@ -41,10 +41,10 @@ func seedEntityTreeFixture(t *testing.T, ctx context.Context, direct interface {
 			t.Fatalf("seed %s: %v", label, err)
 		}
 	}
-	seed("project", `INSERT INTO projects (id, org_id, name, project_key, provider, state, url, is_active, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-		entityTreeProject, orgID, "Tree", entityTreeProject, "jira", "", "", uint8(1), at)
-	seed("team", `INSERT INTO teams (id, name, description, updated_at, org_id, provider, native_team_key, is_active) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-		entityTreeTeam, "Tree team", "", at, orgID, "jira", entityTreeTeam, uint8(1))
+	seed("project", `INSERT INTO projects (id, org_id, name, project_key, provider, state, url, is_active, updated_at, last_synced) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		entityTreeProject, orgID, "Tree", entityTreeProject, "jira", "", "", uint8(1), at, at)
+	seed("team", `INSERT INTO teams (id, name, description, updated_at, org_id, provider, native_team_key, is_active, last_synced) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		entityTreeTeam, "Tree team", "", at, orgID, "jira", entityTreeTeam, uint8(1), at)
 	seed("repo A", `INSERT INTO repos (id, org_id, repo, provider, last_synced) VALUES (?, ?, ?, ?, ?)`, entityTreeRepoA, orgID, entityTreeSlugA, "github", at)
 	seed("repo B", `INSERT INTO repos (id, org_id, repo, provider, last_synced) VALUES (?, ?, ?, ?, ?)`, entityTreeRepoB, orgID, entityTreeSlugB, "github", at)
 	// The issue's own repository column says A.
@@ -253,8 +253,8 @@ func TestFactScopeEntityTree_TeamReachesOwnedProjectsLinkedRepositories(t *testi
 	query, direct := sharedClickHouseFixture(t)
 	at := time.Now().UTC()
 	seedEntityTreeFixture(t, ctx, direct, orgID, at)
-	if err := direct.Exec(ctx, `INSERT INTO team_project_ownership (org_id, provider, team_id, project_id, project_key, source, valid_from, valid_to, updated_at) VALUES (?,?,?,?,?,?,?,?,?)`,
-		orgID, "jira", entityTreeTeam, entityTreeProject, nil, "native", at.Add(-time.Hour), nil, at); err != nil {
+	if err := direct.Exec(ctx, `INSERT INTO team_project_ownership (org_id, provider, team_id, project_id, project_key, source, valid_from, valid_to, updated_at, last_synced) VALUES (?,?,?,?,?,?,?,?,?, ?)`,
+		orgID, "jira", entityTreeTeam, entityTreeProject, nil, "native", at.Add(-time.Hour), nil, at, at); err != nil {
 		t.Fatalf("seed project ownership: %v", err)
 	}
 	// An issue of the owned project, linked into the repository the team does not own.
@@ -297,8 +297,8 @@ func TestFactScopeEntityTree_TeamRootFollowsTheStrongestSource(t *testing.T) {
 	at := time.Now().UTC()
 	seedEntityTreeFixture(t, ctx, direct, orgID, at)
 	const linkingTeam = "AAA-LINKING-TEAM"
-	if err := direct.Exec(ctx, `INSERT INTO team_project_ownership (org_id, provider, team_id, project_id, project_key, source, valid_from, valid_to, updated_at) VALUES (?,?,?,?,?,?,?,?,?)`,
-		orgID, "jira", linkingTeam, entityTreeProject, nil, "native", at.Add(-time.Hour), nil, at); err != nil {
+	if err := direct.Exec(ctx, `INSERT INTO team_project_ownership (org_id, provider, team_id, project_id, project_key, source, valid_from, valid_to, updated_at, last_synced) VALUES (?,?,?,?,?,?,?,?,?, ?)`,
+		orgID, "jira", linkingTeam, entityTreeProject, nil, "native", at.Add(-time.Hour), nil, at, at); err != nil {
 		t.Fatalf("seed project ownership: %v", err)
 	}
 	owner := contextfabric.SubjectRef{Kind: contextfabric.SubjectTeam, CanonicalID: "team:" + entityTreeTeam, Label: "Tree team"}

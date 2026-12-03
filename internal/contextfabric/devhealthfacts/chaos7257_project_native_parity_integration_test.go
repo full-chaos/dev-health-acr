@@ -99,8 +99,8 @@ func seedCHAOS7257Native(t *testing.T, ctx context.Context, direct clickhousedri
 		}
 	}
 	for _, id := range []string{"n-p1", "n-p2", "n-p3", "n-p4"} {
-		exec("project "+id, `INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, url, updated_at) VALUES (?,?,?,?,?,?,?,?,?)`,
-			id, orgID, "linear", nil, "Project "+id, uint8(1), "active", "", at)
+		exec("project "+id, `INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, url, updated_at, last_synced) VALUES (?,?,?,?,?,?,?,?,?, ?)`,
+			id, orgID, "linear", nil, "Project "+id, uint8(1), "active", "", at, at)
 	}
 	exec("stop merges", `SYSTEM STOP MERGES work_unit_investments`)
 	zero := "00000000-0000-0000-0000-000000000000"
@@ -117,13 +117,13 @@ func seedCHAOS7257Native(t *testing.T, ctx context.Context, direct clickhousedri
 	// T-1 sits in n-p1 by its column and was moved to n-p2 by a transition: the
 	// transition history decides, so it is placed in n-p2 only.
 	item(zero, "linear:T-1", "n-p1")
-	exec("transition", `INSERT INTO project_membership_transitions (org_id, source_id, repo_id, subject_kind, subject_id, provider, from_project_id, to_project_id, from_project_key, to_project_key, actor, occurred_at, last_synced, event_id) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
-		orgID, nil, zero, "work_item", "linear:T-1", "linear", "n-p1", "n-p2", "", "", "", at.Add(-day), at, "ev-1")
+	exec("transition", `INSERT INTO project_membership_transitions (org_id, source_id, repo_id, subject_kind, subject_id, provider, from_project_id, to_project_id, from_project_key, to_project_key, actor, occurred_at, last_synced, event_id, ingested_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?, ?)`,
+		orgID, nil, zero, "work_item", "linear:T-1", "linear", "n-p1", "n-p2", "", "", "", at.Add(-day), at, "ev-1", at.Add(-day))
 
 	// A transition of ANOTHER subject kind naming the same subject id: the
 	// presence read is for work items only, so A-1 must not gain this placement.
-	exec("other-kind transition", `INSERT INTO project_membership_transitions (org_id, source_id, repo_id, subject_kind, subject_id, provider, from_project_id, to_project_id, from_project_key, to_project_key, actor, occurred_at, last_synced, event_id) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
-		orgID, nil, zero, "pull_request", "linear:A-1", "linear", "", "n-p2", "", "", "", at.Add(-day), at, "ev-2")
+	exec("other-kind transition", `INSERT INTO project_membership_transitions (org_id, source_id, repo_id, subject_kind, subject_id, provider, from_project_id, to_project_id, from_project_key, to_project_key, actor, occurred_at, last_synced, event_id, ingested_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?, ?)`,
+		orgID, nil, zero, "pull_request", "linear:A-1", "linear", "", "n-p2", "", "", "", at.Add(-day), at, "ev-2", at.Add(-day))
 	type version struct {
 		computedAt time.Time
 		effort     float64
@@ -281,8 +281,8 @@ func TestProjectNativePhasedReadsTheLatestBugfixShareAgainstRealClickHouse(t *te
 		}
 	}
 	exec("stop merges", `SYSTEM STOP MERGES work_unit_investments`)
-	exec("project", `INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, url, updated_at) VALUES (?,?,?,?,?,?,?,?,?)`,
-		"n-v", orgID, "linear", nil, "Project n-v", uint8(1), "active", "", at)
+	exec("project", `INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, url, updated_at, last_synced) VALUES (?,?,?,?,?,?,?,?,?, ?)`,
+		"n-v", orgID, "linear", nil, "Project n-v", uint8(1), "active", "", at, at)
 	exec("work item", `INSERT INTO work_items (repo_id, work_item_id, provider, title, type, status, project_key, project_id, native_team_key, project_name, created_at, updated_at, completed_at, parent_id, url, last_synced, org_id) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
 		"00000000-0000-0000-0000-000000000000", "linear:V-1", "linear", "title", "issue", "open", "", "n-v", "", "", at, at, nil, "", "", at, orgID)
 	from := at.Add(-3 * day)

@@ -48,11 +48,11 @@ func TestLandscapeCycleOnBothColumnTypes(t *testing.T) {
 					t.Fatalf("seed: %v", err)
 				}
 			}
-			exec(`INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, url, updated_at) VALUES (?,?,?,?,?,?,?,?,?)`,
-				"proj-cy", orgID, "github", "CY1", "Project", uint8(1), "active", "", synced)
+			exec(`INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, url, updated_at, last_synced) VALUES (?,?,?,?,?,?,?,?,?, ?)`,
+				"proj-cy", orgID, "github", "CY1", "Project", uint8(1), "active", "", synced, synced)
 			for _, team := range []string{teamNoCycle, "team-mixed"} {
-				exec(`INSERT INTO team_project_ownership (org_id, provider, team_id, project_id, project_key, source, valid_from, valid_to, updated_at) VALUES (?,?,?,?,?,?,?,?,?)`,
-					orgID, "github", team, "proj-cy", "CY1", "native", synced, nil, synced)
+				exec(`INSERT INTO team_project_ownership (org_id, provider, team_id, project_id, project_key, source, valid_from, valid_to, updated_at, last_synced) VALUES (?,?,?,?,?,?,?,?,?, ?)`,
+					orgID, "github", team, "proj-cy", "CY1", "native", synced, nil, synced, synced)
 			}
 			// noCycle is what the column holds for an identity with no merged pull
 			// request: NULL after the migration, 0 before it.

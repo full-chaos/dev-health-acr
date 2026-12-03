@@ -58,8 +58,8 @@ func (o *ambiguousLinkOrg) repositories(pullRequestProvider string, at time.Time
 	o.exec(`INSERT INTO repos (id, org_id, repo, provider, last_synced) VALUES (?, ?, 'acme/local', ?, ?)`, o.local, o.org, pullRequestProvider, at)
 	o.exec(`INSERT INTO repos (id, org_id, repo, provider, last_synced) VALUES (?, ?, 'acme/foreign', ?, ?)`, o.foreign, o.org, pullRequestProvider, at)
 	for _, name := range []string{"THEIRS", "OURS"} {
-		o.exec(`INSERT INTO projects (id, org_id, name, project_key, provider, state, url, is_active, updated_at) VALUES (?, ?, ?, '', ?, 'started', '', 1, ?)`,
-			o.projectID(name), o.org, "Project "+name, o.provider, at)
+		o.exec(`INSERT INTO projects (id, org_id, name, project_key, provider, state, url, is_active, updated_at, last_synced) VALUES (?, ?, ?, '', ?, 'started', '', 1, ?, ?)`,
+			o.projectID(name), o.org, "Project "+name, o.provider, at, at)
 	}
 }
 

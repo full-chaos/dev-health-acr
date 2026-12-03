@@ -59,12 +59,12 @@ func TestReadFactsServesFractionalTeamCountersOnBothColumnTypes(t *testing.T) {
 			}
 			// The same team owns a project, so the project aggregate carries the
 			// team's counters.
-			if err := direct.Exec(ctx, `INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, url, updated_at) VALUES (?,?,?,?,?,?,?,?,?)`,
-				"proj-share", orgID, "linear", "SHARE", "Project share", uint8(1), "active", "", ts(2026, 1, 1, 0, 0, 0)); err != nil {
+			if err := direct.Exec(ctx, `INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, url, updated_at, last_synced) VALUES (?,?,?,?,?,?,?,?,?, ?)`,
+				"proj-share", orgID, "linear", "SHARE", "Project share", uint8(1), "active", "", ts(2026, 1, 1, 0, 0, 0), ts(2026, 1, 1, 0, 0, 0)); err != nil {
 				t.Fatalf("seed projects row: %v", err)
 			}
-			if err := direct.Exec(ctx, `INSERT INTO team_project_ownership (org_id, provider, team_id, project_id, project_key, source, valid_from, valid_to, updated_at) VALUES (?,?,?,?,?,?,?,?,?)`,
-				orgID, "linear", "team-share", "proj-share", "SHARE", "native", ts(2026, 1, 1, 0, 0, 0), nil, ts(2026, 1, 1, 0, 0, 0)); err != nil {
+			if err := direct.Exec(ctx, `INSERT INTO team_project_ownership (org_id, provider, team_id, project_id, project_key, source, valid_from, valid_to, updated_at, last_synced) VALUES (?,?,?,?,?,?,?,?,?, ?)`,
+				orgID, "linear", "team-share", "proj-share", "SHARE", "native", ts(2026, 1, 1, 0, 0, 0), nil, ts(2026, 1, 1, 0, 0, 0), ts(2026, 1, 1, 0, 0, 0)); err != nil {
 				t.Fatalf("seed team ownership: %v", err)
 			}
 			projectResult, err := findProvider(t, devhealthfacts.NewProviders(query), contextfabric.FactMetrics).ReadFacts(ctx, storage.Principal{OrgID: orgID}, contextfabric.FactQuery{

@@ -37,10 +37,10 @@ func TestPastRangeWindowServesProjectHealthWhenOwnershipSyncedAfterWindow(t *tes
 			t.Fatalf("seed: %v", err)
 		}
 	}
-	exec(`INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, url, updated_at) VALUES (?,?,?,?,?,?,?,?,?)`,
-		"proj-hs", orgID, "linear", "HS1", "Project", uint8(1), "active", "", synced)
-	exec(`INSERT INTO team_project_ownership (org_id, provider, team_id, project_id, project_key, source, valid_from, valid_to, updated_at) VALUES (?,?,?,?,?,?,?,?,?)`,
-		orgID, "linear", "team-hs", "irrelevant", "HS1", "native", synced, nil, synced)
+	exec(`INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, url, updated_at, last_synced) VALUES (?,?,?,?,?,?,?,?,?, ?)`,
+		"proj-hs", orgID, "linear", "HS1", "Project", uint8(1), "active", "", synced, synced)
+	exec(`INSERT INTO team_project_ownership (org_id, provider, team_id, project_id, project_key, source, valid_from, valid_to, updated_at, last_synced) VALUES (?,?,?,?,?,?,?,?,?, ?)`,
+		orgID, "linear", "team-hs", "irrelevant", "HS1", "native", synced, nil, synced, synced)
 	exec(`INSERT INTO compounding_risk_daily (org_id, day, scope, scope_id, compounding_risk, severity, computed_at) VALUES (?,?,?,?,?,?,?)`,
 		orgID, date(2026, 6, 28), "team", "team-hs", 0.55, "elevated", ts(2026, 6, 28, 6, 0, 0))
 
@@ -80,10 +80,10 @@ func TestPastRangeWindowServesProjectLandscapeWhenOwnershipSyncedAfterWindow(t *
 			t.Fatalf("seed: %v", err)
 		}
 	}
-	exec(`INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, url, updated_at) VALUES (?,?,?,?,?,?,?,?,?)`,
-		"proj-ls", orgID, "github", "LS1", "Project", uint8(1), "active", "", synced)
-	exec(`INSERT INTO team_project_ownership (org_id, provider, team_id, project_id, project_key, source, valid_from, valid_to, updated_at) VALUES (?,?,?,?,?,?,?,?,?)`,
-		orgID, "github", "team-ls", "proj-ls", "LS1", "native", synced, nil, synced)
+	exec(`INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, url, updated_at, last_synced) VALUES (?,?,?,?,?,?,?,?,?, ?)`,
+		"proj-ls", orgID, "github", "LS1", "Project", uint8(1), "active", "", synced, synced)
+	exec(`INSERT INTO team_project_ownership (org_id, provider, team_id, project_id, project_key, source, valid_from, valid_to, updated_at, last_synced) VALUES (?,?,?,?,?,?,?,?,?, ?)`,
+		orgID, "github", "team-ls", "proj-ls", "LS1", "native", synced, nil, synced, synced)
 	exec(`INSERT INTO ic_landscape_rolling_30d (org_id, repo_id, as_of_day, identity_id, team_id, map_name, churn_loc_30d, delivery_units_30d, cycle_p50_30d_hours, wip_max_30d, computed_at) VALUES (?,?,?,?,?,?,?,?,?,?,?)`,
 		orgID, repoUUID("repo-ls"), date(2026, 6, 28), "identity-ls", "team-ls", "backend", uint64(100), uint32(2), 5.0, uint32(3), ts(2026, 6, 28, 6, 0, 0))
 

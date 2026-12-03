@@ -30,8 +30,8 @@ func (s commitmentSeed) exec(statement string, args ...any) {
 
 func (s commitmentSeed) project(provider, id string, key, target any, state, stateSource string) {
 	s.t.Helper()
-	s.exec(`INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, state_source, target_date, url, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?)`,
-		id, commitmentOrg, provider, key, id, uint8(1), state, stateSource, target, "", s.at)
+	s.exec(`INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, state_source, target_date, url, updated_at, last_synced) VALUES (?,?,?,?,?,?,?,?,?,?,?, ?)`,
+		id, commitmentOrg, provider, key, id, uint8(1), state, stateSource, target, "", s.at, s.at)
 }
 
 func (s commitmentSeed) item(provider, id, typ, status, project string, due any, sprint string, synced time.Time) {

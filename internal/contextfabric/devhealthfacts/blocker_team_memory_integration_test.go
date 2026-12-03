@@ -49,14 +49,14 @@ func TestTeamBlockerFactsServeAnOrganizationWithManyWorkItemsOnRealClickHouse(t 
 	}
 	const teamID, project = "team-owner", "proj-owner"
 	exec(`INSERT INTO repos (id, org_id, repo, provider, last_synced) VALUES (?,?,?,?,?)`, repoUUID("repo-owned"), blockerMemoryOrg, "acme/repo-owned", "github", at)
-	exec(`INSERT INTO teams (id, name, description, updated_at, org_id, provider, project_keys, is_active) VALUES (?, ?, NULL, ?, ?, ?, [], ?)`,
-		teamID, teamID, at, blockerMemoryOrg, "linear", uint8(1))
+	exec(`INSERT INTO teams (id, name, description, updated_at, org_id, provider, project_keys, is_active, last_synced) VALUES (?, ?, NULL, ?, ?, ?, [], ?, ?)`,
+		teamID, teamID, at, blockerMemoryOrg, "linear", uint8(1), at)
 	exec(`INSERT INTO team_repo_ownership (org_id, provider, team_id, repo_id, repo_full_name, match_type, source, is_primary, specificity, priority, valid_from, valid_to, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)`,
 		blockerMemoryOrg, "linear", teamID, repoUUID("repo-owned"), "acme/repo-owned", "exact", "native", uint8(1), uint16(100), int32(0), ts(2026, 1, 1, 0, 0, 0), nil, at)
-	exec(`INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, url, updated_at) VALUES (?,?,?,?,?,?,?,?,?)`,
-		project, blockerMemoryOrg, "linear", nil, project, uint8(1), "active", "", at)
-	exec(`INSERT INTO team_project_ownership (org_id, provider, team_id, project_id, project_key, source, valid_from, valid_to, updated_at) VALUES (?,?,?,?,?,?,?,?,?)`,
-		blockerMemoryOrg, "linear", teamID, project, nil, "native", ts(2026, 1, 1, 0, 0, 0), nil, at)
+	exec(`INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, url, updated_at, last_synced) VALUES (?,?,?,?,?,?,?,?,?, ?)`,
+		project, blockerMemoryOrg, "linear", nil, project, uint8(1), "active", "", at, at)
+	exec(`INSERT INTO team_project_ownership (org_id, provider, team_id, project_id, project_key, source, valid_from, valid_to, updated_at, last_synced) VALUES (?,?,?,?,?,?,?,?,?, ?)`,
+		blockerMemoryOrg, "linear", teamID, project, nil, "native", ts(2026, 1, 1, 0, 0, 0), nil, at, at)
 	for _, item := range []struct{ id, project string }{{"blocker-open", ""}, {"blocked-repo", ""}, {"blocked-project", project}} {
 		exec(`INSERT INTO work_items (work_item_id, repo_id, org_id, title, status, url, updated_at, parent_id, provider, project_id, completed_at) VALUES (?, ?, ?, ?, 'open', '', ?, '', 'linear', ?, NULL)`,
 			item.id, repoUUID("repo-owned"), blockerMemoryOrg, "title "+item.id, at, item.project)

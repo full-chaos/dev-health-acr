@@ -43,9 +43,9 @@ func TestRangeEndingAtMidnightServesTheEndDayOfEveryDailySeriesAgainstRealClickH
 			t.Run(fmt.Sprintf("%s_%d_days_end_%s", kind.table, tc.days, tc.label), func(t *testing.T) {
 				orgID := fmt.Sprintf("org-range-end-%s-%d-%s", kind.table, tc.days, tc.label)
 				const teamID, projectID, projectKey = "team-x", "proj-x", "PROJX"
-				dailySeriesExec(t, ctx, direct, `INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, url, updated_at) VALUES ('`+projectID+`', '`+orgID+`', 'linear', '`+projectKey+`', 'Project', 1, 'active', '', toDateTime('2026-01-01 00:00:00'))`)
-				dailySeriesExec(t, ctx, direct, `INSERT INTO teams (id, name, description, updated_at, org_id, provider, project_keys, is_active) VALUES ('`+teamID+`', '`+teamID+`', NULL, toDateTime('2026-01-01 00:00:00'), '`+orgID+`', 'linear', [], 1)`)
-				dailySeriesExec(t, ctx, direct, `INSERT INTO team_project_ownership (org_id, provider, team_id, project_id, project_key, source, valid_from, valid_to, updated_at) VALUES ('`+orgID+`', 'linear', '`+teamID+`', 'irrelevant', '`+projectKey+`', 'native', toDateTime('2026-01-01 00:00:00'), NULL, toDateTime('2026-01-01 00:00:00'))`)
+				dailySeriesExec(t, ctx, direct, `INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, url, updated_at, last_synced) VALUES ('`+projectID+`', '`+orgID+`', 'linear', '`+projectKey+`', 'Project', 1, 'active', '', toDateTime('2026-01-01 00:00:00'), toDateTime('2026-01-01 00:00:00'))`)
+				dailySeriesExec(t, ctx, direct, `INSERT INTO teams (id, name, description, updated_at, org_id, provider, project_keys, is_active, last_synced) VALUES ('`+teamID+`', '`+teamID+`', NULL, toDateTime('2026-01-01 00:00:00'), '`+orgID+`', 'linear', [], 1, toDateTime('2026-01-01 00:00:00'))`)
+				dailySeriesExec(t, ctx, direct, `INSERT INTO team_project_ownership (org_id, provider, team_id, project_id, project_key, source, valid_from, valid_to, updated_at, last_synced) VALUES ('`+orgID+`', 'linear', '`+teamID+`', 'irrelevant', '`+projectKey+`', 'native', toDateTime('2026-01-01 00:00:00'), NULL, toDateTime('2026-01-01 00:00:00'), toDateTime('2026-01-01 00:00:00'))`)
 				kind.seed(t, ctx, direct, orgID, teamID, projectID, tc.days, false)
 				start := newest.AddDate(0, 0, -(tc.days - 1))
 				project := projectSubject("linear", projectID)
@@ -102,9 +102,9 @@ func TestRangeEndingAtMidnightPastTheDisplayCapCountsExactlyAgainstRealClickHous
 		t.Run(kind.table, func(t *testing.T) {
 			orgID := "org-range-end-past-cap-" + kind.table
 			const teamID, projectID, projectKey = "team-x", "proj-x", "PROJX"
-			dailySeriesExec(t, ctx, direct, `INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, url, updated_at) VALUES ('`+projectID+`', '`+orgID+`', 'linear', '`+projectKey+`', 'Project', 1, 'active', '', toDateTime('2026-01-01 00:00:00'))`)
-			dailySeriesExec(t, ctx, direct, `INSERT INTO teams (id, name, description, updated_at, org_id, provider, project_keys, is_active) VALUES ('`+teamID+`', '`+teamID+`', NULL, toDateTime('2026-01-01 00:00:00'), '`+orgID+`', 'linear', [], 1)`)
-			dailySeriesExec(t, ctx, direct, `INSERT INTO team_project_ownership (org_id, provider, team_id, project_id, project_key, source, valid_from, valid_to, updated_at) VALUES ('`+orgID+`', 'linear', '`+teamID+`', 'irrelevant', '`+projectKey+`', 'native', toDateTime('2026-01-01 00:00:00'), NULL, toDateTime('2026-01-01 00:00:00'))`)
+			dailySeriesExec(t, ctx, direct, `INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, url, updated_at, last_synced) VALUES ('`+projectID+`', '`+orgID+`', 'linear', '`+projectKey+`', 'Project', 1, 'active', '', toDateTime('2026-01-01 00:00:00'), toDateTime('2026-01-01 00:00:00'))`)
+			dailySeriesExec(t, ctx, direct, `INSERT INTO teams (id, name, description, updated_at, org_id, provider, project_keys, is_active, last_synced) VALUES ('`+teamID+`', '`+teamID+`', NULL, toDateTime('2026-01-01 00:00:00'), '`+orgID+`', 'linear', [], 1, toDateTime('2026-01-01 00:00:00'))`)
+			dailySeriesExec(t, ctx, direct, `INSERT INTO team_project_ownership (org_id, provider, team_id, project_id, project_key, source, valid_from, valid_to, updated_at, last_synced) VALUES ('`+orgID+`', 'linear', '`+teamID+`', 'irrelevant', '`+projectKey+`', 'native', toDateTime('2026-01-01 00:00:00'), NULL, toDateTime('2026-01-01 00:00:00'), toDateTime('2026-01-01 00:00:00'))`)
 			kind.seed(t, ctx, direct, orgID, teamID, projectID, days, false)
 			counted, newestDay := days, "2026-08-31"
 			if kind.kind == contextfabric.FactWorkload {

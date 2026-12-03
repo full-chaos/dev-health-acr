@@ -81,10 +81,10 @@ func TestCHAOS7073ProjectRollupsResolveOwnershipWithoutRepoIDByName(t *testing.T
 	for _, p := range []struct{ id, key, team string }{
 		{"proj-name", "PN", "team-name"}, {"proj-ghost", "PG", "team-ghost"},
 	} {
-		f.exec("project", `INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, url, updated_at) VALUES (?,?,?,?,?,?,?,?,?)`,
-			p.id, f.orgID, "linear", p.key, "Project "+p.id, uint8(1), "active", "", f.at)
-		f.exec("project ownership", `INSERT INTO team_project_ownership (org_id, provider, team_id, project_id, project_key, source, valid_from, valid_to, updated_at) VALUES (?,?,?,?,?,?,?,?,?)`,
-			f.orgID, "linear", p.team, p.id, p.key, "native", f.at, nil, f.at)
+		f.exec("project", `INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, url, updated_at, last_synced) VALUES (?,?,?,?,?,?,?,?,?, ?)`,
+			p.id, f.orgID, "linear", p.key, "Project "+p.id, uint8(1), "active", "", f.at, f.at)
+		f.exec("project ownership", `INSERT INTO team_project_ownership (org_id, provider, team_id, project_id, project_key, source, valid_from, valid_to, updated_at, last_synced) VALUES (?,?,?,?,?,?,?,?,?, ?)`,
+			f.orgID, "linear", p.team, p.id, p.key, "native", f.at, nil, f.at, f.at)
 	}
 	// Only a REPO-scope risk row exists, for repo-k (and one for the zero
 	// repository): the project reaches it only through team-name's

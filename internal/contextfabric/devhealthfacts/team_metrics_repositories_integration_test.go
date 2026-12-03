@@ -109,8 +109,8 @@ func TestTeamMetricsSumRepositoriesAgainstRealClickHouse(t *testing.T) {
 
 	t.Run("project_rollup_sums_each_teams_repositories_and_never_averages_ratios", func(t *testing.T) {
 		const orgID = "org-project-two-repos"
-		if err := direct.Exec(ctx, `INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, url, updated_at) VALUES (?,?,?,?,?,?,?,?,?)`,
-			"proj-1-internal-id", orgID, "linear", "PROJ1", "Project One", uint8(1), "active", "", ts(2026, 1, 1, 0, 0, 0)); err != nil {
+		if err := direct.Exec(ctx, `INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, url, updated_at, last_synced) VALUES (?,?,?,?,?,?,?,?,?, ?)`,
+			"proj-1-internal-id", orgID, "linear", "PROJ1", "Project One", uint8(1), "active", "", ts(2026, 1, 1, 0, 0, 0), ts(2026, 1, 1, 0, 0, 0)); err != nil {
 			t.Fatalf("seed projects row: %v", err)
 		}
 		// team-a: two repositories (10+20 commits); team-b: one (8).
@@ -119,8 +119,8 @@ func TestTeamMetricsSumRepositoriesAgainstRealClickHouse(t *testing.T) {
 		insertTeamMetricsRepoRow(t, ctx, direct, orgID, "team-a", "", day, 99, 50, 50, 0.5)
 		insertTeamMetricsRepoRow(t, ctx, direct, orgID, "team-b", "repo-3", day, 8, 2, 0, 0.9)
 		for _, team := range []string{"team-a", "team-b"} {
-			if err := direct.Exec(ctx, `INSERT INTO team_project_ownership (org_id, provider, team_id, project_id, project_key, source, valid_from, valid_to, updated_at) VALUES (?,?,?,?,?,?,?,?,?)`,
-				orgID, "linear", team, "legacy-mismatched-project-id", "PROJ1", "native", ts(2026, 1, 1, 0, 0, 0), nil, ts(2026, 1, 1, 0, 0, 0)); err != nil {
+			if err := direct.Exec(ctx, `INSERT INTO team_project_ownership (org_id, provider, team_id, project_id, project_key, source, valid_from, valid_to, updated_at, last_synced) VALUES (?,?,?,?,?,?,?,?,?, ?)`,
+				orgID, "linear", team, "legacy-mismatched-project-id", "PROJ1", "native", ts(2026, 1, 1, 0, 0, 0), nil, ts(2026, 1, 1, 0, 0, 0), ts(2026, 1, 1, 0, 0, 0)); err != nil {
 				t.Fatalf("seed ownership %s: %v", team, err)
 			}
 		}

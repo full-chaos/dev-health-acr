@@ -20,12 +20,12 @@ import (
 // projectOwnedThroughRepo seeds project -> team -> repo ownership.
 func (f *chaos7073Fixture) projectOwnedThroughRepo(projectID, teamID, repoLabel string) {
 	f.t.Helper()
-	f.exec("project", `INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, url, updated_at) VALUES (?,?,?,?,?,?,?,?,?)`,
-		projectID, f.orgID, "linear", nil, "Project "+projectID, uint8(1), "active", "", f.at)
-	f.exec("team", `INSERT INTO teams (id, name, description, updated_at, org_id, provider, project_keys, is_active) VALUES (?, ?, NULL, ?, ?, ?, [], ?)`,
-		teamID, teamID, f.at, f.orgID, "linear", uint8(1))
-	f.exec("project ownership", `INSERT INTO team_project_ownership (org_id, provider, team_id, project_id, project_key, source, valid_from, valid_to, updated_at) VALUES (?,?,?,?,?,?,?,?,?)`,
-		f.orgID, "linear", teamID, projectID, nil, "native", f.at, nil, f.at)
+	f.exec("project", `INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, url, updated_at, last_synced) VALUES (?,?,?,?,?,?,?,?,?, ?)`,
+		projectID, f.orgID, "linear", nil, "Project "+projectID, uint8(1), "active", "", f.at, f.at)
+	f.exec("team", `INSERT INTO teams (id, name, description, updated_at, org_id, provider, project_keys, is_active, last_synced) VALUES (?, ?, NULL, ?, ?, ?, [], ?, ?)`,
+		teamID, teamID, f.at, f.orgID, "linear", uint8(1), f.at)
+	f.exec("project ownership", `INSERT INTO team_project_ownership (org_id, provider, team_id, project_id, project_key, source, valid_from, valid_to, updated_at, last_synced) VALUES (?,?,?,?,?,?,?,?,?, ?)`,
+		f.orgID, "linear", teamID, projectID, nil, "native", f.at, nil, f.at, f.at)
 	f.exec("repo", `INSERT INTO repos (id, org_id, repo, provider, last_synced) VALUES (?,?,?,?,?)`,
 		repoUUID(repoLabel), f.orgID, "acme/"+repoLabel, "github", f.at)
 	f.exec("repo ownership", `INSERT INTO team_repo_ownership (org_id, provider, team_id, repo_id, repo_full_name, match_type, source, is_primary, specificity, priority, valid_from, valid_to, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)`,

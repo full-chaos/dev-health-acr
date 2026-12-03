@@ -52,22 +52,22 @@ func chaos4109ScopeSeed(t *testing.T, ctx context.Context, direct interface {
 	}
 	mustSeed("repo", `INSERT INTO repos (id, org_id, repo, provider, last_synced) VALUES (?, ?, ?, ?, ?)`,
 		chaos4109ScopeRepoID, chaos4109ScopeOrgID, chaos4109ScopeRepoSlug, "linear", t1)
-	mustSeed("project A", `INSERT INTO projects (id, org_id, name, project_key, provider, state, url, is_active, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-		chaos4109ScopeProjectAID, chaos4109ScopeOrgID, "Project A", "", "linear", "backlog", "", uint8(1), t1)
-	mustSeed("project B", `INSERT INTO projects (id, org_id, name, project_key, provider, state, url, is_active, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-		chaos4109ScopeProjectBID, chaos4109ScopeOrgID, "Project B", "", "linear", "backlog", "", uint8(1), t1)
+	mustSeed("project A", `INSERT INTO projects (id, org_id, name, project_key, provider, state, url, is_active, updated_at, last_synced) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		chaos4109ScopeProjectAID, chaos4109ScopeOrgID, "Project A", "", "linear", "backlog", "", uint8(1), t1, t1)
+	mustSeed("project B", `INSERT INTO projects (id, org_id, name, project_key, provider, state, url, is_active, updated_at, last_synced) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		chaos4109ScopeProjectBID, chaos4109ScopeOrgID, "Project B", "", "linear", "backlog", "", uint8(1), t1, t1)
 	// project_id is seeded pointing at A -- a decoy, exactly like the
 	// producer-side fixture: a subject WITH transition history must never
 	// be resolved through this stale column, on any axis.
 	mustSeed("work item", `INSERT INTO work_items (work_item_id, repo_id, org_id, title, status, url, parent_id, provider, project_id, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 		chaos4109ScopeWorkItemID, chaos4109ScopeRepoID, chaos4109ScopeOrgID, "Temporal issue", "open", "", "", "linear", chaos4109ScopeProjectAID, t3)
 	seedIssueLink(t, ctx, direct, chaos4109ScopeOrgID, chaos4109ScopeWorkItemID, chaos4109ScopeRepoID, 1, "native", t1)
-	mustSeed("transition: add to A", `INSERT INTO project_membership_transitions (org_id, source_id, repo_id, subject_kind, subject_id, provider, from_project_id, to_project_id, from_project_key, to_project_key, actor, occurred_at, last_synced, event_id) VALUES (?, NULL, ?, 'work_item', ?, 'linear', '', ?, '', '', '', ?, ?, ?)`,
-		chaos4109ScopeOrgID, chaos4109ScopeRepoID, chaos4109ScopeWorkItemID, chaos4109ScopeProjectAID, t1, t1, "ev-4109-scope-1")
-	mustSeed("transition: move A->B", `INSERT INTO project_membership_transitions (org_id, source_id, repo_id, subject_kind, subject_id, provider, from_project_id, to_project_id, from_project_key, to_project_key, actor, occurred_at, last_synced, event_id) VALUES (?, NULL, ?, 'work_item', ?, 'linear', ?, ?, '', '', '', ?, ?, ?)`,
-		chaos4109ScopeOrgID, chaos4109ScopeRepoID, chaos4109ScopeWorkItemID, chaos4109ScopeProjectAID, chaos4109ScopeProjectBID, t2, t2, "ev-4109-scope-2")
-	mustSeed("transition: move B->A", `INSERT INTO project_membership_transitions (org_id, source_id, repo_id, subject_kind, subject_id, provider, from_project_id, to_project_id, from_project_key, to_project_key, actor, occurred_at, last_synced, event_id) VALUES (?, NULL, ?, 'work_item', ?, 'linear', ?, ?, '', '', '', ?, ?, ?)`,
-		chaos4109ScopeOrgID, chaos4109ScopeRepoID, chaos4109ScopeWorkItemID, chaos4109ScopeProjectBID, chaos4109ScopeProjectAID, t3, t3, "ev-4109-scope-3")
+	mustSeed("transition: add to A", `INSERT INTO project_membership_transitions (org_id, source_id, repo_id, subject_kind, subject_id, provider, from_project_id, to_project_id, from_project_key, to_project_key, actor, occurred_at, last_synced, event_id, ingested_at) VALUES (?, NULL, ?, 'work_item', ?, 'linear', '', ?, '', '', '', ?, ?, ?, ?)`,
+		chaos4109ScopeOrgID, chaos4109ScopeRepoID, chaos4109ScopeWorkItemID, chaos4109ScopeProjectAID, t1, t1, "ev-4109-scope-1", t1)
+	mustSeed("transition: move A->B", `INSERT INTO project_membership_transitions (org_id, source_id, repo_id, subject_kind, subject_id, provider, from_project_id, to_project_id, from_project_key, to_project_key, actor, occurred_at, last_synced, event_id, ingested_at) VALUES (?, NULL, ?, 'work_item', ?, 'linear', ?, ?, '', '', '', ?, ?, ?, ?)`,
+		chaos4109ScopeOrgID, chaos4109ScopeRepoID, chaos4109ScopeWorkItemID, chaos4109ScopeProjectAID, chaos4109ScopeProjectBID, t2, t2, "ev-4109-scope-2", t2)
+	mustSeed("transition: move B->A", `INSERT INTO project_membership_transitions (org_id, source_id, repo_id, subject_kind, subject_id, provider, from_project_id, to_project_id, from_project_key, to_project_key, actor, occurred_at, last_synced, event_id, ingested_at) VALUES (?, NULL, ?, 'work_item', ?, 'linear', ?, ?, '', '', '', ?, ?, ?, ?)`,
+		chaos4109ScopeOrgID, chaos4109ScopeRepoID, chaos4109ScopeWorkItemID, chaos4109ScopeProjectBID, chaos4109ScopeProjectAID, t3, t3, "ev-4109-scope-3", t3)
 }
 
 func chaos4109ScopeProjectSubject(t *testing.T, id string) contextfabric.SubjectRef {
@@ -263,8 +263,8 @@ func TestScopeExpanderAsOf_NoHistorySubjectFallsBackUnconditionally(t *testing.T
 			t.Fatalf("create table: %v\n%s", err, statement)
 		}
 	}
-	if err := direct.Exec(ctx, `INSERT INTO projects (id, org_id, name, project_key, provider, state, url, is_active, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-		chaos4109ScopeProjectAID, chaos4109ScopeOrgID, "Project A", "", "linear", "backlog", "", uint8(1), at); err != nil {
+	if err := direct.Exec(ctx, `INSERT INTO projects (id, org_id, name, project_key, provider, state, url, is_active, updated_at, last_synced) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		chaos4109ScopeProjectAID, chaos4109ScopeOrgID, "Project A", "", "linear", "backlog", "", uint8(1), at, at); err != nil {
 		t.Fatalf("seed project: %v", err)
 	}
 	if err := direct.Exec(ctx, `INSERT INTO repos (id, org_id, repo, provider, last_synced) VALUES (?, ?, ?, ?, ?)`,
@@ -342,10 +342,10 @@ func TestScopeExpanderAsOf_TemporalDroppedCountReachesThePullRequestPolicy(t *te
 			t.Fatalf("seed %s: %v", label, err)
 		}
 	}
-	mustExec("project A", `INSERT INTO projects (id, org_id, name, project_key, provider, state, url, is_active, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-		projectAID, orgID, "Project A", "", "linear", "backlog", "", uint8(1), tEarly)
-	mustExec("project B", `INSERT INTO projects (id, org_id, name, project_key, provider, state, url, is_active, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-		projectBID, orgID, "Project B", "", "linear", "backlog", "", uint8(1), tEarly)
+	mustExec("project A", `INSERT INTO projects (id, org_id, name, project_key, provider, state, url, is_active, updated_at, last_synced) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		projectAID, orgID, "Project A", "", "linear", "backlog", "", uint8(1), tEarly, tEarly)
+	mustExec("project B", `INSERT INTO projects (id, org_id, name, project_key, provider, state, url, is_active, updated_at, last_synced) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		projectBID, orgID, "Project B", "", "linear", "backlog", "", uint8(1), tEarly, tEarly)
 	mustExec("repo1 (stays)", `INSERT INTO repos (id, org_id, repo, provider, last_synced) VALUES (?, ?, ?, ?, ?)`,
 		repo1ID, orgID, repo1Slug, "linear", tStay)
 	mustExec("repo2 (leaves)", `INSERT INTO repos (id, org_id, repo, provider, last_synced) VALUES (?, ?, ?, ?, ?)`,
@@ -359,14 +359,14 @@ func TestScopeExpanderAsOf_TemporalDroppedCountReachesThePullRequestPolicy(t *te
 	mustExec("pull request on repo1", `INSERT INTO git_pull_requests (repo_id, org_id, number, title, state, last_synced, created_at, merged_at, closed_at, head_branch, body) VALUES (?, ?, ?, ?, ?, ?, ?, NULL, NULL, ?, ?)`,
 		repo1ID, orgID, uint32(1), "Widget", "open", tStay, tStay, "feat/widget", "")
 	// wi1: added to A at tStay, OPEN -- covers the query window (asOf).
-	mustExec("transition wi1 add A", `INSERT INTO project_membership_transitions (org_id, source_id, repo_id, subject_kind, subject_id, provider, from_project_id, to_project_id, from_project_key, to_project_key, actor, occurred_at, last_synced, event_id) VALUES (?, NULL, ?, 'work_item', ?, 'linear', '', ?, '', '', '', ?, ?, ?)`,
-		orgID, repo1ID, wi1ID, projectAID, tStay, tStay, "ev-pr-1")
+	mustExec("transition wi1 add A", `INSERT INTO project_membership_transitions (org_id, source_id, repo_id, subject_kind, subject_id, provider, from_project_id, to_project_id, from_project_key, to_project_key, actor, occurred_at, last_synced, event_id, ingested_at) VALUES (?, NULL, ?, 'work_item', ?, 'linear', '', ?, '', '', '', ?, ?, ?, ?)`,
+		orgID, repo1ID, wi1ID, projectAID, tStay, tStay, "ev-pr-1", tStay)
 	// wi2: added to A at tEarly, moved to B at tLeave -- CLOSED before the
 	// query window, so repo2 is "ever matched" but not "window matched".
-	mustExec("transition wi2 add A", `INSERT INTO project_membership_transitions (org_id, source_id, repo_id, subject_kind, subject_id, provider, from_project_id, to_project_id, from_project_key, to_project_key, actor, occurred_at, last_synced, event_id) VALUES (?, NULL, ?, 'work_item', ?, 'linear', '', ?, '', '', '', ?, ?, ?)`,
-		orgID, repo2ID, wi2ID, projectAID, tEarly, tEarly, "ev-pr-2")
-	mustExec("transition wi2 leave A", `INSERT INTO project_membership_transitions (org_id, source_id, repo_id, subject_kind, subject_id, provider, from_project_id, to_project_id, from_project_key, to_project_key, actor, occurred_at, last_synced, event_id) VALUES (?, NULL, ?, 'work_item', ?, 'linear', ?, ?, '', '', '', ?, ?, ?)`,
-		orgID, repo2ID, wi2ID, projectAID, projectBID, tLeave, tLeave, "ev-pr-3")
+	mustExec("transition wi2 add A", `INSERT INTO project_membership_transitions (org_id, source_id, repo_id, subject_kind, subject_id, provider, from_project_id, to_project_id, from_project_key, to_project_key, actor, occurred_at, last_synced, event_id, ingested_at) VALUES (?, NULL, ?, 'work_item', ?, 'linear', '', ?, '', '', '', ?, ?, ?, ?)`,
+		orgID, repo2ID, wi2ID, projectAID, tEarly, tEarly, "ev-pr-2", tEarly)
+	mustExec("transition wi2 leave A", `INSERT INTO project_membership_transitions (org_id, source_id, repo_id, subject_kind, subject_id, provider, from_project_id, to_project_id, from_project_key, to_project_key, actor, occurred_at, last_synced, event_id, ingested_at) VALUES (?, NULL, ?, 'work_item', ?, 'linear', ?, ?, '', '', '', ?, ?, ?, ?)`,
+		orgID, repo2ID, wi2ID, projectAID, projectBID, tLeave, tLeave, "ev-pr-3", tLeave)
 
 	expander := devhealthfacts.NewScopeExpander(query)
 	result, err := expander.ExpandFactScope(ctx, contextfabric.FactScopeExpansionRequest{
@@ -425,18 +425,18 @@ func TestScopeExpanderAsOf_ZeroUUIDHistoryNeverInflatesTemporalDropped(t *testin
 			t.Fatalf("seed %s: %v", label, err)
 		}
 	}
-	mustExec("project A", `INSERT INTO projects (id, org_id, name, project_key, provider, state, url, is_active, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-		projectAID, orgID, "Project A", "", "linear", "backlog", "", uint8(1), tEarly)
-	mustExec("project B", `INSERT INTO projects (id, org_id, name, project_key, provider, state, url, is_active, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-		projectBID, orgID, "Project B", "", "linear", "backlog", "", uint8(1), tEarly)
+	mustExec("project A", `INSERT INTO projects (id, org_id, name, project_key, provider, state, url, is_active, updated_at, last_synced) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		projectAID, orgID, "Project A", "", "linear", "backlog", "", uint8(1), tEarly, tEarly)
+	mustExec("project B", `INSERT INTO projects (id, org_id, name, project_key, provider, state, url, is_active, updated_at, last_synced) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		projectBID, orgID, "Project B", "", "linear", "backlog", "", uint8(1), tEarly, tEarly)
 	// A repo-less-by-design Linear work item: repo_id is the zero-UUID
 	// sentinel, never a real repos row.
 	mustExec("zero-uuid work item", `INSERT INTO work_items (work_item_id, repo_id, org_id, title, status, url, parent_id, provider, project_id, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 		zeroUUIDWorkItemID, zeroRepositoryID, orgID, "Repo-less issue", "open", "", "", "linear", projectAID, tLeave)
-	mustExec("transition add A", `INSERT INTO project_membership_transitions (org_id, source_id, repo_id, subject_kind, subject_id, provider, from_project_id, to_project_id, from_project_key, to_project_key, actor, occurred_at, last_synced, event_id) VALUES (?, NULL, ?, 'work_item', ?, 'linear', '', ?, '', '', '', ?, ?, ?)`,
-		orgID, zeroRepositoryID, zeroUUIDWorkItemID, projectAID, tEarly, tEarly, "ev-zu-1")
-	mustExec("transition leave A", `INSERT INTO project_membership_transitions (org_id, source_id, repo_id, subject_kind, subject_id, provider, from_project_id, to_project_id, from_project_key, to_project_key, actor, occurred_at, last_synced, event_id) VALUES (?, NULL, ?, 'work_item', ?, 'linear', ?, ?, '', '', '', ?, ?, ?)`,
-		orgID, zeroRepositoryID, zeroUUIDWorkItemID, projectAID, projectBID, tLeave, tLeave, "ev-zu-2")
+	mustExec("transition add A", `INSERT INTO project_membership_transitions (org_id, source_id, repo_id, subject_kind, subject_id, provider, from_project_id, to_project_id, from_project_key, to_project_key, actor, occurred_at, last_synced, event_id, ingested_at) VALUES (?, NULL, ?, 'work_item', ?, 'linear', '', ?, '', '', '', ?, ?, ?, ?)`,
+		orgID, zeroRepositoryID, zeroUUIDWorkItemID, projectAID, tEarly, tEarly, "ev-zu-1", tEarly)
+	mustExec("transition leave A", `INSERT INTO project_membership_transitions (org_id, source_id, repo_id, subject_kind, subject_id, provider, from_project_id, to_project_id, from_project_key, to_project_key, actor, occurred_at, last_synced, event_id, ingested_at) VALUES (?, NULL, ?, 'work_item', ?, 'linear', ?, ?, '', '', '', ?, ?, ?, ?)`,
+		orgID, zeroRepositoryID, zeroUUIDWorkItemID, projectAID, projectBID, tLeave, tLeave, "ev-zu-2", tLeave)
 
 	expander := devhealthfacts.NewScopeExpander(query)
 	result, err := expander.ExpandFactScope(ctx, contextfabric.FactScopeExpansionRequest{
@@ -497,8 +497,8 @@ func TestScopeExpanderAsOf_DuplicateAddIsCountedAndKeepsAttributing(t *testing.T
 			t.Fatalf("seed %s: %v", label, err)
 		}
 	}
-	mustExec("project A", `INSERT INTO projects (id, org_id, name, project_key, provider, state, url, is_active, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-		projectAID, orgID, "Project A", "", "linear", "backlog", "", uint8(1), t1)
+	mustExec("project A", `INSERT INTO projects (id, org_id, name, project_key, provider, state, url, is_active, updated_at, last_synced) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		projectAID, orgID, "Project A", "", "linear", "backlog", "", uint8(1), t1, t1)
 	mustExec("repo", `INSERT INTO repos (id, org_id, repo, provider, last_synced) VALUES (?, ?, ?, ?, ?)`,
 		repoID, orgID, repoSlug, "linear", t1)
 	mustExec("work item", `INSERT INTO work_items (work_item_id, repo_id, org_id, title, status, url, parent_id, provider, project_id, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
@@ -507,10 +507,10 @@ func TestScopeExpanderAsOf_DuplicateAddIsCountedAndKeepsAttributing(t *testing.T
 	// TWO ADD touches of the same (work_item, project A) pair, no REMOVE in
 	// between -- the continuation membershipTouchesAsOfSQL flags via
 	// is_duplicate_add.
-	mustExec("transition add A (1)", `INSERT INTO project_membership_transitions (org_id, source_id, repo_id, subject_kind, subject_id, provider, from_project_id, to_project_id, from_project_key, to_project_key, actor, occurred_at, last_synced, event_id) VALUES (?, NULL, ?, 'work_item', ?, 'linear', '', ?, '', '', '', ?, ?, ?)`,
-		orgID, repoID, workItemID, projectAID, t1, t1, "ev-dup-1")
-	mustExec("transition add A (2, duplicate)", `INSERT INTO project_membership_transitions (org_id, source_id, repo_id, subject_kind, subject_id, provider, from_project_id, to_project_id, from_project_key, to_project_key, actor, occurred_at, last_synced, event_id) VALUES (?, NULL, ?, 'work_item', ?, 'linear', '', ?, '', '', '', ?, ?, ?)`,
-		orgID, repoID, workItemID, projectAID, t2, t2, "ev-dup-2")
+	mustExec("transition add A (1)", `INSERT INTO project_membership_transitions (org_id, source_id, repo_id, subject_kind, subject_id, provider, from_project_id, to_project_id, from_project_key, to_project_key, actor, occurred_at, last_synced, event_id, ingested_at) VALUES (?, NULL, ?, 'work_item', ?, 'linear', '', ?, '', '', '', ?, ?, ?, ?)`,
+		orgID, repoID, workItemID, projectAID, t1, t1, "ev-dup-1", t1)
+	mustExec("transition add A (2, duplicate)", `INSERT INTO project_membership_transitions (org_id, source_id, repo_id, subject_kind, subject_id, provider, from_project_id, to_project_id, from_project_key, to_project_key, actor, occurred_at, last_synced, event_id, ingested_at) VALUES (?, NULL, ?, 'work_item', ?, 'linear', '', ?, '', '', '', ?, ?, ?, ?)`,
+		orgID, repoID, workItemID, projectAID, t2, t2, "ev-dup-2", t2)
 
 	expander := devhealthfacts.NewScopeExpander(query)
 	result, err := expander.ExpandFactScope(ctx, contextfabric.FactScopeExpansionRequest{
@@ -568,10 +568,10 @@ func TestScopeExpanderAsOf_DanglingRemoveIsCountedNotSilentlyDropped(t *testing.
 			t.Fatalf("seed %s: %v", label, err)
 		}
 	}
-	mustExec("project A", `INSERT INTO projects (id, org_id, name, project_key, provider, state, url, is_active, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-		projectAID, orgID, "Project A", "", "linear", "backlog", "", uint8(1), t1)
-	mustExec("project B", `INSERT INTO projects (id, org_id, name, project_key, provider, state, url, is_active, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-		projectBID, orgID, "Project B", "", "linear", "backlog", "", uint8(1), t1)
+	mustExec("project A", `INSERT INTO projects (id, org_id, name, project_key, provider, state, url, is_active, updated_at, last_synced) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		projectAID, orgID, "Project A", "", "linear", "backlog", "", uint8(1), t1, t1)
+	mustExec("project B", `INSERT INTO projects (id, org_id, name, project_key, provider, state, url, is_active, updated_at, last_synced) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		projectBID, orgID, "Project B", "", "linear", "backlog", "", uint8(1), t1, t1)
 	mustExec("work item", `INSERT INTO work_items (work_item_id, repo_id, org_id, title, status, url, parent_id, provider, project_id, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 		workItemID, chaos4109ScopeRepoID, orgID, "Dangling-remove history", "open", "", "", "linear", projectBID, t1)
 	seedIssueLink(t, ctx, direct, orgID, workItemID, chaos4109ScopeRepoID, 1, "native", t1)
@@ -581,8 +581,8 @@ func TestScopeExpanderAsOf_DanglingRemoveIsCountedNotSilentlyDropped(t *testing.
 	}
 	// The ONLY tracked touch of projectAID for this subject is a REMOVE
 	// (moving to projectBID) -- no ADD ever recorded.
-	mustExec("transition: dangling remove", `INSERT INTO project_membership_transitions (org_id, source_id, repo_id, subject_kind, subject_id, provider, from_project_id, to_project_id, from_project_key, to_project_key, actor, occurred_at, last_synced, event_id) VALUES (?, NULL, ?, 'work_item', ?, 'linear', ?, ?, '', '', '', ?, ?, ?)`,
-		orgID, chaos4109ScopeRepoID, workItemID, projectAID, projectBID, t1, t1, "ev-dangle-1")
+	mustExec("transition: dangling remove", `INSERT INTO project_membership_transitions (org_id, source_id, repo_id, subject_kind, subject_id, provider, from_project_id, to_project_id, from_project_key, to_project_key, actor, occurred_at, last_synced, event_id, ingested_at) VALUES (?, NULL, ?, 'work_item', ?, 'linear', ?, ?, '', '', '', ?, ?, ?, ?)`,
+		orgID, chaos4109ScopeRepoID, workItemID, projectAID, projectBID, t1, t1, "ev-dangle-1", t1)
 
 	expander := devhealthfacts.NewScopeExpander(query)
 	result, err := expander.ExpandFactScope(ctx, contextfabric.FactScopeExpansionRequest{

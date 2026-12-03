@@ -88,8 +88,8 @@ func TestFlowProviderProjectRollupRetiredCapabilityReadsUnknownAgainstRealClickH
 	providers := devhealthfacts.NewProviders(query)
 	const orgID = "org-flow-capability-retired-project"
 	at := ts(2026, 8, 20, 6, 0, 0)
-	if err := direct.Exec(ctx, `INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, url, updated_at) VALUES (?,?,?,?,?,?,?,?,?)`,
-		"proj-retired", orgID, "linear", "RETIRED", "Project", uint8(1), "active", "", at); err != nil {
+	if err := direct.Exec(ctx, `INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, url, updated_at, last_synced) VALUES (?,?,?,?,?,?,?,?,?, ?)`,
+		"proj-retired", orgID, "linear", "RETIRED", "Project", uint8(1), "active", "", at, at); err != nil {
 		t.Fatalf("seed projects: %v", err)
 	}
 	seedFlowMetric(t, ctx, direct, orgID, "2026-08-10", "linear", "proj-retired", "team-a", 5, 3, 0.5, 4, at)

@@ -616,11 +616,10 @@ var ProductionColumns = map[string][]Column{
 		// CHAOS-7263: the INGEST stamp the projection cursor keys on
 		// (ops 011_ensure_teams.sql: DEFAULT now(), server insert time);
 		// updated_at can be provider-stamped (atlassianteams/write.go).
-		// This mirror is TEST DDL: it defaults last_synced to updated_at (not
-		// now()) so a fixture that only sets updated_at keeps its declared
-		// relative order across tables. Positional INSERT ... VALUES in
-		// fixtures must name their columns.
-		{Name: "last_synced", Type: "DateTime64(6) DEFAULT updated_at"},
+		// Fixtures that depend on the relative order of this stamp set it
+		// explicitly. Positional INSERT ... VALUES in fixtures must name their
+		// columns.
+		{Name: "last_synced", Type: "DateTime64(6) DEFAULT now()"},
 		{Name: "org_id", Type: "String"},
 		{Name: "provider", Type: "String"},
 		{Name: "native_team_key", Type: "Nullable(String)"},
@@ -655,9 +654,8 @@ var ProductionColumns = map[string][]Column{
 		{Name: "last_synced", Type: "DateTime64(3)"},
 		{Name: "event_id", Type: "String"},
 		// Ops migration 100: server insert time (DEFAULT now64(3) in
-		// production). TEST DDL: defaults to occurred_at so fixtures keep
-		// their declared relative order unless they set it.
-		{Name: "ingested_at", Type: "DateTime64(3, 'UTC') DEFAULT occurred_at"},
+		// production). Fixtures that depend on its order set it explicitly.
+		{Name: "ingested_at", Type: "DateTime64(3, 'UTC') DEFAULT now64(3)"},
 	},
 	"projects": {
 		{Name: "id", Type: "String"},
@@ -672,9 +670,9 @@ var ProductionColumns = map[string][]Column{
 		{Name: "url", Type: "String"},
 		{Name: "updated_at", Type: "DateTime64(3, 'UTC')"},
 		// CHAOS-7263: ingest stamp (ops 051_team_attribution_dimensions.sql:13,
-		// DEFAULT now64(3) in production) the projection cursor keys on. TEST
-		// DDL: defaults to updated_at so fixtures keep their relative order.
-		{Name: "last_synced", Type: "DateTime64(3, 'UTC') DEFAULT updated_at"},
+		// DEFAULT now64(3) in production) the projection cursor keys on.
+		// Fixtures that depend on its order set it explicitly.
+		{Name: "last_synced", Type: "DateTime64(3, 'UTC') DEFAULT now64(3)"},
 	},
 	// work_unit_investments (CHAOS-4398) is the canonical WorkUnit
 	// theme/subcategory distribution source readTeamThemeMix reads --
@@ -817,8 +815,8 @@ var ProductionColumns = map[string][]Column{
 		{Name: "valid_to", Type: "Nullable(DateTime64(3, 'UTC'))"},
 		{Name: "updated_at", Type: "DateTime64(3, 'UTC')"},
 		// Ops migration 099: server insert time (DEFAULT now64(3) in
-		// production). TEST DDL: defaults to updated_at.
-		{Name: "last_synced", Type: "DateTime64(3, 'UTC') DEFAULT updated_at"},
+		// production).
+		{Name: "last_synced", Type: "DateTime64(3, 'UTC') DEFAULT now64(3)"},
 	},
 	// CHAOS-4363: read live off the kiac trial ClickHouse (system.columns,
 	// 2026-08-27) via `kubectl exec` into the trial-clickhouse pod (ns

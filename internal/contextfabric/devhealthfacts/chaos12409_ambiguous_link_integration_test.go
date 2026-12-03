@@ -60,12 +60,12 @@ func TestAnAmbiguousLinkIdContributesToNoFactRead(t *testing.T) {
 					exec("repository", `INSERT INTO repos (id, org_id, repo, provider, last_synced) VALUES (?, ?, 'acme/local', ?, ?)`, local, org, pullRequestProvider, at)
 					exec("repository", `INSERT INTO repos (id, org_id, repo, provider, last_synced) VALUES (?, ?, 'acme/foreign', ?, ?)`, foreign, org, pullRequestProvider, at)
 					for _, project := range []string{"OURS", "THEIRS", "TIER"} {
-						exec("project", `INSERT INTO projects (id, org_id, name, project_key, provider, state, url, is_active, updated_at) VALUES (?, ?, ?, '', ?, 'started', '', 1, ?)`,
-							project, org, project, provider, at)
+						exec("project", `INSERT INTO projects (id, org_id, name, project_key, provider, state, url, is_active, updated_at, last_synced) VALUES (?, ?, ?, '', ?, 'started', '', 1, ?, ?)`,
+							project, org, project, provider, at, at)
 					}
-					exec("team", `INSERT INTO teams (id, name, description, updated_at, org_id, provider, project_keys, is_active) VALUES ('team-ours', 'team-ours', NULL, ?, ?, ?, [], 1)`, at, org, provider)
-					exec("project ownership", `INSERT INTO team_project_ownership (org_id, provider, team_id, project_id, project_key, source, valid_from, valid_to, updated_at) VALUES (?, ?, 'team-ours', 'OURS', NULL, 'native', ?, NULL, ?)`,
-						org, provider, at.Add(-24*time.Hour), at)
+					exec("team", `INSERT INTO teams (id, name, description, updated_at, org_id, provider, project_keys, is_active, last_synced) VALUES ('team-ours', 'team-ours', NULL, ?, ?, ?, [], 1, ?)`, at, org, provider, at)
+					exec("project ownership", `INSERT INTO team_project_ownership (org_id, provider, team_id, project_id, project_key, source, valid_from, valid_to, updated_at, last_synced) VALUES (?, ?, 'team-ours', 'OURS', NULL, 'native', ?, NULL, ?, ?)`,
+						org, provider, at.Add(-24*time.Hour), at, at)
 					issue := func(id string, rows ...row) {
 						t.Helper()
 						for _, r := range rows {

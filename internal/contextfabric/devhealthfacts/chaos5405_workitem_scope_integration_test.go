@@ -89,8 +89,8 @@ func seedChaos5405Fixture(t *testing.T, ctx context.Context, direct interface {
 	// project from a DIFFERENT provider without any test noticing (codex r2
 	// F4). A fixture that omits a column the production relation always fills
 	// is not a smaller fixture, it is a different relation.
-	mustSeed("project", `INSERT INTO projects (id, org_id, name, project_key, provider, state, url, is_active, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-		chaos5405LiveProjectID, orgID, "Titan", chaos5405LiveProjectKey, chaos5405LiveProjectProvider, "active", "", uint8(1), at)
+	mustSeed("project", `INSERT INTO projects (id, org_id, name, project_key, provider, state, url, is_active, updated_at, last_synced) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		chaos5405LiveProjectID, orgID, "Titan", chaos5405LiveProjectKey, chaos5405LiveProjectProvider, "active", "", uint8(1), at, at)
 	mustSeed("repo", `INSERT INTO repos (id, org_id, repo, provider, last_synced) VALUES (?, ?, ?, ?, ?)`,
 		chaos5405LiveRepoID, orgID, chaos5405LiveRepoSlug, "github", at)
 
@@ -173,8 +173,8 @@ func seedChaos5405Fixture(t *testing.T, ctx context.Context, direct interface {
 	flush("work item WI-0 resync", workItemsInsert, resyncRows)
 	// A DIFFERENT project whose own id equals this project's project_key:
 	// the join key is ambiguous org-wide, so neither claim may be guessed.
-	mustSeed("decoy project", `INSERT INTO projects (id, org_id, name, project_key, provider, state, url, is_active, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-		chaos5405LiveProjectKey, orgID, "Decoy", chaos5405LiveDecoyProjID, chaos5405LiveDecoyProvider, "active", "", uint8(1), at)
+	mustSeed("decoy project", `INSERT INTO projects (id, org_id, name, project_key, provider, state, url, is_active, updated_at, last_synced) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		chaos5405LiveProjectKey, orgID, "Decoy", chaos5405LiveDecoyProjID, chaos5405LiveDecoyProvider, "active", "", uint8(1), at, at)
 }
 
 // TestChaos5405_ProjectWorkItemScopeAgainstRealClickHouse is the project arm.

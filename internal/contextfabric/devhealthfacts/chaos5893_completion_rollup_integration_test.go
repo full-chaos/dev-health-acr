@@ -88,8 +88,8 @@ func TestActualCompletionProjectRollupStatusMatrixAgainstRealClickHouse(t *testi
 		repoID, orgID, "acme/status-matrix", "github", at); err != nil {
 		t.Fatalf("seed repo: %v", err)
 	}
-	if err := direct.Exec(ctx, `INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, url, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-		"PROJ-1", orgID, "linear", nil, "Status Matrix", uint8(1), "active", "https://example.test/PROJ-1", at); err != nil {
+	if err := direct.Exec(ctx, `INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, url, updated_at, last_synced) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		"PROJ-1", orgID, "linear", nil, "Status Matrix", uint8(1), "active", "https://example.test/PROJ-1", at, at); err != nil {
 		t.Fatalf("seed project: %v", err)
 	}
 
@@ -180,8 +180,8 @@ func TestActualCompletionProjectRollupIdentityJoinAgainstRealClickHouse(t *testi
 	}
 	// Linear project: resolved by ITS OWN id. project_key left NULL, as a
 	// real Linear project's row is.
-	if err := direct.Exec(ctx, `INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, url, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-		"LIN-ID-1", orgID, "linear", nil, "Linear by id", uint8(1), "active", "https://example.test/LIN-ID-1", at); err != nil {
+	if err := direct.Exec(ctx, `INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, url, updated_at, last_synced) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		"LIN-ID-1", orgID, "linear", nil, "Linear by id", uint8(1), "active", "https://example.test/LIN-ID-1", at, at); err != nil {
 		t.Fatalf("seed linear project: %v", err)
 	}
 	// GitLab project: id is a numeric-looking internal id; work_items carry
@@ -189,8 +189,8 @@ func TestActualCompletionProjectRollupIdentityJoinAgainstRealClickHouse(t *testi
 	// readers.ProjectIdentityMatchSQL's documented "work_scope_id"
 	// convention -- the join must still resolve this to the SAME project
 	// subject key ("gitlab:77").
-	if err := direct.Exec(ctx, `INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, url, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-		"77", orgID, "gitlab", "grp/proj", "GitLab by key", uint8(1), "active", "https://example.test/77", at); err != nil {
+	if err := direct.Exec(ctx, `INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, url, updated_at, last_synced) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		"77", orgID, "gitlab", "grp/proj", "GitLab by key", uint8(1), "active", "https://example.test/77", at, at); err != nil {
 		t.Fatalf("seed gitlab project: %v", err)
 	}
 
@@ -255,8 +255,8 @@ func TestActualCompletionProjectRollupAuthorizationAgainstRealClickHouse(t *test
 		repoBID, orgID, "acme/authz-b", "github", at); err != nil {
 		t.Fatalf("seed repos: %v", err)
 	}
-	if err := direct.Exec(ctx, `INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, url, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-		"PROJ-AUTHZ", orgID, "linear", nil, "Authz", uint8(1), "active", "https://example.test/PROJ-AUTHZ", at); err != nil {
+	if err := direct.Exec(ctx, `INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, url, updated_at, last_synced) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		"PROJ-AUTHZ", orgID, "linear", nil, "Authz", uint8(1), "active", "https://example.test/PROJ-AUTHZ", at, at); err != nil {
 		t.Fatalf("seed project: %v", err)
 	}
 	seed := func(id, repoID, status string, completed bool) {
@@ -330,8 +330,8 @@ func TestActualCompletionProjectRollupLimitProbeAgainstRealClickHouse(t *testing
 		subjects := make([]contextfabric.SubjectRef, 0, count)
 		for i := offset; i < offset+count; i++ {
 			projectID := "LIMIT-" + paddedIndex(i)
-			if err := direct.Exec(ctx, `INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, url, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-				projectID, orgID, "linear", nil, "limit "+projectID, uint8(1), "active", "https://example.test/"+projectID, at); err != nil {
+			if err := direct.Exec(ctx, `INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, url, updated_at, last_synced) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+				projectID, orgID, "linear", nil, "limit "+projectID, uint8(1), "active", "https://example.test/"+projectID, at, at); err != nil {
 				t.Fatalf("seed project %s: %v", projectID, err)
 			}
 			if err := direct.Exec(ctx, `INSERT INTO work_items (work_item_id, repo_id, org_id, provider, title, status, created_at, updated_at, completed_at, project_id, last_synced) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,

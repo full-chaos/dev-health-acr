@@ -365,12 +365,12 @@ func liveOwnershipIDs(t *testing.T, ctx context.Context, f *ownershipFixture) (e
 
 func seedOwnedProjectBlock(t *testing.T, ctx context.Context, f *ownershipFixture, prefix string, n int) {
 	t.Helper()
-	mustExec(t, ctx, f.direct, `INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, url, updated_at)
-SELECT concat(?, leftPad(toString(number), 4, '0')), ?, 'github', concat(?, '-KEY-', toString(number)), 'bulk', 1, 'started', '', ? FROM numbers(?)`,
-		prefix, f.orgID, prefix, ownershipLaterAssertion, uint64(n))
-	mustExec(t, ctx, f.direct, `INSERT INTO team_project_ownership (org_id, provider, team_id, project_id, project_key, source, valid_from, valid_to, updated_at)
-SELECT ?, 'github', 'TEAM-GITHUB', concat(?, leftPad(toString(number), 4, '0')), concat(?, '-KEY-', toString(number)), 'native', ?, NULL, ? FROM numbers(?)`,
-		f.orgID, prefix, prefix, ownershipFirstSeen, ownershipLaterAssertion, uint64(n))
+	mustExec(t, ctx, f.direct, `INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, url, updated_at, last_synced)
+SELECT concat(?, leftPad(toString(number), 4, '0')), ?, 'github', concat(?, '-KEY-', toString(number)), 'bulk', 1, 'started', '', ?, ? FROM numbers(?)`,
+		prefix, f.orgID, prefix, ownershipLaterAssertion, ownershipLaterAssertion, uint64(n))
+	mustExec(t, ctx, f.direct, `INSERT INTO team_project_ownership (org_id, provider, team_id, project_id, project_key, source, valid_from, valid_to, updated_at, last_synced)
+SELECT ?, 'github', 'TEAM-GITHUB', concat(?, leftPad(toString(number), 4, '0')), concat(?, '-KEY-', toString(number)), 'native', ?, NULL, ?, ? FROM numbers(?)`,
+		f.orgID, prefix, prefix, ownershipFirstSeen, ownershipLaterAssertion, ownershipLaterAssertion, uint64(n))
 }
 
 // ownershipPageReadGranules is the page read bound in index granules: the page
@@ -549,13 +549,13 @@ func seedBoundBlock(t *testing.T, ctx context.Context, f *ownershipFixture, keys
 	early := ownershipLaterAssertion.Add(1 * time.Hour)
 	block := ownershipLaterAssertion.Add(24 * time.Hour)
 	for _, half := range []string{"A", "B"} {
-		mustExec(t, ctx, f.direct, `INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, url, updated_at)
-SELECT concat('P-BOUND-`+half+`-', repeat('x', 232), toString(number)), ?, 'github', concat('BOUND-', toString(number)), 'bulk', 1, 'started', '', ?
-FROM numbers(?)`, f.orgID, early, uint64(keys))
+		mustExec(t, ctx, f.direct, `INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, url, updated_at, last_synced)
+SELECT concat('P-BOUND-`+half+`-', repeat('x', 232), toString(number)), ?, 'github', concat('BOUND-', toString(number)), 'bulk', 1, 'started', '', ?, ?
+FROM numbers(?)`, f.orgID, early, early, uint64(keys))
 	}
-	mustExec(t, ctx, f.direct, `INSERT INTO team_project_ownership (org_id, provider, team_id, project_id, project_key, source, valid_from, valid_to, updated_at)
-SELECT ?, 'github', 'TEAM-GITHUB', concat('P-BOUND-A-', repeat('x', 232), toString(number)), concat('BOUND-', toString(number)), 'native', ?, NULL, ?
-FROM numbers(?)`, f.orgID, block, block, uint64(keys))
+	mustExec(t, ctx, f.direct, `INSERT INTO team_project_ownership (org_id, provider, team_id, project_id, project_key, source, valid_from, valid_to, updated_at, last_synced)
+SELECT ?, 'github', 'TEAM-GITHUB', concat('P-BOUND-A-', repeat('x', 232), toString(number)), concat('BOUND-', toString(number)), 'native', ?, NULL, ?, ?
+FROM numbers(?)`, f.orgID, block, block, block, uint64(keys))
 }
 
 // C2 on a randomized fixture: several rounds of new projects (keys shared,
@@ -572,8 +572,9 @@ func subOwnershipStoredReaderEqualsTheOracleOnARandomizedFixture(t *testing.T, c
 	stamp := ownershipLaterAssertion
 	tick := func() time.Time { stamp = stamp.Add(time.Second); return stamp }
 	setTeam := func(tm team, active uint8) {
-		mustExec(t, ctx, f.direct, `INSERT INTO teams (id, name, description, updated_at, org_id, provider, native_team_key, project_keys, is_active) VALUES (?, ?, '', ?, ?, ?, ?, [], ?)`,
-			tm.id, tm.id, tick(), f.orgID, tm.provider, tm.id, active)
+		rowAt := tick()
+		mustExec(t, ctx, f.direct, `INSERT INTO teams (id, name, description, updated_at, org_id, provider, native_team_key, project_keys, is_active, last_synced) VALUES (?, ?, '', ?, ?, ?, ?, [], ?, ?)`,
+			tm.id, tm.id, rowAt, f.orgID, tm.provider, tm.id, active, rowAt)
 	}
 	for _, tm := range teams {
 		setTeam(tm, 1)
@@ -605,8 +606,9 @@ func subOwnershipStoredReaderEqualsTheOracleOnARandomizedFixture(t *testing.T, c
 			if p.key == "" && r.Intn(2) == 0 {
 				key = nil
 			}
-			mustExec(t, ctx, f.direct, `INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, url, updated_at) VALUES (?, ?, ?, ?, ?, 1, 'started', '', ?)`,
-				p.id, f.orgID, p.provider, key, p.id, tick())
+			rowAt := tick()
+			mustExec(t, ctx, f.direct, `INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, url, updated_at, last_synced) VALUES (?, ?, ?, ?, ?, 1, 'started', '', ?, ?)`,
+				p.id, f.orgID, p.provider, key, p.id, rowAt, rowAt)
 			projects = append(projects, p)
 		}
 		for i := 0; i < 16; i++ {
@@ -635,8 +637,9 @@ func subOwnershipStoredReaderEqualsTheOracleOnARandomizedFixture(t *testing.T, c
 			if r.Intn(3) == 0 {
 				validTo = validFrom.Add(time.Duration(1+r.Intn(30)) * 24 * time.Hour)
 			}
-			mustExec(t, ctx, f.direct, `INSERT INTO team_project_ownership (org_id, provider, team_id, project_id, project_key, source, valid_from, valid_to, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-				f.orgID, provider, tm.id, ref, keyValue, source, validFrom, validTo, tick())
+			rowAt := tick()
+			mustExec(t, ctx, f.direct, `INSERT INTO team_project_ownership (org_id, provider, team_id, project_id, project_key, source, valid_from, valid_to, updated_at, last_synced) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+				f.orgID, provider, tm.id, ref, keyValue, source, validFrom, validTo, rowAt, rowAt)
 			ownershipRefs = append(ownershipRefs, ref)
 		}
 		if r.Intn(2) == 0 {
@@ -664,12 +667,12 @@ func subOwnershipGroupChangesYieldTheLatestState(t *testing.T, ctx context.Conte
 		t.Fatal(err)
 	}
 	seedOwned := func(projectID, key string, validTo any, updated time.Time) {
-		mustExec(t, ctx, f.direct, `INSERT INTO team_project_ownership (org_id, provider, team_id, project_id, project_key, source, valid_from, valid_to, updated_at) VALUES (?, 'github', 'TEAM-GITHUB', ?, ?, 'native', ?, ?, ?)`,
-			f.orgID, projectID, key, ownershipFirstSeen, validTo, updated)
+		mustExec(t, ctx, f.direct, `INSERT INTO team_project_ownership (org_id, provider, team_id, project_id, project_key, source, valid_from, valid_to, updated_at, last_synced) VALUES (?, 'github', 'TEAM-GITHUB', ?, ?, 'native', ?, ?, ?, ?)`,
+			f.orgID, projectID, key, ownershipFirstSeen, validTo, updated, updated)
 	}
 	for _, p := range []string{"PROJ-C3-G", "PROJ-C3-H"} {
-		mustExec(t, ctx, f.direct, `INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, url, updated_at) VALUES (?, ?, 'github', ?, ?, 1, 'started', '', ?)`,
-			p, f.orgID, p+"-KEY", p, ownershipLaterAssertion)
+		mustExec(t, ctx, f.direct, `INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, url, updated_at, last_synced) VALUES (?, ?, 'github', ?, ?, 1, 'started', '', ?, ?)`,
+			p, f.orgID, p+"-KEY", p, ownershipLaterAssertion, ownershipLaterAssertion)
 		seedOwned(p, p+"-KEY", nil, ownershipLaterAssertion)
 	}
 	gID := devhealthsource.ProjectTeamRelationshipIDForTest(t, "github", "PROJ-C3-G", "TEAM-GITHUB", "native")
@@ -820,10 +823,10 @@ func subOwnershipReconcileReemitsEveryLiveGroupWithNoLogChange(t *testing.T, ctx
 	if _, err := f.source.WithWindowPassInterval(1000 * time.Hour); err != nil {
 		t.Fatal(err)
 	}
-	mustExec(t, ctx, f.direct, `INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, url, updated_at) VALUES ('PROJ-R1-D', ?, 'github', 'R1-D-KEY', 'deleted', 1, 'started', '', ?)`,
-		f.orgID, ownershipLaterAssertion)
-	mustExec(t, ctx, f.direct, `INSERT INTO team_project_ownership (org_id, provider, team_id, project_id, project_key, source, valid_from, valid_to, updated_at) VALUES (?, 'github', 'TEAM-GITHUB', 'PROJ-R1-D', 'R1-D-KEY', 'native', ?, NULL, ?)`,
-		f.orgID, ownershipFirstSeen, ownershipLaterAssertion)
+	mustExec(t, ctx, f.direct, `INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, url, updated_at, last_synced) VALUES ('PROJ-R1-D', ?, 'github', 'R1-D-KEY', 'deleted', 1, 'started', '', ?, ?)`,
+		f.orgID, ownershipLaterAssertion, ownershipLaterAssertion)
+	mustExec(t, ctx, f.direct, `INSERT INTO team_project_ownership (org_id, provider, team_id, project_id, project_key, source, valid_from, valid_to, updated_at, last_synced) VALUES (?, 'github', 'TEAM-GITHUB', 'PROJ-R1-D', 'R1-D-KEY', 'native', ?, NULL, ?, ?)`,
+		f.orgID, ownershipFirstSeen, ownershipLaterAssertion, ownershipLaterAssertion)
 	deletedID := devhealthsource.ProjectTeamRelationshipIDForTest(t, "github", "PROJ-R1-D", "TEAM-GITHUB", "native")
 	lostID := devhealthsource.ProjectTeamRelationshipIDForTest(t, "github", "PROJ-OPEN", "TEAM-GITHUB", "native")
 	f.syncStoredGroups(t, ctx)
@@ -969,8 +972,8 @@ func subOwnershipReconcileWalksEveryPageAndRetriesAnUnappliedPage(t *testing.T, 
 // does not (an accepted answer change of the citation).
 func subOwnershipSourceRowCitesTheStoredGroupObservedAt(t *testing.T, ctx context.Context, f *ownershipFixture) {
 	newer := ownershipLaterAssertion.Add(30 * 24 * time.Hour)
-	mustExec(t, ctx, f.direct, `INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, url, updated_at) VALUES ('PROJ-C6-NEWER', ?, 'github', 'C6-NEWER-KEY', 'newer', 1, 'started', '', ?)`,
-		f.orgID, newer)
+	mustExec(t, ctx, f.direct, `INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, url, updated_at, last_synced) VALUES ('PROJ-C6-NEWER', ?, 'github', 'C6-NEWER-KEY', 'newer', 1, 'started', '', ?, ?)`,
+		f.orgID, newer, newer)
 	f.syncStoredGroups(t, ctx)
 	edgeID := devhealthsource.ProjectTeamRelationshipIDForTest(t, "github", "PROJ-OPEN", "TEAM-GITHUB", "native")
 	var edge *contractsv1.ContextFabricRelationshipProjection
@@ -1022,11 +1025,11 @@ func subOwnershipSupersededLogRowWritesNothing(t *testing.T, ctx context.Context
 		t.Fatal(err)
 	}
 	seedOwned := func(validTo any, updated time.Time) {
-		mustExec(t, ctx, f.direct, `INSERT INTO team_project_ownership (org_id, provider, team_id, project_id, project_key, source, valid_from, valid_to, updated_at) VALUES (?, 'github', 'TEAM-GITHUB', 'PROJ-C7', 'PROJ-C7-KEY', 'native', ?, ?, ?)`,
-			f.orgID, ownershipFirstSeen, validTo, updated)
+		mustExec(t, ctx, f.direct, `INSERT INTO team_project_ownership (org_id, provider, team_id, project_id, project_key, source, valid_from, valid_to, updated_at, last_synced) VALUES (?, 'github', 'TEAM-GITHUB', 'PROJ-C7', 'PROJ-C7-KEY', 'native', ?, ?, ?, ?)`,
+			f.orgID, ownershipFirstSeen, validTo, updated, updated)
 	}
-	mustExec(t, ctx, f.direct, `INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, url, updated_at) VALUES ('PROJ-C7', ?, 'github', 'PROJ-C7-KEY', 'PROJ-C7', 1, 'started', '', ?)`,
-		f.orgID, ownershipLaterAssertion)
+	mustExec(t, ctx, f.direct, `INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, url, updated_at, last_synced) VALUES ('PROJ-C7', ?, 'github', 'PROJ-C7-KEY', 'PROJ-C7', 1, 'started', '', ?, ?)`,
+		f.orgID, ownershipLaterAssertion, ownershipLaterAssertion)
 	seedOwned(nil, ownershipLaterAssertion)
 	f.syncStoredGroups(t, ctx)
 	c0, _ := ownershipTicks(t, ctx, f, "")
@@ -1104,10 +1107,10 @@ SELECT ?, concat('github:PROJ-C8-ORPHAN-', leftPad(toString(number), 4, '0'), ':
 		}
 	}
 
-	mustExec(t, ctx, f.direct, `INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, url, updated_at) VALUES ('PROJ-C8-LATER', ?, 'github', 'PROJ-C8-LATER-KEY', 'PROJ-C8-LATER', 1, 'started', '', ?)`,
-		f.orgID, ownershipLaterAssertion)
-	mustExec(t, ctx, f.direct, `INSERT INTO team_project_ownership (org_id, provider, team_id, project_id, project_key, source, valid_from, valid_to, updated_at) VALUES (?, 'github', 'TEAM-GITHUB', 'PROJ-C8-LATER', 'PROJ-C8-LATER-KEY', 'native', ?, NULL, ?)`,
-		f.orgID, ownershipFirstSeen, ownershipLaterAssertion)
+	mustExec(t, ctx, f.direct, `INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, url, updated_at, last_synced) VALUES ('PROJ-C8-LATER', ?, 'github', 'PROJ-C8-LATER-KEY', 'PROJ-C8-LATER', 1, 'started', '', ?, ?)`,
+		f.orgID, ownershipLaterAssertion, ownershipLaterAssertion)
+	mustExec(t, ctx, f.direct, `INSERT INTO team_project_ownership (org_id, provider, team_id, project_id, project_key, source, valid_from, valid_to, updated_at, last_synced) VALUES (?, 'github', 'TEAM-GITHUB', 'PROJ-C8-LATER', 'PROJ-C8-LATER-KEY', 'native', ?, NULL, ?, ?)`,
+		f.orgID, ownershipFirstSeen, ownershipLaterAssertion, ownershipLaterAssertion)
 	f.syncStoredGroups(t, ctx)
 	laterKey := identity.JoinSegments("github", "PROJ-C8-LATER", "TEAM-GITHUB", "native")
 	var logged, current uint64

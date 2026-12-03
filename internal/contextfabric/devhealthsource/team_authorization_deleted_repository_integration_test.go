@@ -210,12 +210,12 @@ func subTeamReconcileKeepsTheCheckpointAfterASkippedPage(t *testing.T, ctx conte
 	// that names it by an overlong id arrives later, and it is omitted: its
 	// page publishes nothing and the walk moves on in-process.
 	const skippedProject = "P-SKIP-A-" + "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx" + "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx" + "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx" + "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx" + "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx" + "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx" + "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx" + "xxxxxxxxxxxxxxxx" + "0"
-	mustExec(t, ctx, f.direct, `INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, url, updated_at) VALUES (?, ?, 'github', 'SKIP-0', 'skipped', 1, 'started', '', ?)`,
-		skippedProject, f.orgID, now.Add(-3*time.Hour))
+	mustExec(t, ctx, f.direct, `INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, url, updated_at, last_synced) VALUES (?, ?, 'github', 'SKIP-0', 'skipped', 1, 'started', '', ?, ?)`,
+		skippedProject, f.orgID, now.Add(-3*time.Hour), now.Add(-3*time.Hour))
 	first := chaos7139Run(t, ctx, f)
 	late := time.Now().UTC().Add(240 * time.Hour)
-	mustExec(t, ctx, f.direct, `INSERT INTO team_project_ownership (org_id, provider, team_id, project_id, project_key, source, valid_from, valid_to, updated_at) VALUES (?, 'github', 'team-skip', ?, 'SKIP-0', 'native', ?, NULL, ?)`,
-		f.orgID, skippedProject, late, late)
+	mustExec(t, ctx, f.direct, `INSERT INTO team_project_ownership (org_id, provider, team_id, project_id, project_key, source, valid_from, valid_to, updated_at, last_synced) VALUES (?, 'github', 'team-skip', ?, 'SKIP-0', 'native', ?, NULL, ?, ?)`,
+		f.orgID, skippedProject, late, late, late)
 	now = now.Add(devhealthsource.TeamOwnershipReconcilePeriodForTest)
 	batch, ok, err := f.source.NextProjectionBatch(ctx, contextfabric.ProjectionCheckpoint{OrgID: f.orgID, Source: devhealthsource.TeamsProjectsSourceName, Cursor: first.cursor})
 	if err != nil || !ok {

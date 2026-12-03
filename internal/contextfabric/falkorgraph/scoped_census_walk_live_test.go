@@ -261,7 +261,7 @@ func seedScopedOrganization(t *testing.T, ctx context.Context, direct clickhouse
 			s.repoIDs[slug], "dep-"+strings.TrimPrefix(slug, "acme/"), "success", "production", created, created, now, s.orgID)
 	}
 	// A GitHub project holding one issue of acme/other.
-	exec("project", `INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, url, updated_at) VALUES (?, ?, 'github', NULL, 'Checkout', 1, 'open', '', ?)`, "ghprojv2:PVT_checkout", s.orgID, now)
+	exec("project", `INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, url, updated_at, last_synced) VALUES (?, ?, 'github', NULL, 'Checkout', 1, 'open', '', ?, ?)`, "ghprojv2:PVT_checkout", s.orgID, now, now)
 	// CHAOS-12505: three teams for the requested team narrowing. TSVC owns
 	// acme/svc, TPROJ owns the project, TNONE owns nothing; acme/other and
 	// acme/gl have no owner.
@@ -271,8 +271,8 @@ func seedScopedOrganization(t *testing.T, ctx context.Context, direct clickhouse
 	}
 	exec("ownership acme/svc", `INSERT INTO team_repo_ownership (org_id, provider, team_id, repo_id, repo_full_name, match_type, source, is_primary, specificity, priority, valid_from, valid_to, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)`,
 		s.orgID, "github", "TSVC", s.repoIDs["acme/svc"], "acme/svc", "exact", "native", uint8(1), uint16(1), int32(1), created, nil, created)
-	exec("ownership project", `INSERT INTO team_project_ownership (org_id, provider, team_id, project_id, project_key, source, valid_from, valid_to, updated_at) VALUES (?,?,?,?,?,?,?,?,?)`,
-		s.orgID, "github", "TPROJ", "ghprojv2:PVT_checkout", nil, "native", created, nil, created)
+	exec("ownership project", `INSERT INTO team_project_ownership (org_id, provider, team_id, project_id, project_key, source, valid_from, valid_to, updated_at, last_synced) VALUES (?,?,?,?,?,?,?,?,?, ?)`,
+		s.orgID, "github", "TPROJ", "ghprojv2:PVT_checkout", nil, "native", created, nil, created, created)
 
 	type item struct{ id, slug, provider, itemType, project, title string }
 	items := []item{

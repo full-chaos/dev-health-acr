@@ -52,8 +52,8 @@ func seedChaos4101TeamFixture(t *testing.T, ctx context.Context, direct interfac
 		}
 	}
 
-	mustSeed("team", `INSERT INTO teams (id, name, description, updated_at, org_id, provider, native_team_key, is_active) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-		chaos4101TeamID, "Platform", "", at, chaos4099OrgID, "linear", "PLATFORM", uint8(1))
+	mustSeed("team", `INSERT INTO teams (id, name, description, updated_at, org_id, provider, native_team_key, is_active, last_synced) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		chaos4101TeamID, "Platform", "", at, chaos4099OrgID, "linear", "PLATFORM", uint8(1), at)
 
 	mustSeed("repo A", `INSERT INTO repos (id, org_id, repo, provider, last_synced) VALUES (?, ?, ?, ?, ?)`,
 		chaos4101RepoAID, chaos4099OrgID, chaos4101RepoASlug, "github", at)
@@ -110,10 +110,10 @@ func seedChaos4101TeamFixture(t *testing.T, ctx context.Context, direct interfac
 	// deliberately names repo A for both) and an orphaned repository; one
 	// issue of the project has no link row at all.
 	const projectID = "P4101"
-	mustSeed("project", `INSERT INTO projects (id, org_id, name, project_key, provider, state, url, is_active, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-		projectID, chaos4099OrgID, "Platform project", "", "linear", "", "", uint8(1), at)
-	mustSeed("team owns project", `INSERT INTO team_project_ownership (org_id, provider, team_id, project_id, project_key, source, valid_from, valid_to, updated_at) VALUES (?,?,?,?,?,?,?,?,?)`,
-		chaos4099OrgID, "linear", chaos4101TeamID, projectID, nil, "native", at.Add(-time.Hour), nil, at)
+	mustSeed("project", `INSERT INTO projects (id, org_id, name, project_key, provider, state, url, is_active, updated_at, last_synced) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		projectID, chaos4099OrgID, "Platform project", "", "linear", "", "", uint8(1), at, at)
+	mustSeed("team owns project", `INSERT INTO team_project_ownership (org_id, provider, team_id, project_id, project_key, source, valid_from, valid_to, updated_at, last_synced) VALUES (?,?,?,?,?,?,?,?,?, ?)`,
+		chaos4099OrgID, "linear", chaos4101TeamID, projectID, nil, "native", at.Add(-time.Hour), nil, at, at)
 	projectIssue := func(id string) {
 		mustSeed("project issue "+id, `INSERT INTO work_items (work_item_id, repo_id, org_id, title, status, url, parent_id, provider, project_id, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 			id, chaos4101RepoAID, chaos4099OrgID, "issue "+id, "open", "", "", "linear", projectID, at)

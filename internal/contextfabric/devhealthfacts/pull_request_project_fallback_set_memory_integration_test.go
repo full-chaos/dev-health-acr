@@ -53,8 +53,8 @@ func TestPullRequestProjectFallbackLinkSetIsBoundedPerGroupOnRealClickHouse(t *t
 	}
 	repo := repoUUID("repo-fallback-set")
 	exec("repo", `INSERT INTO repos (id, org_id, repo, provider, last_synced) VALUES (?,?,?,?,?)`, repo, orgID, "acme/fallback-set", "github", at)
-	exec("project", `INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, url, updated_at) VALUES (?,?,?,?,?,?,?,?,?)`,
-		"proj-wide", orgID, "linear", nil, "proj-wide", uint8(1), "active", "", at)
+	exec("project", `INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, url, updated_at, last_synced) VALUES (?,?,?,?,?,?,?,?,?, ?)`,
+		"proj-wide", orgID, "linear", nil, "proj-wide", uint8(1), "active", "", at, at)
 	exec("pull request", `INSERT INTO git_pull_requests (repo_id, org_id, number, title, state, last_synced, created_at, merged_at, closed_at, head_branch, body) VALUES (?,?,?,?,?,?,?,NULL,NULL,?,?)`,
 		repo, orgID, uint32(1), "pr", "open", at, at, "feature", "")
 	// A second issue of the project whose own native link (to another pull
@@ -151,8 +151,8 @@ func TestPullRequestProjectAllNativeGroupStaysUnderTheReadCapOnRealClickHouse(t 
 	}
 	repo := repoUUID("repo-all-native")
 	exec("repo", `INSERT INTO repos (id, org_id, repo, provider, last_synced) VALUES (?,?,?,?,?)`, repo, orgID, "acme/all-native", "github", at)
-	exec("project", `INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, url, updated_at) VALUES (?,?,?,?,?,?,?,?,?)`,
-		"proj-native", orgID, "linear", nil, "proj-native", uint8(1), "active", "", at)
+	exec("project", `INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, url, updated_at, last_synced) VALUES (?,?,?,?,?,?,?,?,?, ?)`,
+		"proj-native", orgID, "linear", nil, "proj-native", uint8(1), "active", "", at, at)
 	exec("pull request", `INSERT INTO git_pull_requests (repo_id, org_id, number, title, state, last_synced, created_at, merged_at, closed_at, head_branch, body) VALUES (?,?,?,?,?,?,?,NULL,NULL,?,?)`,
 		repo, orgID, uint32(1), "pr", "open", at, at, "feature", "")
 	const links = 300_000

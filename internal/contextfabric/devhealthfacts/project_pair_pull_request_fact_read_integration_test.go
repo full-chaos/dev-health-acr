@@ -25,8 +25,8 @@ func TestTwoProjectPullRequestFactsAreServedThroughTheRealProducers(t *testing.T
 			ctx := context.Background()
 			query, direct := newCHAOS3780IntegrationClient(t, ctx)
 			s := newProjectRollupSeed(t, ctx, direct)
-			s.exec(`INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, url, updated_at) VALUES (?,?,?,?,?,?,?,?,?)`,
-				"proj-r", projectRollupOrg, "linear", nil, "proj-r", uint8(1), "active", "", s.at)
+			s.exec(`INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, url, updated_at, last_synced) VALUES (?,?,?,?,?,?,?,?,?, ?)`,
+				"proj-r", projectRollupOrg, "linear", nil, "proj-r", uint8(1), "active", "", s.at, s.at)
 			s.workItem("i-p1", "repo-a", "issue", "open", "proj-p")
 			s.workItem("i-p2", "repo-a", "issue", "open", "proj-p")
 			s.workItem("i-r1", "repo-a", "issue", "open", "proj-r")

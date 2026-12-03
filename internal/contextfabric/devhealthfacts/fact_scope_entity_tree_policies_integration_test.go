@@ -56,8 +56,8 @@ func seedEntityTree(t *testing.T, ctx context.Context, direct policyTreeExec, at
 	for _, repo := range [][2]string{{policyTreeRepoA, policyTreeSlugA}, {policyTreeRepoB, policyTreeSlugB}, {policyTreeRepoC, policyTreeSlugC}, {policyTreeRepoD, policyTreeSlugD}} {
 		exec("repo "+repo[1], `INSERT INTO repos (id, org_id, repo, provider, last_synced) VALUES (?, ?, ?, ?, ?)`, repo[0], policyTreeOrgID, repo[1], "github", at)
 	}
-	exec("project", `INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, url, updated_at) VALUES (?,?,?,?,?,?,?,?,?)`,
-		policyTreeProject, policyTreeOrgID, policyTreeProvider, nil, "Tree", uint8(1), "active", "", at)
+	exec("project", `INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, url, updated_at, last_synced) VALUES (?,?,?,?,?,?,?,?,?, ?)`,
+		policyTreeProject, policyTreeOrgID, policyTreeProvider, nil, "Tree", uint8(1), "active", "", at, at)
 
 	// Issues of the project. Their OWN repository column names repo C for
 	// every one of them: the tree must never reach C through it.
@@ -86,8 +86,8 @@ func seedEntityTree(t *testing.T, ctx context.Context, direct policyTreeExec, at
 	// Teams. owner-a owns repo A and the project; owner-b owns repo B only;
 	// bare owns the project and owns no repository at all.
 	for _, team := range []string{"owner-a", "owner-b", "bare"} {
-		exec("team "+team, `INSERT INTO teams (id, name, description, updated_at, org_id, provider, native_team_key, is_active) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-			team, team, "", at, policyTreeOrgID, policyTreeProvider, team, uint8(1))
+		exec("team "+team, `INSERT INTO teams (id, name, description, updated_at, org_id, provider, native_team_key, is_active, last_synced) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+			team, team, "", at, policyTreeOrgID, policyTreeProvider, team, uint8(1), at)
 	}
 	repoOwnership := func(label, team, repoID, slug string, validTo any) {
 		exec(label, `INSERT INTO team_repo_ownership (org_id, provider, team_id, repo_id, repo_full_name, match_type, source, is_primary, specificity, priority, valid_from, valid_to, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)`,
@@ -98,8 +98,8 @@ func seedEntityTree(t *testing.T, ctx context.Context, direct policyTreeExec, at
 	// An ended ownership: repo C was owned by owner-a and no longer is.
 	repoOwnership("owner-a owned C until an hour ago", "owner-a", policyTreeRepoC, policyTreeSlugC, at.Add(-time.Minute))
 	for _, team := range []string{"owner-a", "bare"} {
-		exec("project ownership "+team, `INSERT INTO team_project_ownership (org_id, provider, team_id, project_id, project_key, source, valid_from, valid_to, updated_at) VALUES (?,?,?,?,?,?,?,?,?)`,
-			policyTreeOrgID, policyTreeProvider, team, policyTreeProject, nil, "native", at.Add(-time.Hour), nil, at)
+		exec("project ownership "+team, `INSERT INTO team_project_ownership (org_id, provider, team_id, project_id, project_key, source, valid_from, valid_to, updated_at, last_synced) VALUES (?,?,?,?,?,?,?,?,?, ?)`,
+			policyTreeOrgID, policyTreeProvider, team, policyTreeProject, nil, "native", at.Add(-time.Hour), nil, at, at)
 	}
 
 	// Incidents. X touches only repo A; Y touches A and B; Z touches only B.
@@ -383,18 +383,18 @@ func TestPolicyTree_ProjectTeamFanoutIsTruncatedByDistinctTeams(t *testing.T) {
 	at := time.Now().UTC()
 	seedEntityTree(t, ctx, direct, at)
 	const project = "PROJ-FAN"
-	if err := direct.Exec(ctx, `INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, url, updated_at) VALUES (?,?,?,?,?,?,?,?,?)`,
-		project, policyTreeOrgID, policyTreeProvider, nil, "Fan", uint8(1), "active", "", at); err != nil {
+	if err := direct.Exec(ctx, `INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, url, updated_at, last_synced) VALUES (?,?,?,?,?,?,?,?,?, ?)`,
+		project, policyTreeOrgID, policyTreeProvider, nil, "Fan", uint8(1), "active", "", at, at); err != nil {
 		t.Fatalf("seed project: %v", err)
 	}
 	for _, team := range []string{"fan-a", "fan-b", "fan-c"} {
-		if err := direct.Exec(ctx, `INSERT INTO teams (id, name, description, updated_at, org_id, provider, native_team_key, is_active) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-			team, team, "", at, policyTreeOrgID, policyTreeProvider, team, uint8(1)); err != nil {
+		if err := direct.Exec(ctx, `INSERT INTO teams (id, name, description, updated_at, org_id, provider, native_team_key, is_active, last_synced) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+			team, team, "", at, policyTreeOrgID, policyTreeProvider, team, uint8(1), at); err != nil {
 			t.Fatalf("seed team: %v", err)
 		}
 		for _, source := range []string{"native", "manual"} {
-			if err := direct.Exec(ctx, `INSERT INTO team_project_ownership (org_id, provider, team_id, project_id, project_key, source, valid_from, valid_to, updated_at) VALUES (?,?,?,?,?,?,?,?,?)`,
-				policyTreeOrgID, policyTreeProvider, team, project, nil, source, at.Add(-time.Hour), nil, at); err != nil {
+			if err := direct.Exec(ctx, `INSERT INTO team_project_ownership (org_id, provider, team_id, project_id, project_key, source, valid_from, valid_to, updated_at, last_synced) VALUES (?,?,?,?,?,?,?,?,?, ?)`,
+				policyTreeOrgID, policyTreeProvider, team, project, nil, source, at.Add(-time.Hour), nil, at, at); err != nil {
 				t.Fatalf("seed ownership: %v", err)
 			}
 		}

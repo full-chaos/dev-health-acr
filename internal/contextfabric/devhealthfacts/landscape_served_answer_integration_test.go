@@ -145,11 +145,11 @@ func servedLandscapeStore(t *testing.T, ctx context.Context, orgID string, teams
 			t.Fatalf("seed: %v\n%s", err, statement)
 		}
 	}
-	exec(`INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, url, updated_at) VALUES (?,?,?,?,?,?,?,?,?)`,
-		"proj-sl", orgID, "github", "SL1", "Project", uint8(1), "active", "", synced)
+	exec(`INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, url, updated_at, last_synced) VALUES (?,?,?,?,?,?,?,?,?, ?)`,
+		"proj-sl", orgID, "github", "SL1", "Project", uint8(1), "active", "", synced, synced)
 	for _, team := range teams {
-		exec(`INSERT INTO team_project_ownership (org_id, provider, team_id, project_id, project_key, source, valid_from, valid_to, updated_at) VALUES (?,?,?,?,?,?,?,?,?)`,
-			orgID, "github", team, "proj-sl", "SL1", "native", synced, nil, synced)
+		exec(`INSERT INTO team_project_ownership (org_id, provider, team_id, project_id, project_key, source, valid_from, valid_to, updated_at, last_synced) VALUES (?,?,?,?,?,?,?,?,?, ?)`,
+			orgID, "github", team, "proj-sl", "SL1", "native", synced, nil, synced, synced)
 		for _, mapName := range []string{"churn_throughput", "cycle_throughput", "wip_throughput"} {
 			for _, person := range []struct {
 				identity string

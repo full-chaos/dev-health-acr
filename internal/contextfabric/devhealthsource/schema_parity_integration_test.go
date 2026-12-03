@@ -146,10 +146,10 @@ func TestLiveSchemaParityAcrossEveryProducer(t *testing.T) {
 	// the marker above it. Same INSERT-into-an-already-created-table shape:
 	// devhealthschema.DDL created every table named below, and here the name
 	// only selects a destination for a row. No schema is declared.
-	mustSeed("teams", `INSERT INTO teams (id, name, description, updated_at, org_id, provider, native_team_key, is_active) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-		teamID, "Parity Team", "Parity team description", at, orgID, "github", "parity-team", uint8(1))
-	mustSeed("projects", `INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, url, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-		projectID, orgID, "github", "PARITY", "Parity Project", uint8(1), "started", "https://example.invalid/parity", at)
+	mustSeed("teams", `INSERT INTO teams (id, name, description, updated_at, org_id, provider, native_team_key, is_active, last_synced) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		teamID, "Parity Team", "Parity team description", at, orgID, "github", "parity-team", uint8(1), at)
+	mustSeed("projects", `INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, url, updated_at, last_synced) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		projectID, orgID, "github", "PARITY", "Parity Project", uint8(1), "started", "https://example.invalid/parity", at, at)
 	mustSeed("work_item_team_attributions", `INSERT INTO work_item_team_attributions (org_id, repo_id, work_item_id, team_id, source, is_primary, confidence, computed_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
 		orgID, repoID, "WI-CHILD", teamID, "native_team", uint8(1), "high", at)
 	// TWO ownership rows for ONE edge, differing only in valid_from -- the
@@ -157,10 +157,10 @@ func TestLiveSchemaParityAcrossEveryProducer(t *testing.T) {
 	// FINAL cannot collapse them because valid_from is in the ORDER BY, so
 	// this fixture fails the batch's relationship-uniqueness rule unless the
 	// producer's GROUP BY is doing its job.
-	mustSeed("team_project_ownership first window", `INSERT INTO team_project_ownership (org_id, provider, team_id, project_id, project_key, source, valid_from, valid_to, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-		orgID, "github", teamID, projectID, "PARITY", "native", at.Add(-48*time.Hour), nil, at)
-	mustSeed("team_project_ownership second window", `INSERT INTO team_project_ownership (org_id, provider, team_id, project_id, project_key, source, valid_from, valid_to, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-		orgID, "github", teamID, projectID, "PARITY", "native", at.Add(-24*time.Hour), nil, at)
+	mustSeed("team_project_ownership first window", `INSERT INTO team_project_ownership (org_id, provider, team_id, project_id, project_key, source, valid_from, valid_to, updated_at, last_synced) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		orgID, "github", teamID, projectID, "PARITY", "native", at.Add(-48*time.Hour), nil, at, at)
+	mustSeed("team_project_ownership second window", `INSERT INTO team_project_ownership (org_id, provider, team_id, project_id, project_key, source, valid_from, valid_to, updated_at, last_synced) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		orgID, "github", teamID, projectID, "PARITY", "native", at.Add(-24*time.Hour), nil, at, at)
 	// CHAOS-6561: queryRepositoryTeams reads Nullable(UUID) repo_id, Enum8
 	// source/match_type through toString(), UInt16/Int32 through toInt64() and
 	// a Nullable(DateTime64) valid_to through the argMax(tuple()) collapse --

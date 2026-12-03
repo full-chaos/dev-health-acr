@@ -32,17 +32,17 @@ func TestCHAOS9197ProjectInvestmentAtTheReadFactsBoundary(t *testing.T) {
 		}
 	}
 	for _, p := range []string{"proj-mix", "proj-nomix"} {
-		exec(`INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, url, updated_at) VALUES (?,?,?,?,?,?,?,?,?)`,
-			p, orgID, "linear", nil, "Project "+p, uint8(1), "active", "", at)
+		exec(`INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, url, updated_at, last_synced) VALUES (?,?,?,?,?,?,?,?,?, ?)`,
+			p, orgID, "linear", nil, "Project "+p, uint8(1), "active", "", at, at)
 	}
 	for _, team := range []string{"team-mix", "team-nomix"} {
-		exec(`INSERT INTO teams (id, name, description, updated_at, org_id, provider, project_keys, is_active) VALUES (?, ?, NULL, ?, ?, ?, [], ?)`,
-			team, team, at, orgID, "linear", uint8(1))
+		exec(`INSERT INTO teams (id, name, description, updated_at, org_id, provider, project_keys, is_active, last_synced) VALUES (?, ?, NULL, ?, ?, ?, [], ?, ?)`,
+			team, team, at, orgID, "linear", uint8(1), at)
 	}
-	exec(`INSERT INTO team_project_ownership (org_id, provider, team_id, project_id, project_key, source, valid_from, valid_to, updated_at) VALUES (?,?,?,?,?,?,?,?,?)`,
-		orgID, "linear", "team-mix", "proj-mix", nil, "native", at, nil, at)
-	exec(`INSERT INTO team_project_ownership (org_id, provider, team_id, project_id, project_key, source, valid_from, valid_to, updated_at) VALUES (?,?,?,?,?,?,?,?,?)`,
-		orgID, "linear", "team-nomix", "proj-nomix", nil, "native", at, nil, at)
+	exec(`INSERT INTO team_project_ownership (org_id, provider, team_id, project_id, project_key, source, valid_from, valid_to, updated_at, last_synced) VALUES (?,?,?,?,?,?,?,?,?, ?)`,
+		orgID, "linear", "team-mix", "proj-mix", nil, "native", at, nil, at, at)
+	exec(`INSERT INTO team_project_ownership (org_id, provider, team_id, project_id, project_key, source, valid_from, valid_to, updated_at, last_synced) VALUES (?,?,?,?,?,?,?,?,?, ?)`,
+		orgID, "linear", "team-nomix", "proj-nomix", nil, "native", at, nil, at, at)
 	for _, r := range [][2]string{{"repo-mix", "team-mix"}, {"repo-nomix", "team-nomix"}} {
 		exec(`INSERT INTO repos (id, org_id, repo, provider, last_synced) VALUES (?,?,?,?,?)`, repoUUID(r[0]), orgID, "acme/"+r[0], "github", at)
 		exec(`INSERT INTO team_repo_ownership (org_id, provider, team_id, repo_id, repo_full_name, match_type, source, is_primary, specificity, priority, valid_from, valid_to, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)`,
@@ -124,11 +124,11 @@ func TestCHAOS9197APseudoProjectOwnershipRowAttributesToNothingOnTheCanonicalBas
 			t.Fatalf("seed: %v\n%s", err, stmt)
 		}
 	}
-	exec(`INSERT INTO teams (id, name, description, updated_at, org_id, provider, project_keys, is_active) VALUES (?, ?, NULL, ?, ?, ?, [], ?)`,
-		"team-ghost", "team-ghost", at, orgID, "linear", uint8(1))
+	exec(`INSERT INTO teams (id, name, description, updated_at, org_id, provider, project_keys, is_active, last_synced) VALUES (?, ?, NULL, ?, ?, ?, [], ?, ?)`,
+		"team-ghost", "team-ghost", at, orgID, "linear", uint8(1), at)
 	// The ownership row names a project id that has NO row in `projects`.
-	exec(`INSERT INTO team_project_ownership (org_id, provider, team_id, project_id, project_key, source, valid_from, valid_to, updated_at) VALUES (?,?,?,?,?,?,?,?,?)`,
-		orgID, "linear", "team-ghost", "ghost-project", nil, "native", at, nil, at)
+	exec(`INSERT INTO team_project_ownership (org_id, provider, team_id, project_id, project_key, source, valid_from, valid_to, updated_at, last_synced) VALUES (?,?,?,?,?,?,?,?,?, ?)`,
+		orgID, "linear", "team-ghost", "ghost-project", nil, "native", at, nil, at, at)
 	exec(`INSERT INTO repos (id, org_id, repo, provider, last_synced) VALUES (?,?,?,?,?)`, repoUUID("repo-ghost"), orgID, "acme/repo-ghost", "github", at)
 	exec(`INSERT INTO team_repo_ownership (org_id, provider, team_id, repo_id, repo_full_name, match_type, source, is_primary, specificity, priority, valid_from, valid_to, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)`,
 		orgID, "linear", "team-ghost", repoUUID("repo-ghost"), "acme/repo-ghost", "exact", "native", uint8(1), uint16(100), int32(0), at, nil, at)

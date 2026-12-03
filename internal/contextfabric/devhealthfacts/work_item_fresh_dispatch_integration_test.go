@@ -80,12 +80,12 @@ func TestWorkItemFreshEngineAgainstRealClickHouse(t *testing.T) {
 				}
 			}
 			seed(`INSERT INTO repos (id, org_id, repo, provider, last_synced) VALUES (?, ?, ?, ?, ?), (?, ?, ?, ?, ?)`, repo, org, "acme/allowed", tc.provider, at, otherRepo, org, "acme/other", tc.provider, at)
-			seed(`INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, url, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?), (?, ?, ?, ?, ?, ?, ?, ?, ?)`, tc.project, org, tc.provider, tc.project, "Project Alpha", uint8(1), "active", "", at, "OTHER", org, tc.provider, "OTHER", "Other project", uint8(1), "active", "", at)
+			seed(`INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, url, updated_at, last_synced) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?), (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`, tc.project, org, tc.provider, tc.project, "Project Alpha", uint8(1), "active", "", at, at, "OTHER", org, tc.provider, "OTHER", "Other project", uint8(1), "active", "", at, at)
 			work := func(id, repoID, rowOrg, project string) {
 				seed(`INSERT INTO work_items (work_item_id, repo_id, org_id, provider, project_id, title, status, created_at, updated_at, last_synced) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`, id, repoID, rowOrg, tc.provider, project, "Title "+id, "open", at, at, at)
 			}
 			transition := func(id, from, to string, when time.Time) {
-				seed(`INSERT INTO project_membership_transitions (org_id, repo_id, subject_kind, subject_id, provider, from_project_id, to_project_id, from_project_key, to_project_key, actor, occurred_at, last_synced, event_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`, org, repo, "work_item", id, tc.provider, from, to, from, to, "fixture", when, at, "event-"+id)
+				seed(`INSERT INTO project_membership_transitions (org_id, repo_id, subject_kind, subject_id, provider, from_project_id, to_project_id, from_project_key, to_project_key, actor, occurred_at, last_synced, event_id, ingested_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`, org, repo, "work_item", id, tc.provider, from, to, from, to, "fixture", when, at, "event-"+id, when)
 			}
 			// Deliberately reverse insertion order. Expectations use independent
 			// canonical identity construction and lexical sort, never S1's output.

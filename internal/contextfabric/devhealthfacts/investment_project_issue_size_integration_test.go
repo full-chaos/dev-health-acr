@@ -41,16 +41,16 @@ func TestProjectMixesWeighAUnitLikeTheTeamLinkedMixAgainstRealClickHouse(t *test
 		exec("repo", `INSERT INTO repos (id, org_id, repo, provider, last_synced) VALUES (?,?,?,?,?)`, repoUUID(label), orgID, "acme/"+label, "github", at)
 	}
 	for _, project := range []string{"proj-1", "proj-2"} {
-		exec("project", `INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, url, updated_at) VALUES (?,?,?,?,?,?,?,?,?)`,
-			project, orgID, "linear", nil, project, uint8(1), "active", "", at)
+		exec("project", `INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, url, updated_at, last_synced) VALUES (?,?,?,?,?,?,?,?,?, ?)`,
+			project, orgID, "linear", nil, project, uint8(1), "active", "", at, at)
 	}
 	for _, team := range []string{"team-linked", "team-roll"} {
-		exec("team", `INSERT INTO teams (id, name, description, updated_at, org_id, provider, project_keys, is_active) VALUES (?, ?, NULL, ?, ?, ?, [], ?)`,
-			team, team, at, orgID, "linear", uint8(1))
+		exec("team", `INSERT INTO teams (id, name, description, updated_at, org_id, provider, project_keys, is_active, last_synced) VALUES (?, ?, NULL, ?, ?, ?, [], ?, ?)`,
+			team, team, at, orgID, "linear", uint8(1), at)
 	}
 	for team, project := range map[string]string{"team-linked": "proj-1", "team-roll": "proj-2"} {
-		exec("project ownership", `INSERT INTO team_project_ownership (org_id, provider, team_id, project_id, project_key, source, valid_from, valid_to, updated_at) VALUES (?,?,?,?,?,?,?,?,?)`,
-			orgID, "linear", team, project, nil, "native", ts(2026, 1, 1, 0, 0, 0), nil, at)
+		exec("project ownership", `INSERT INTO team_project_ownership (org_id, provider, team_id, project_id, project_key, source, valid_from, valid_to, updated_at, last_synced) VALUES (?,?,?,?,?,?,?,?,?, ?)`,
+			orgID, "linear", team, project, nil, "native", ts(2026, 1, 1, 0, 0, 0), nil, at, at)
 	}
 	exec("repo ownership", `INSERT INTO team_repo_ownership (org_id, provider, team_id, repo_id, repo_full_name, match_type, source, is_primary, specificity, priority, valid_from, valid_to, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)`,
 		orgID, "linear", "team-roll", a, "acme/repo-a", "exact", "native", uint8(1), uint16(100), int32(0), ts(2026, 1, 1, 0, 0, 0), nil, at)

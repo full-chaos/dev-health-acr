@@ -48,7 +48,7 @@ func TestLiveNodeCountsEqualTheEntitiesTheProducerEmits(t *testing.T) {
 	}
 
 	for _, id := range []string{"P-1", "P-" + long} {
-		seed("project", `INSERT INTO projects (id, org_id, name, project_key, provider, state, url, is_active, updated_at) VALUES (?, ?, 'p', '', 'github', 'backlog', '', 1, ?)`, id, edgeParityOrg, base)
+		seed("project", `INSERT INTO projects (id, org_id, name, project_key, provider, state, url, is_active, updated_at, last_synced) VALUES (?, ?, 'p', '', 'github', 'backlog', '', 1, ?, ?)`, id, edgeParityOrg, base, base)
 	}
 
 	teams, err := devhealthsource.NewTeamsProjectsSource(newStoredGroupsClient(query, direct), true)

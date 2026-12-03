@@ -91,17 +91,17 @@ func TestLiveEdgeCountsEqualTheEdgesTheProducersAssert(t *testing.T) {
 
 	seed("repo", `INSERT INTO repos (id, org_id, repo, provider, last_synced) VALUES (?, ?, 'acme/parity', 'linear', ?)`, edgeParityRepo, edgeParityOrg, base)
 	for i := 1; i <= 2; i++ {
-		seed("project", `INSERT INTO projects (id, org_id, name, project_key, provider, state, url, is_active, updated_at) VALUES (?, ?, ?, '', 'linear', 'backlog', '', 1, ?)`, edgeParityProject(i), edgeParityOrg, fmt.Sprintf("P%d", i), base)
+		seed("project", `INSERT INTO projects (id, org_id, name, project_key, provider, state, url, is_active, updated_at, last_synced) VALUES (?, ?, ?, '', 'linear', 'backlog', '', 1, ?, ?)`, edgeParityProject(i), edgeParityOrg, fmt.Sprintf("P%d", i), base, base)
 	}
 	for i := 3; i <= 4; i++ {
-		seed("ambiguous project", `INSERT INTO projects (id, org_id, name, project_key, provider, state, url, is_active, updated_at) VALUES (?, ?, ?, 'DUP', 'linear', 'backlog', '', 1, ?)`, edgeParityProject(i), edgeParityOrg, fmt.Sprintf("P%d", i), base)
+		seed("ambiguous project", `INSERT INTO projects (id, org_id, name, project_key, provider, state, url, is_active, updated_at, last_synced) VALUES (?, ?, ?, 'DUP', 'linear', 'backlog', '', 1, ?, ?)`, edgeParityProject(i), edgeParityOrg, fmt.Sprintf("P%d", i), base, base)
 	}
 	longProject := "linear-project-" + strings.Repeat("Y", 300)
-	seed("overlong project", `INSERT INTO projects (id, org_id, name, project_key, provider, state, url, is_active, updated_at) VALUES (?, ?, 'long', '', 'linear', 'backlog', '', 1, ?)`, longProject, edgeParityOrg, base)
+	seed("overlong project", `INSERT INTO projects (id, org_id, name, project_key, provider, state, url, is_active, updated_at, last_synced) VALUES (?, ?, 'long', '', 'linear', 'backlog', '', 1, ?, ?)`, longProject, edgeParityOrg, base, base)
 
 	transition := func(label, kind, subject, from, to string, minutes int, event string) {
-		seed(label, `INSERT INTO project_membership_transitions (org_id, source_id, repo_id, subject_kind, subject_id, provider, from_project_id, to_project_id, from_project_key, to_project_key, actor, occurred_at, last_synced, event_id) VALUES (?, NULL, toUUID(?), ?, ?, 'linear', ?, ?, '', '', '', ?, ?, ?)`,
-			edgeParityOrg, edgeParityRepo, kind, subject, from, to, at(minutes), at(minutes), event)
+		seed(label, `INSERT INTO project_membership_transitions (org_id, source_id, repo_id, subject_kind, subject_id, provider, from_project_id, to_project_id, from_project_key, to_project_key, actor, occurred_at, last_synced, event_id, ingested_at) VALUES (?, NULL, toUUID(?), ?, ?, 'linear', ?, ?, '', '', '', ?, ?, ?, ?)`,
+			edgeParityOrg, edgeParityRepo, kind, subject, from, to, at(minutes), at(minutes), event, at(minutes))
 	}
 	workItem := func(id, project string, minutes int) {
 		seed("work item", `INSERT INTO work_items (work_item_id, repo_id, org_id, title, status, url, parent_id, provider, project_id, updated_at) VALUES (?, toUUID(?), ?, 't', 'open', '', '', 'linear', ?, ?)`,

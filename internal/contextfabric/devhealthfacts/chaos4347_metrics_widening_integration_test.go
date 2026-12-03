@@ -84,8 +84,8 @@ func TestCHAOS4347WideningAgainstRealClickHouse(t *testing.T) {
 		// values, and correlates the two ONLY through project_key -- a
 		// join on project_id alone would find nothing here, which is
 		// exactly the false "no owning teams" this test exists to catch.
-		if err := direct.Exec(ctx, `INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, url, updated_at) VALUES (?,?,?,?,?,?,?,?,?)`,
-			"proj-1-internal-id", orgID, "linear", "PROJ1", "Project One", uint8(1), "active", "", ts(2026, 1, 1, 0, 0, 0)); err != nil {
+		if err := direct.Exec(ctx, `INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, url, updated_at, last_synced) VALUES (?,?,?,?,?,?,?,?,?, ?)`,
+			"proj-1-internal-id", orgID, "linear", "PROJ1", "Project One", uint8(1), "active", "", ts(2026, 1, 1, 0, 0, 0), ts(2026, 1, 1, 0, 0, 0)); err != nil {
 			t.Fatalf("seed projects row: %v", err)
 		}
 		if err := direct.Exec(ctx, `INSERT INTO team_metrics_daily (day, team_id, team_name, commits_count, after_hours_commits_count, weekend_commits_count, after_hours_commit_ratio, weekend_commit_ratio, computed_at, org_id) VALUES (?,?,?,?,?,?,?,?,?,?)`,
@@ -101,23 +101,23 @@ func TestCHAOS4347WideningAgainstRealClickHouse(t *testing.T) {
 		// contribution (SQL-level GROUP BY, not just the Go-side dedup),
 		// or a project with many duplicate ownership assertions could
 		// truncate other teams out of the LIMIT before Go ever sees them.
-		if err := direct.Exec(ctx, `INSERT INTO team_project_ownership (org_id, provider, team_id, project_id, project_key, source, valid_from, valid_to, updated_at) VALUES (?,?,?,?,?,?,?,?,?)`,
-			orgID, "linear", "team-a", "legacy-mismatched-project-id", "PROJ1", "native", ts(2026, 1, 1, 0, 0, 0), nil, ts(2026, 1, 1, 0, 0, 0)); err != nil {
+		if err := direct.Exec(ctx, `INSERT INTO team_project_ownership (org_id, provider, team_id, project_id, project_key, source, valid_from, valid_to, updated_at, last_synced) VALUES (?,?,?,?,?,?,?,?,?, ?)`,
+			orgID, "linear", "team-a", "legacy-mismatched-project-id", "PROJ1", "native", ts(2026, 1, 1, 0, 0, 0), nil, ts(2026, 1, 1, 0, 0, 0), ts(2026, 1, 1, 0, 0, 0)); err != nil {
 			t.Fatalf("seed team-a ownership (native): %v", err)
 		}
-		if err := direct.Exec(ctx, `INSERT INTO team_project_ownership (org_id, provider, team_id, project_id, project_key, source, valid_from, valid_to, updated_at) VALUES (?,?,?,?,?,?,?,?,?)`,
-			orgID, "linear", "team-a", "legacy-mismatched-project-id", "PROJ1", "manual", ts(2026, 1, 1, 0, 0, 0), nil, ts(2026, 1, 1, 0, 0, 0)); err != nil {
+		if err := direct.Exec(ctx, `INSERT INTO team_project_ownership (org_id, provider, team_id, project_id, project_key, source, valid_from, valid_to, updated_at, last_synced) VALUES (?,?,?,?,?,?,?,?,?, ?)`,
+			orgID, "linear", "team-a", "legacy-mismatched-project-id", "PROJ1", "manual", ts(2026, 1, 1, 0, 0, 0), nil, ts(2026, 1, 1, 0, 0, 0), ts(2026, 1, 1, 0, 0, 0)); err != nil {
 			t.Fatalf("seed team-a ownership (manual, duplicate source): %v", err)
 		}
-		if err := direct.Exec(ctx, `INSERT INTO team_project_ownership (org_id, provider, team_id, project_id, project_key, source, valid_from, valid_to, updated_at) VALUES (?,?,?,?,?,?,?,?,?)`,
-			orgID, "linear", "team-b", "legacy-mismatched-project-id", "PROJ1", "manual", ts(2026, 1, 1, 0, 0, 0), nil, ts(2026, 1, 1, 0, 0, 0)); err != nil {
+		if err := direct.Exec(ctx, `INSERT INTO team_project_ownership (org_id, provider, team_id, project_id, project_key, source, valid_from, valid_to, updated_at, last_synced) VALUES (?,?,?,?,?,?,?,?,?, ?)`,
+			orgID, "linear", "team-b", "legacy-mismatched-project-id", "PROJ1", "manual", ts(2026, 1, 1, 0, 0, 0), nil, ts(2026, 1, 1, 0, 0, 0), ts(2026, 1, 1, 0, 0, 0)); err != nil {
 			t.Fatalf("seed team-b ownership: %v", err)
 		}
 		// A third team owns the SAME project but has no team_metrics_daily
 		// row at all -- the INNER JOIN must simply not contribute it,
 		// never fail the whole read.
-		if err := direct.Exec(ctx, `INSERT INTO team_project_ownership (org_id, provider, team_id, project_id, project_key, source, valid_from, valid_to, updated_at) VALUES (?,?,?,?,?,?,?,?,?)`,
-			orgID, "linear", "team-c-no-metrics", "legacy-mismatched-project-id", "PROJ1", "native", ts(2026, 1, 1, 0, 0, 0), nil, ts(2026, 1, 1, 0, 0, 0)); err != nil {
+		if err := direct.Exec(ctx, `INSERT INTO team_project_ownership (org_id, provider, team_id, project_id, project_key, source, valid_from, valid_to, updated_at, last_synced) VALUES (?,?,?,?,?,?,?,?,?, ?)`,
+			orgID, "linear", "team-c-no-metrics", "legacy-mismatched-project-id", "PROJ1", "native", ts(2026, 1, 1, 0, 0, 0), nil, ts(2026, 1, 1, 0, 0, 0), ts(2026, 1, 1, 0, 0, 0)); err != nil {
 			t.Fatalf("seed team-c ownership: %v", err)
 		}
 		// A LAPSED ownership edge for a DIFFERENT team, past its valid_to --
@@ -127,8 +127,8 @@ func TestCHAOS4347WideningAgainstRealClickHouse(t *testing.T) {
 			date(2026, 8, 12), "team-lapsed", "Team Lapsed", uint32(999), uint32(999), uint32(999), 0.9, 0.9, ts(2026, 8, 12, 6, 0, 0), orgID); err != nil {
 			t.Fatalf("seed lapsed team metrics: %v", err)
 		}
-		if err := direct.Exec(ctx, `INSERT INTO team_project_ownership (org_id, provider, team_id, project_id, project_key, source, valid_from, valid_to, updated_at) VALUES (?,?,?,?,?,?,?,?,?)`,
-			orgID, "linear", "team-lapsed", "legacy-mismatched-project-id", "PROJ1", "native", ts(2026, 1, 1, 0, 0, 0), ts(2026, 6, 1, 0, 0, 0), ts(2026, 6, 1, 0, 0, 0)); err != nil {
+		if err := direct.Exec(ctx, `INSERT INTO team_project_ownership (org_id, provider, team_id, project_id, project_key, source, valid_from, valid_to, updated_at, last_synced) VALUES (?,?,?,?,?,?,?,?,?, ?)`,
+			orgID, "linear", "team-lapsed", "legacy-mismatched-project-id", "PROJ1", "native", ts(2026, 1, 1, 0, 0, 0), ts(2026, 6, 1, 0, 0, 0), ts(2026, 6, 1, 0, 0, 0), ts(2026, 6, 1, 0, 0, 0)); err != nil {
 			t.Fatalf("seed lapsed ownership: %v", err)
 		}
 		// A FUTURE-DATED ownership edge for yet another team -- codex
@@ -139,8 +139,8 @@ func TestCHAOS4347WideningAgainstRealClickHouse(t *testing.T) {
 			date(2026, 8, 12), "team-future", "Team Future", uint32(777), uint32(777), uint32(777), 0.9, 0.9, ts(2026, 8, 12, 6, 0, 0), orgID); err != nil {
 			t.Fatalf("seed future team metrics: %v", err)
 		}
-		if err := direct.Exec(ctx, `INSERT INTO team_project_ownership (org_id, provider, team_id, project_id, project_key, source, valid_from, valid_to, updated_at) VALUES (?,?,?,?,?,?,?,?,?)`,
-			orgID, "linear", "team-future", "legacy-mismatched-project-id", "PROJ1", "native", ts(2099, 1, 1, 0, 0, 0), nil, ts(2026, 1, 1, 0, 0, 0)); err != nil {
+		if err := direct.Exec(ctx, `INSERT INTO team_project_ownership (org_id, provider, team_id, project_id, project_key, source, valid_from, valid_to, updated_at, last_synced) VALUES (?,?,?,?,?,?,?,?,?, ?)`,
+			orgID, "linear", "team-future", "legacy-mismatched-project-id", "PROJ1", "native", ts(2099, 1, 1, 0, 0, 0), nil, ts(2026, 1, 1, 0, 0, 0), ts(2026, 1, 1, 0, 0, 0)); err != nil {
 			t.Fatalf("seed future-dated ownership: %v", err)
 		}
 
@@ -177,20 +177,20 @@ func TestCHAOS4347WideningAgainstRealClickHouse(t *testing.T) {
 	// teams to the other.
 	t.Run("ambiguous_project_key_never_misattributes_another_projects_teams", func(t *testing.T) {
 		const orgID = "org-ambiguous-key"
-		if err := direct.Exec(ctx, `INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, url, updated_at) VALUES (?,?,?,?,?,?,?,?,?)`,
-			"proj-ambiguous-a", orgID, "gitlab", "SHARED-KEY", "Project A", uint8(1), "active", "", ts(2026, 1, 1, 0, 0, 0)); err != nil {
+		if err := direct.Exec(ctx, `INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, url, updated_at, last_synced) VALUES (?,?,?,?,?,?,?,?,?, ?)`,
+			"proj-ambiguous-a", orgID, "gitlab", "SHARED-KEY", "Project A", uint8(1), "active", "", ts(2026, 1, 1, 0, 0, 0), ts(2026, 1, 1, 0, 0, 0)); err != nil {
 			t.Fatalf("seed projects row A: %v", err)
 		}
-		if err := direct.Exec(ctx, `INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, url, updated_at) VALUES (?,?,?,?,?,?,?,?,?)`,
-			"proj-ambiguous-b", orgID, "gitlab", "SHARED-KEY", "Project B", uint8(1), "active", "", ts(2026, 1, 1, 0, 0, 0)); err != nil {
+		if err := direct.Exec(ctx, `INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, url, updated_at, last_synced) VALUES (?,?,?,?,?,?,?,?,?, ?)`,
+			"proj-ambiguous-b", orgID, "gitlab", "SHARED-KEY", "Project B", uint8(1), "active", "", ts(2026, 1, 1, 0, 0, 0), ts(2026, 1, 1, 0, 0, 0)); err != nil {
 			t.Fatalf("seed projects row B: %v", err)
 		}
 		if err := direct.Exec(ctx, `INSERT INTO team_metrics_daily (day, team_id, team_name, commits_count, after_hours_commits_count, weekend_commits_count, after_hours_commit_ratio, weekend_commit_ratio, computed_at, org_id) VALUES (?,?,?,?,?,?,?,?,?,?)`,
 			date(2026, 8, 12), "team-shared", "Team Shared", uint32(50), uint32(0), uint32(0), 0.0, 0.0, ts(2026, 8, 12, 6, 0, 0), orgID); err != nil {
 			t.Fatalf("seed team-shared metrics: %v", err)
 		}
-		if err := direct.Exec(ctx, `INSERT INTO team_project_ownership (org_id, provider, team_id, project_id, project_key, source, valid_from, valid_to, updated_at) VALUES (?,?,?,?,?,?,?,?,?)`,
-			orgID, "gitlab", "team-shared", "irrelevant", "SHARED-KEY", "native", ts(2026, 1, 1, 0, 0, 0), nil, ts(2026, 1, 1, 0, 0, 0)); err != nil {
+		if err := direct.Exec(ctx, `INSERT INTO team_project_ownership (org_id, provider, team_id, project_id, project_key, source, valid_from, valid_to, updated_at, last_synced) VALUES (?,?,?,?,?,?,?,?,?, ?)`,
+			orgID, "gitlab", "team-shared", "irrelevant", "SHARED-KEY", "native", ts(2026, 1, 1, 0, 0, 0), nil, ts(2026, 1, 1, 0, 0, 0), ts(2026, 1, 1, 0, 0, 0)); err != nil {
 			t.Fatalf("seed team-shared ownership: %v", err)
 		}
 		provider := findProvider(t, providers, contextfabric.FactMetrics)
@@ -219,8 +219,8 @@ func TestCHAOS4347WideningAgainstRealClickHouse(t *testing.T) {
 	// the second team's row.
 	t.Run("duplicate_ownership_rows_collapse_in_sql_before_the_row_limit", func(t *testing.T) {
 		const orgID = "org-limit-collapse"
-		if err := direct.Exec(ctx, `INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, url, updated_at) VALUES (?,?,?,?,?,?,?,?,?)`,
-			"proj-limit-collapse", orgID, "linear", "LIMITCOLLAPSE", "Project Limit", uint8(1), "active", "", ts(2026, 1, 1, 0, 0, 0)); err != nil {
+		if err := direct.Exec(ctx, `INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, url, updated_at, last_synced) VALUES (?,?,?,?,?,?,?,?,?, ?)`,
+			"proj-limit-collapse", orgID, "linear", "LIMITCOLLAPSE", "Project Limit", uint8(1), "active", "", ts(2026, 1, 1, 0, 0, 0), ts(2026, 1, 1, 0, 0, 0)); err != nil {
 			t.Fatalf("seed projects row: %v", err)
 		}
 		if err := direct.Exec(ctx, `INSERT INTO team_metrics_daily (day, team_id, team_name, commits_count, after_hours_commits_count, weekend_commits_count, after_hours_commit_ratio, weekend_commit_ratio, computed_at, org_id) VALUES (?,?,?,?,?,?,?,?,?,?)`,
@@ -239,13 +239,13 @@ func TestCHAOS4347WideningAgainstRealClickHouse(t *testing.T) {
 		// FINAL from collapsing them itself before the query's own GROUP BY
 		// ever runs.
 		for i := 0; i < 205; i++ {
-			if err := direct.Exec(ctx, `INSERT INTO team_project_ownership (org_id, provider, team_id, project_id, project_key, source, valid_from, valid_to, updated_at) VALUES (?,?,?,?,?,?,?,?,?)`,
-				orgID, "linear", "team-duplicated", "irrelevant", "LIMITCOLLAPSE", "manual", ts(2026, 1, 1, 0, i/60, i%60), nil, ts(2026, 1, 1, 0, 0, 0)); err != nil {
+			if err := direct.Exec(ctx, `INSERT INTO team_project_ownership (org_id, provider, team_id, project_id, project_key, source, valid_from, valid_to, updated_at, last_synced) VALUES (?,?,?,?,?,?,?,?,?, ?)`,
+				orgID, "linear", "team-duplicated", "irrelevant", "LIMITCOLLAPSE", "manual", ts(2026, 1, 1, 0, i/60, i%60), nil, ts(2026, 1, 1, 0, 0, 0), ts(2026, 1, 1, 0, 0, 0)); err != nil {
 				t.Fatalf("seed duplicate ownership row %d: %v", i, err)
 			}
 		}
-		if err := direct.Exec(ctx, `INSERT INTO team_project_ownership (org_id, provider, team_id, project_id, project_key, source, valid_from, valid_to, updated_at) VALUES (?,?,?,?,?,?,?,?,?)`,
-			orgID, "linear", "team-second", "irrelevant", "LIMITCOLLAPSE", "native", ts(2026, 1, 1, 0, 0, 0), nil, ts(2026, 1, 1, 0, 0, 0)); err != nil {
+		if err := direct.Exec(ctx, `INSERT INTO team_project_ownership (org_id, provider, team_id, project_id, project_key, source, valid_from, valid_to, updated_at, last_synced) VALUES (?,?,?,?,?,?,?,?,?, ?)`,
+			orgID, "linear", "team-second", "irrelevant", "LIMITCOLLAPSE", "native", ts(2026, 1, 1, 0, 0, 0), nil, ts(2026, 1, 1, 0, 0, 0), ts(2026, 1, 1, 0, 0, 0)); err != nil {
 			t.Fatalf("seed team-second ownership: %v", err)
 		}
 		provider := findProvider(t, providers, contextfabric.FactMetrics)

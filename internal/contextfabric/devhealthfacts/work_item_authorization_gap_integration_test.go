@@ -36,7 +36,7 @@ func TestWorkItemAuthorizationGapAgainstRealClickHouse(t *testing.T) {
 				}
 			}
 			seed(`INSERT INTO repos (id, org_id, repo, provider, last_synced) VALUES (?, ?, ?, ?, ?)`, repo, org, "acme/allowed", "linear", at)
-			seed(`INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, url, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`, "P1", org, "linear", "P1", "Project Alpha", uint8(1), "active", "", at)
+			seed(`INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, url, updated_at, last_synced) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`, "P1", org, "linear", "P1", "Project Alpha", uint8(1), "active", "", at, at)
 			insert := func(id, repoID string) {
 				seed(`INSERT INTO work_items (work_item_id, repo_id, org_id, provider, project_id, title, status, created_at, updated_at, last_synced) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`, id, repoID, org, "linear", "P1", "Title "+id, "open", at, at, at)
 			}

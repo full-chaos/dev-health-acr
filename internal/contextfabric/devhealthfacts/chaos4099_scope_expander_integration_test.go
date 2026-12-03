@@ -145,8 +145,8 @@ func seedChaos4099Fixture(t *testing.T, ctx context.Context, direct interface {
 		}
 	}
 
-	mustSeed("gitlab project", `INSERT INTO projects (id, org_id, name, project_key, provider, state, url, is_active, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-		chaos4099GitLabProjectID, orgID, "acme api", chaos4099GitLabProjectKey, "gitlab", "", "https://gitlab.com/"+chaos4099GitLabProjectKey, uint8(1), at)
+	mustSeed("gitlab project", `INSERT INTO projects (id, org_id, name, project_key, provider, state, url, is_active, updated_at, last_synced) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		chaos4099GitLabProjectID, orgID, "acme api", chaos4099GitLabProjectKey, "gitlab", "", "https://gitlab.com/"+chaos4099GitLabProjectKey, uint8(1), at, at)
 	mustSeed("real repo", `INSERT INTO repos (id, org_id, repo, provider, last_synced) VALUES (?, ?, ?, ?, ?)`,
 		chaos4099GitLabRepoID, orgID, chaos4099GitLabRepoSlug, "gitlab", at)
 
@@ -449,8 +449,8 @@ func TestScopeExpander_ProjectToRepository_CrossProviderIDCollisionIsOmittedNotG
 	// A second project, DIFFERENT provider, whose id is IDENTICAL to the
 	// requested project's own id (schema-legal: the dedup key is
 	// (org_id, provider, id), not (org_id, id)).
-	if err := direct.Exec(ctx, `INSERT INTO projects (id, org_id, name, project_key, provider, state, url, is_active, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-		chaos4099GitLabProjectID, chaos4099OrgID, "same id, different provider", "", "linear", "", "https://linear.app/other", uint8(1), at); err != nil {
+	if err := direct.Exec(ctx, `INSERT INTO projects (id, org_id, name, project_key, provider, state, url, is_active, updated_at, last_synced) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		chaos4099GitLabProjectID, chaos4099OrgID, "same id, different provider", "", "linear", "", "https://linear.app/other", uint8(1), at, at); err != nil {
 		t.Fatalf("seed cross-provider colliding project: %v", err)
 	}
 	// Reachable ONLY via the requested project's OWN id arm -- the arm this
@@ -616,8 +616,8 @@ func TestScopeExpander_ProjectToRepository_AmbiguousJoinKeyIsOmittedNotGuessed(t
 	// The second, unrequested project: its own id collides with the
 	// requested project's project_key ("acme/api"). This poisons that
 	// shared join_key's key_resolution_count to 2.
-	if err := direct.Exec(ctx, `INSERT INTO projects (id, org_id, name, project_key, provider, state, url, is_active, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-		chaos4099AmbiguousProjectID, chaos4099OrgID, "unrelated project", "", "gitlab", "", "https://gitlab.com/other", uint8(1), at); err != nil {
+	if err := direct.Exec(ctx, `INSERT INTO projects (id, org_id, name, project_key, provider, state, url, is_active, updated_at, last_synced) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		chaos4099AmbiguousProjectID, chaos4099OrgID, "unrelated project", "", "gitlab", "", "https://gitlab.com/other", uint8(1), at, at); err != nil {
 		t.Fatalf("seed ambiguous second project: %v", err)
 	}
 	// A second repository, reachable ONLY through the ambiguous work item

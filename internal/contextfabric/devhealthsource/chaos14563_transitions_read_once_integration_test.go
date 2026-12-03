@@ -116,8 +116,8 @@ func TestCHAOS14563EdgeCountReadsTheTransitionsOnceInArmOne(t *testing.T) {
 	}
 
 	exec("repos", fmt.Sprintf(`INSERT INTO repos (id, org_id, repo, provider, last_synced) VALUES (%s, '%s', 'acme/repo', 'linear', %s)`, c14563Repo, c14563Org, c14563Base))
-	exec("projects", fmt.Sprintf(`INSERT INTO projects (id, org_id, name, project_key, provider, state, url, is_active, updated_at)
-SELECT %s, '%s', concat('P', toString(number)), '', 'linear', 'started', '', 1, %s FROM numbers(40)`, c14563Project("number"), c14563Org, c14563Base))
+	exec("projects", fmt.Sprintf(`INSERT INTO projects (id, org_id, name, project_key, provider, state, url, is_active, updated_at, last_synced)
+SELECT %s, '%s', concat('P', toString(number)), '', 'linear', 'started', '', 1, %s, %s FROM numbers(40)`, c14563Project("number"), c14563Org, c14563Base, c14563Base))
 	exec("work items", fmt.Sprintf(`INSERT INTO work_items (work_item_id, repo_id, org_id, title, status, url, parent_id, provider, project_id, updated_at, ingested_at)
 SELECT concat('linear:W-', leftPad(toString(number), 6, '0')), %s, '%s', 'w', 'open', '', '', 'linear', if(number %% 5 < 3, %s, ''), %s, %s FROM numbers(2000)`,
 		c14563Repo, c14563Org, c14563Project("number % 40"), c14563Base, c14563Base))
@@ -404,8 +404,8 @@ func TestCHAOS14563ProducerPageRowsEqualMain(t *testing.T) {
 		}
 	}
 	exec("repos", fmt.Sprintf(`INSERT INTO repos (id, org_id, repo, provider, last_synced) VALUES (%s, '%s', 'acme/repo', 'linear', %s)`, c14563Repo, c14563Org, c14563Base))
-	exec("projects", fmt.Sprintf(`INSERT INTO projects (id, org_id, name, project_key, provider, state, url, is_active, updated_at) VALUES
-('P1', '%[1]s', 'P1', 'K1', 'linear', 'started', '', 1, %[2]s), ('P2', '%[1]s', 'P2', '', 'linear', 'started', '', 1, %[2]s), ('P4', '%[1]s', 'P4', '', 'linear', 'started', '', 1, %[2]s)`, c14563Org, c14563Base))
+	exec("projects", fmt.Sprintf(`INSERT INTO projects (id, org_id, name, project_key, provider, state, url, is_active, updated_at, last_synced) VALUES
+('P1', '%[1]s', 'P1', 'K1', 'linear', 'started', '', 1, %[2]s, %[2]s), ('P2', '%[1]s', 'P2', '', 'linear', 'started', '', 1, %[2]s, %[2]s), ('P4', '%[1]s', 'P4', '', 'linear', 'started', '', 1, %[2]s, %[2]s)`, c14563Org, c14563Base))
 	// W-20/W-21 have no history (column arm; W-21 by project key); W-1 and W-2
 	// have history (their column rows are superseded); W-22 has no project.
 	exec("work items", fmt.Sprintf(`INSERT INTO work_items (work_item_id, repo_id, org_id, title, status, url, parent_id, provider, project_id, updated_at, ingested_at) VALUES

@@ -444,8 +444,8 @@ func subTeamAuthorizationOwnershipJoinScopedToOneOrganization(t *testing.T, ctx 
 	at := ownershipLaterAssertion
 	// A DIFFERENT organization, with a team carrying the SAME id and a
 	// repository owned only there.
-	mustSeed(otherOrg, `INSERT INTO teams (id, name, description, updated_at, org_id, provider, native_team_key, project_keys, is_active) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-		"TEAM-GITHUB", "TEAM-GITHUB name", "", at, otherOrg, "github", "TEAM-GITHUB", []string{}, uint8(1))
+	mustSeed(otherOrg, `INSERT INTO teams (id, name, description, updated_at, org_id, provider, native_team_key, project_keys, is_active, last_synced) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		"TEAM-GITHUB", "TEAM-GITHUB name", "", at, otherOrg, "github", "TEAM-GITHUB", []string{}, uint8(1), at)
 	mustSeed(otherOrg, `INSERT INTO team_repo_ownership (org_id, provider, team_id, repo_id, repo_full_name, match_type, source, is_primary, specificity, priority, valid_from, valid_to, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)`,
 		otherOrg, "github", "TEAM-GITHUB", nil, "acme/other-org-repo", "exact", "native", uint8(1), uint16(1), int32(1), ownershipFirstSeen, nil, ownershipFirstSeen)
 
@@ -670,16 +670,16 @@ func newOwnershipFixture(t *testing.T, ctx context.Context, query contextpacket.
 	// of the shared container having created it.
 	createProjectMembershipPresenceView(t, ctx, direct)
 	seedTeam := func(id, provider string) {
-		mustSeed("teams "+id, `INSERT INTO teams (id, name, description, updated_at, org_id, provider, native_team_key, project_keys, is_active) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-			id, id+" name", "", at, orgID, provider, id, []string{}, uint8(1))
+		mustSeed("teams "+id, `INSERT INTO teams (id, name, description, updated_at, org_id, provider, native_team_key, project_keys, is_active, last_synced) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+			id, id+" name", "", at, orgID, provider, id, []string{}, uint8(1), at)
 	}
 	seedProject := func(id, provider, key string) {
-		mustSeed("projects "+id, `INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, url, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-			id, orgID, provider, key, id+" name", uint8(1), "started", "", at)
+		mustSeed("projects "+id, `INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, url, updated_at, last_synced) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+			id, orgID, provider, key, id+" name", uint8(1), "started", "", at, at)
 	}
 	seedOwnership := func(provider, teamID, projectID, key string, validFrom time.Time, validTo any) {
-		mustSeed("team_project_ownership "+projectID, `INSERT INTO team_project_ownership (org_id, provider, team_id, project_id, project_key, source, valid_from, valid_to, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-			orgID, provider, teamID, projectID, key, "native", validFrom, validTo, at)
+		mustSeed("team_project_ownership "+projectID, `INSERT INTO team_project_ownership (org_id, provider, team_id, project_id, project_key, source, valid_from, valid_to, updated_at, last_synced) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+			orgID, provider, teamID, projectID, key, "native", validFrom, validTo, at, at)
 	}
 
 	// AMBIGUOUS: two projects sharing one (provider, project_key). The join
@@ -793,8 +793,8 @@ func subAmbiguousProjectKeyResolvesAnIDAndOmitsAKey(t *testing.T, ctx context.Co
 	// KEY-shaped: project_id carries the ambiguous KEY, so the id arm matches
 	// nothing and the key arm excludes it. The baseline fixture already seeded
 	// PROJ-AMBIG-A and PROJ-AMBIG-B under (github, AMBIG-KEY).
-	mustExec(t, ctx, fixture.direct, `INSERT INTO team_project_ownership (org_id, provider, team_id, project_id, project_key, source, valid_from, valid_to, updated_at) VALUES (?, 'github', 'TEAM-GITLAB', 'AMBIG-KEY', 'AMBIG-KEY', 'native', ?, NULL, ?)`,
-		fixture.orgID, ownershipFirstSeen, ownershipLaterAssertion)
+	mustExec(t, ctx, fixture.direct, `INSERT INTO team_project_ownership (org_id, provider, team_id, project_id, project_key, source, valid_from, valid_to, updated_at, last_synced) VALUES (?, 'github', 'TEAM-GITLAB', 'AMBIG-KEY', 'AMBIG-KEY', 'native', ?, NULL, ?, ?)`,
+		fixture.orgID, ownershipFirstSeen, ownershipLaterAssertion, ownershipLaterAssertion)
 
 	batch := fixture.project(t, ctx)
 	assertUniqueRelationshipIDs(t, batch)
@@ -898,22 +898,22 @@ func (f *ownershipFixture) seedAmbiguousBlockThenValidEdge(t *testing.T, ctx con
 	// something to report -- but the STALL this test exists for is driven by
 	// an omission path that still exists, which is the difference between a
 	// test and a decoration.
-	mustExec(t, ctx, f.direct, `INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, url, updated_at)
-SELECT concat('P-AMBIG-A-', repeat('x', 232), toString(number)), ?, 'github', concat('BULK-', toString(number)), 'bulk a', 1, 'started', '', ?
-FROM numbers(150)`, f.orgID, early)
-	mustExec(t, ctx, f.direct, `INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, url, updated_at)
-SELECT concat('P-AMBIG-B-', repeat('x', 232), toString(number)), ?, 'github', concat('BULK-', toString(number)), 'bulk b', 1, 'started', '', ?
-FROM numbers(150)`, f.orgID, early)
-	mustExec(t, ctx, f.direct, `INSERT INTO team_project_ownership (org_id, provider, team_id, project_id, project_key, source, valid_from, valid_to, updated_at)
-SELECT ?, 'github', 'TEAM-GITHUB', concat('P-AMBIG-A-', repeat('x', 232), toString(number)), concat('BULK-', toString(number)), 'native', ?, NULL, ?
-FROM numbers(150)`, f.orgID, block, block)
+	mustExec(t, ctx, f.direct, `INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, url, updated_at, last_synced)
+SELECT concat('P-AMBIG-A-', repeat('x', 232), toString(number)), ?, 'github', concat('BULK-', toString(number)), 'bulk a', 1, 'started', '', ?, ?
+FROM numbers(150)`, f.orgID, early, early)
+	mustExec(t, ctx, f.direct, `INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, url, updated_at, last_synced)
+SELECT concat('P-AMBIG-B-', repeat('x', 232), toString(number)), ?, 'github', concat('BULK-', toString(number)), 'bulk b', 1, 'started', '', ?, ?
+FROM numbers(150)`, f.orgID, early, early)
+	mustExec(t, ctx, f.direct, `INSERT INTO team_project_ownership (org_id, provider, team_id, project_id, project_key, source, valid_from, valid_to, updated_at, last_synced)
+SELECT ?, 'github', 'TEAM-GITHUB', concat('P-AMBIG-A-', repeat('x', 232), toString(number)), concat('BULK-', toString(number)), 'native', ?, NULL, ?, ?
+FROM numbers(150)`, f.orgID, block, block, block)
 
 	// Also early, so the page holding the ambiguous block cannot be rescued
 	// by this project's own entity candidate.
-	mustExec(t, ctx, f.direct, `INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, url, updated_at) VALUES (?, ?, 'github', 'BEYOND-KEY', 'beyond', 1, 'started', '', ?)`,
-		"PROJ-BEYOND", f.orgID, early)
-	mustExec(t, ctx, f.direct, `INSERT INTO team_project_ownership (org_id, provider, team_id, project_id, project_key, source, valid_from, valid_to, updated_at) VALUES (?, 'github', 'TEAM-GITHUB', ?, 'BEYOND-KEY', 'native', ?, NULL, ?)`,
-		f.orgID, "PROJ-BEYOND", beyond, beyond)
+	mustExec(t, ctx, f.direct, `INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, url, updated_at, last_synced) VALUES (?, ?, 'github', 'BEYOND-KEY', 'beyond', 1, 'started', '', ?, ?)`,
+		"PROJ-BEYOND", f.orgID, early, early)
+	mustExec(t, ctx, f.direct, `INSERT INTO team_project_ownership (org_id, provider, team_id, project_id, project_key, source, valid_from, valid_to, updated_at, last_synced) VALUES (?, 'github', 'TEAM-GITHUB', ?, 'BEYOND-KEY', 'native', ?, NULL, ?, ?)`,
+		f.orgID, "PROJ-BEYOND", beyond, beyond, beyond)
 }
 
 func mustExec(t *testing.T, ctx context.Context, direct clickhousedriver.Conn, statement string, args ...any) {
@@ -946,13 +946,13 @@ func mustExec(t *testing.T, ctx context.Context, direct clickhousedriver.Conn, s
 // closure, so a live owner is never hidden by a simultaneous close.
 func subTiedOwnershipAssertionsResolveDeterministically(t *testing.T, ctx context.Context, fixture *ownershipFixture) {
 	at := ownershipLaterAssertion
-	mustExec(t, ctx, fixture.direct, `INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, url, updated_at) VALUES (?, ?, 'github', 'TIE-KEY', 'tie', 1, 'started', '', ?)`,
-		"PROJ-TIE", fixture.orgID, at)
+	mustExec(t, ctx, fixture.direct, `INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, url, updated_at, last_synced) VALUES (?, ?, 'github', 'TIE-KEY', 'tie', 1, 'started', '', ?, ?)`,
+		"PROJ-TIE", fixture.orgID, at, at)
 	// Same instant, same group after collapse; one closes, one leaves open.
-	mustExec(t, ctx, fixture.direct, `INSERT INTO team_project_ownership (org_id, provider, team_id, project_id, project_key, source, valid_from, valid_to, updated_at) VALUES (?, 'github', 'TEAM-GITHUB', 'ownership-row-closed', 'TIE-KEY', 'native', ?, ?, ?)`,
-		fixture.orgID, ownershipFirstSeen, ownershipLatestClose, at)
-	mustExec(t, ctx, fixture.direct, `INSERT INTO team_project_ownership (org_id, provider, team_id, project_id, project_key, source, valid_from, valid_to, updated_at) VALUES (?, 'github', 'TEAM-GITHUB', 'ownership-row-open', 'TIE-KEY', 'native', ?, NULL, ?)`,
-		fixture.orgID, ownershipFirstSeen, at)
+	mustExec(t, ctx, fixture.direct, `INSERT INTO team_project_ownership (org_id, provider, team_id, project_id, project_key, source, valid_from, valid_to, updated_at, last_synced) VALUES (?, 'github', 'TEAM-GITHUB', 'ownership-row-closed', 'TIE-KEY', 'native', ?, ?, ?, ?)`,
+		fixture.orgID, ownershipFirstSeen, ownershipLatestClose, at, at)
+	mustExec(t, ctx, fixture.direct, `INSERT INTO team_project_ownership (org_id, provider, team_id, project_id, project_key, source, valid_from, valid_to, updated_at, last_synced) VALUES (?, 'github', 'TEAM-GITHUB', 'ownership-row-open', 'TIE-KEY', 'native', ?, NULL, ?, ?)`,
+		fixture.orgID, ownershipFirstSeen, at, at)
 
 	tieEdge := devhealthsource.ProjectTeamRelationshipIDForTest(t, "github", "PROJ-TIE", "TEAM-GITHUB", "native")
 	for run := 0; run < 8; run++ {
@@ -984,18 +984,18 @@ func subAmbiguityGuardIsScopedToOneOrganization(t *testing.T, ctx context.Contex
 
 	// The OTHER organization's project and ownership, sharing this
 	// organization's provider and project_key.
-	mustExec(t, ctx, fixture.direct, `INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, url, updated_at) VALUES (?, ?, 'github', 'CROSS-ORG-KEY', 'other org project', 1, 'started', '', ?)`,
-		"PROJ-OTHER-ORG", otherOrg, at)
-	mustExec(t, ctx, fixture.direct, `INSERT INTO teams (id, name, description, updated_at, org_id, provider, native_team_key, project_keys, is_active) VALUES (?, ?, '', ?, ?, 'github', ?, ?, 1)`,
-		"TEAM-OTHER-ORG", "other org team", at, otherOrg, "TEAM-OTHER-ORG", []string{})
-	mustExec(t, ctx, fixture.direct, `INSERT INTO team_project_ownership (org_id, provider, team_id, project_id, project_key, source, valid_from, valid_to, updated_at) VALUES (?, 'github', 'TEAM-OTHER-ORG', ?, 'CROSS-ORG-KEY', 'native', ?, NULL, ?)`,
-		otherOrg, "PROJ-OTHER-ORG", ownershipFirstSeen, at)
+	mustExec(t, ctx, fixture.direct, `INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, url, updated_at, last_synced) VALUES (?, ?, 'github', 'CROSS-ORG-KEY', 'other org project', 1, 'started', '', ?, ?)`,
+		"PROJ-OTHER-ORG", otherOrg, at, at)
+	mustExec(t, ctx, fixture.direct, `INSERT INTO teams (id, name, description, updated_at, org_id, provider, native_team_key, project_keys, is_active, last_synced) VALUES (?, ?, '', ?, ?, 'github', ?, ?, 1, ?)`,
+		"TEAM-OTHER-ORG", "other org team", at, otherOrg, "TEAM-OTHER-ORG", []string{}, at)
+	mustExec(t, ctx, fixture.direct, `INSERT INTO team_project_ownership (org_id, provider, team_id, project_id, project_key, source, valid_from, valid_to, updated_at, last_synced) VALUES (?, 'github', 'TEAM-OTHER-ORG', ?, 'CROSS-ORG-KEY', 'native', ?, NULL, ?, ?)`,
+		otherOrg, "PROJ-OTHER-ORG", ownershipFirstSeen, at, at)
 
 	// This organization's own project under the SAME (provider, project_key).
-	mustExec(t, ctx, fixture.direct, `INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, url, updated_at) VALUES (?, ?, 'github', 'CROSS-ORG-KEY', 'this org project', 1, 'started', '', ?)`,
-		"PROJ-THIS-ORG", fixture.orgID, at)
-	mustExec(t, ctx, fixture.direct, `INSERT INTO team_project_ownership (org_id, provider, team_id, project_id, project_key, source, valid_from, valid_to, updated_at) VALUES (?, 'github', 'TEAM-GITHUB', ?, 'CROSS-ORG-KEY', 'native', ?, NULL, ?)`,
-		fixture.orgID, "PROJ-THIS-ORG", ownershipFirstSeen, at)
+	mustExec(t, ctx, fixture.direct, `INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, url, updated_at, last_synced) VALUES (?, ?, 'github', 'CROSS-ORG-KEY', 'this org project', 1, 'started', '', ?, ?)`,
+		"PROJ-THIS-ORG", fixture.orgID, at, at)
+	mustExec(t, ctx, fixture.direct, `INSERT INTO team_project_ownership (org_id, provider, team_id, project_id, project_key, source, valid_from, valid_to, updated_at, last_synced) VALUES (?, 'github', 'TEAM-GITHUB', ?, 'CROSS-ORG-KEY', 'native', ?, NULL, ?, ?)`,
+		fixture.orgID, "PROJ-THIS-ORG", ownershipFirstSeen, at, at)
 
 	// CHAOS-4542: the row above is id-shaped, so it resolves without ever
 	// consulting a key and would survive a broken ambiguity window. This
@@ -1004,8 +1004,8 @@ func subAmbiguityGuardIsScopedToOneOrganization(t *testing.T, ctx context.Contex
 	// the window counted the other organization's project too, the count
 	// would be two, the key scope row would not be emitted at all, and this
 	// edge would vanish with no error anywhere.
-	mustExec(t, ctx, fixture.direct, `INSERT INTO team_project_ownership (org_id, provider, team_id, project_id, project_key, source, valid_from, valid_to, updated_at) VALUES (?, 'github', 'TEAM-GITLAB', 'CROSS-ORG-KEY', 'CROSS-ORG-KEY', 'native', ?, NULL, ?)`,
-		fixture.orgID, ownershipFirstSeen, at)
+	mustExec(t, ctx, fixture.direct, `INSERT INTO team_project_ownership (org_id, provider, team_id, project_id, project_key, source, valid_from, valid_to, updated_at, last_synced) VALUES (?, 'github', 'TEAM-GITLAB', 'CROSS-ORG-KEY', 'CROSS-ORG-KEY', 'native', ?, NULL, ?, ?)`,
+		fixture.orgID, ownershipFirstSeen, at, at)
 
 	batch := fixture.project(t, ctx)
 	for _, wantEdge := range []string{
@@ -1238,18 +1238,18 @@ func (f *ownershipFixture) seedOversizedAmbiguousBlock(t *testing.T, ctx context
 	// test would converge for the wrong reason.
 	const keys = 5200
 	for _, half := range []string{"A", "B"} {
-		mustExec(t, ctx, f.direct, `INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, url, updated_at)
-SELECT concat('P-BOUND-`+half+`-', repeat('x', 232), toString(number)), ?, 'github', concat('BOUND-', toString(number)), 'bulk', 1, 'started', '', ?
-FROM numbers(?)`, f.orgID, early, uint64(keys))
+		mustExec(t, ctx, f.direct, `INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, url, updated_at, last_synced)
+SELECT concat('P-BOUND-`+half+`-', repeat('x', 232), toString(number)), ?, 'github', concat('BOUND-', toString(number)), 'bulk', 1, 'started', '', ?, ?
+FROM numbers(?)`, f.orgID, early, early, uint64(keys))
 	}
-	mustExec(t, ctx, f.direct, `INSERT INTO team_project_ownership (org_id, provider, team_id, project_id, project_key, source, valid_from, valid_to, updated_at)
-SELECT ?, 'github', 'TEAM-GITHUB', concat('P-BOUND-A-', repeat('x', 232), toString(number)), concat('BOUND-', toString(number)), 'native', ?, NULL, ?
-FROM numbers(?)`, f.orgID, block, block, uint64(keys))
+	mustExec(t, ctx, f.direct, `INSERT INTO team_project_ownership (org_id, provider, team_id, project_id, project_key, source, valid_from, valid_to, updated_at, last_synced)
+SELECT ?, 'github', 'TEAM-GITHUB', concat('P-BOUND-A-', repeat('x', 232), toString(number)), concat('BOUND-', toString(number)), 'native', ?, NULL, ?, ?
+FROM numbers(?)`, f.orgID, block, block, block, uint64(keys))
 
-	mustExec(t, ctx, f.direct, `INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, url, updated_at) VALUES (?, ?, 'github', 'PAST-BOUND-KEY', 'past bound', 1, 'started', '', ?)`,
-		"PROJ-PAST-BOUND", f.orgID, early)
-	mustExec(t, ctx, f.direct, `INSERT INTO team_project_ownership (org_id, provider, team_id, project_id, project_key, source, valid_from, valid_to, updated_at) VALUES (?, 'github', 'TEAM-GITHUB', ?, 'PAST-BOUND-KEY', 'native', ?, NULL, ?)`,
-		f.orgID, "PROJ-PAST-BOUND", beyond, beyond)
+	mustExec(t, ctx, f.direct, `INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, url, updated_at, last_synced) VALUES (?, ?, 'github', 'PAST-BOUND-KEY', 'past bound', 1, 'started', '', ?, ?)`,
+		"PROJ-PAST-BOUND", f.orgID, early, early)
+	mustExec(t, ctx, f.direct, `INSERT INTO team_project_ownership (org_id, provider, team_id, project_id, project_key, source, valid_from, valid_to, updated_at, last_synced) VALUES (?, 'github', 'TEAM-GITHUB', ?, 'PAST-BOUND-KEY', 'native', ?, NULL, ?, ?)`,
+		f.orgID, "PROJ-PAST-BOUND", beyond, beyond, beyond)
 }
 
 // subTwoIDSpaceRowsYieldExactlyOneEdge is the CHAOS-4542 wedge case, and the
@@ -1276,14 +1276,14 @@ FROM numbers(?)`, f.orgID, block, block, uint64(keys))
 func subTwoIDSpaceRowsYieldExactlyOneEdge(t *testing.T, ctx context.Context, fixture *ownershipFixture) {
 	const projectID = "PROJ-DUAL-SPACE"
 	const projectKey = "DUAL-KEY"
-	mustExec(t, ctx, fixture.direct, `INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, url, updated_at) VALUES (?, ?, 'github', ?, ?, 1, 'started', '', ?)`,
-		projectID, fixture.orgID, projectKey, projectID+" name", ownershipLaterAssertion)
+	mustExec(t, ctx, fixture.direct, `INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, url, updated_at, last_synced) VALUES (?, ?, 'github', ?, ?, 1, 'started', '', ?, ?)`,
+		projectID, fixture.orgID, projectKey, projectID+" name", ownershipLaterAssertion, ownershipLaterAssertion)
 	// Key-shaped: project_id holds the project KEY (the legacy/GitLab shape).
-	mustExec(t, ctx, fixture.direct, `INSERT INTO team_project_ownership (org_id, provider, team_id, project_id, project_key, source, valid_from, valid_to, updated_at) VALUES (?, 'github', 'TEAM-GITHUB', ?, ?, 'native', ?, NULL, ?)`,
-		fixture.orgID, projectKey, projectKey, ownershipFirstSeen, ownershipLaterAssertion)
+	mustExec(t, ctx, fixture.direct, `INSERT INTO team_project_ownership (org_id, provider, team_id, project_id, project_key, source, valid_from, valid_to, updated_at, last_synced) VALUES (?, 'github', 'TEAM-GITHUB', ?, ?, 'native', ?, NULL, ?, ?)`,
+		fixture.orgID, projectKey, projectKey, ownershipFirstSeen, ownershipLaterAssertion, ownershipLaterAssertion)
 	// UUID-shaped: project_id holds projects.id (what CHAOS-4530 writes).
-	mustExec(t, ctx, fixture.direct, `INSERT INTO team_project_ownership (org_id, provider, team_id, project_id, project_key, source, valid_from, valid_to, updated_at) VALUES (?, 'github', 'TEAM-GITHUB', ?, ?, 'native', ?, NULL, ?)`,
-		fixture.orgID, projectID, projectKey, ownershipFirstSeen, ownershipLaterAssertion)
+	mustExec(t, ctx, fixture.direct, `INSERT INTO team_project_ownership (org_id, provider, team_id, project_id, project_key, source, valid_from, valid_to, updated_at, last_synced) VALUES (?, 'github', 'TEAM-GITHUB', ?, ?, 'native', ?, NULL, ?, ?)`,
+		fixture.orgID, projectID, projectKey, ownershipFirstSeen, ownershipLaterAssertion, ownershipLaterAssertion)
 
 	batch := fixture.project(t, ctx)
 
@@ -1335,15 +1335,15 @@ func subEmptyKeyProjectsEachKeepTheirOwnEdge(t *testing.T, ctx context.Context, 
 		"6241316a-85be-42ce-b243-8e41f2b18c8d",
 		"7c1f0b52-0d33-4a7e-9f21-1b6a5d0e4c77",
 	}
-	mustExec(t, ctx, fixture.direct, `INSERT INTO teams (id, name, description, updated_at, org_id, provider, native_team_key, project_keys, is_active) VALUES (?, ?, '', ?, ?, 'linear', ?, [], 1)`,
-		teamID, teamID+" name", ownershipLaterAssertion, fixture.orgID, teamID)
+	mustExec(t, ctx, fixture.direct, `INSERT INTO teams (id, name, description, updated_at, org_id, provider, native_team_key, project_keys, is_active, last_synced) VALUES (?, ?, '', ?, ?, 'linear', ?, [], 1, ?)`,
+		teamID, teamID+" name", ownershipLaterAssertion, fixture.orgID, teamID, ownershipLaterAssertion)
 	for _, projectID := range projectIDs {
 		// NULL project_key on BOTH rows: the real Linear shape after
 		// CHAOS-4530, not an empty string standing in for it.
-		mustExec(t, ctx, fixture.direct, `INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, url, updated_at) VALUES (?, ?, 'linear', NULL, ?, 1, 'started', '', ?)`,
-			projectID, fixture.orgID, projectID+" name", ownershipLaterAssertion)
-		mustExec(t, ctx, fixture.direct, `INSERT INTO team_project_ownership (org_id, provider, team_id, project_id, project_key, source, valid_from, valid_to, updated_at) VALUES (?, 'linear', ?, ?, NULL, 'native', ?, NULL, ?)`,
-			fixture.orgID, teamID, projectID, ownershipFirstSeen, ownershipLaterAssertion)
+		mustExec(t, ctx, fixture.direct, `INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, url, updated_at, last_synced) VALUES (?, ?, 'linear', NULL, ?, 1, 'started', '', ?, ?)`,
+			projectID, fixture.orgID, projectID+" name", ownershipLaterAssertion, ownershipLaterAssertion)
+		mustExec(t, ctx, fixture.direct, `INSERT INTO team_project_ownership (org_id, provider, team_id, project_id, project_key, source, valid_from, valid_to, updated_at, last_synced) VALUES (?, 'linear', ?, ?, NULL, 'native', ?, NULL, ?, ?)`,
+			fixture.orgID, teamID, projectID, ownershipFirstSeen, ownershipLaterAssertion, ownershipLaterAssertion)
 	}
 
 	batch := fixture.project(t, ctx)
@@ -1425,17 +1425,17 @@ func subRetractsAnEdgeWhoseKeyBecomesAmbiguous(t *testing.T, ctx context.Context
 	at := ownershipLaterAssertion.Add(72 * time.Hour)
 	// GitLab-shaped: the key is in project_id AND project_key, and while it
 	// names exactly one project both arms resolve it.
-	mustExec(t, ctx, fixture.direct, `INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, url, updated_at) VALUES (?, ?, 'github', ?, 'retract me', 1, 'started', '', ?)`,
-		"PROJ-RETRACT-KEY", fixture.orgID, "RETRACT-KEY", at)
-	mustExec(t, ctx, fixture.direct, `INSERT INTO team_project_ownership (org_id, provider, team_id, project_id, project_key, source, valid_from, valid_to, updated_at) VALUES (?, 'github', 'TEAM-GITHUB', ?, ?, 'native', ?, NULL, ?)`,
-		fixture.orgID, "RETRACT-KEY", "RETRACT-KEY", ownershipFirstSeen, at)
+	mustExec(t, ctx, fixture.direct, `INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, url, updated_at, last_synced) VALUES (?, ?, 'github', ?, 'retract me', 1, 'started', '', ?, ?)`,
+		"PROJ-RETRACT-KEY", fixture.orgID, "RETRACT-KEY", at, at)
+	mustExec(t, ctx, fixture.direct, `INSERT INTO team_project_ownership (org_id, provider, team_id, project_id, project_key, source, valid_from, valid_to, updated_at, last_synced) VALUES (?, 'github', 'TEAM-GITHUB', ?, ?, 'native', ?, NULL, ?, ?)`,
+		fixture.orgID, "RETRACT-KEY", "RETRACT-KEY", ownershipFirstSeen, at, at)
 	// The CONTROL rides the same ticks: an ordinary project whose ownership
 	// is untouched by any of this. Retracting everything is the cheapest way
 	// to pass the assertions below, and this is what refuses it.
-	mustExec(t, ctx, fixture.direct, `INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, url, updated_at) VALUES (?, ?, 'github', ?, 'keep me', 1, 'started', '', ?)`,
-		"PROJ-KEEP", fixture.orgID, "KEEP-KEY", at)
-	mustExec(t, ctx, fixture.direct, `INSERT INTO team_project_ownership (org_id, provider, team_id, project_id, project_key, source, valid_from, valid_to, updated_at) VALUES (?, 'github', 'TEAM-GITHUB', ?, ?, 'native', ?, NULL, ?)`,
-		fixture.orgID, "PROJ-KEEP", "KEEP-KEY", ownershipFirstSeen, at)
+	mustExec(t, ctx, fixture.direct, `INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, url, updated_at, last_synced) VALUES (?, ?, 'github', ?, 'keep me', 1, 'started', '', ?, ?)`,
+		"PROJ-KEEP", fixture.orgID, "KEEP-KEY", at, at)
+	mustExec(t, ctx, fixture.direct, `INSERT INTO team_project_ownership (org_id, provider, team_id, project_id, project_key, source, valid_from, valid_to, updated_at, last_synced) VALUES (?, 'github', 'TEAM-GITHUB', ?, ?, 'native', ?, NULL, ?, ?)`,
+		fixture.orgID, "PROJ-KEEP", "KEEP-KEY", ownershipFirstSeen, at, at)
 
 	edge := devhealthsource.ProjectTeamRelationshipIDForTest(t, "github", "PROJ-RETRACT-KEY", "TEAM-GITHUB", "native")
 	control := devhealthsource.ProjectTeamRelationshipIDForTest(t, "github", "PROJ-KEEP", "TEAM-GITHUB", "native")
@@ -1447,8 +1447,8 @@ func subRetractsAnEdgeWhoseKeyBecomesAmbiguous(t *testing.T, ctx context.Context
 
 	// THE ONLY MUTATION: a second project starts answering to the same key.
 	// team_project_ownership is not touched at all -- that is the point.
-	mustExec(t, ctx, fixture.direct, `INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, url, updated_at) VALUES (?, ?, 'github', ?, 'the collision', 1, 'started', '', ?)`,
-		"PROJ-RETRACT-OTHER", fixture.orgID, "RETRACT-KEY", at.Add(time.Hour))
+	mustExec(t, ctx, fixture.direct, `INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, url, updated_at, last_synced) VALUES (?, ?, 'github', ?, 'the collision', 1, 'started', '', ?, ?)`,
+		"PROJ-RETRACT-OTHER", fixture.orgID, "RETRACT-KEY", at.Add(time.Hour), at.Add(time.Hour))
 
 	cursor, ok = drainUntil(t, ctx, fixture, cursor, func(b contextfabric.ProjectionBatch) bool { return hasTombstone(b, edge) })
 	if !ok {
@@ -1496,20 +1496,20 @@ func subRetractsAnEdgeWhoseKeyBecomesAmbiguous(t *testing.T, ctx context.Context
 // never an edge here".
 func subRetractsAnEdgeWhoseAmbiguousKeyArrivesViaProjectRef(t *testing.T, ctx context.Context, fixture *ownershipFixture) {
 	at := ownershipLaterAssertion.Add(72 * time.Hour)
-	mustExec(t, ctx, fixture.direct, `INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, url, updated_at) VALUES (?, ?, 'github', ?, 'retract me via ref', 1, 'started', '', ?)`,
-		"PROJ-RETRACT-REF", fixture.orgID, "RETRACT-REF-KEY", at)
+	mustExec(t, ctx, fixture.direct, `INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, url, updated_at, last_synced) VALUES (?, ?, 'github', ?, 'retract me via ref', 1, 'started', '', ?, ?)`,
+		"PROJ-RETRACT-REF", fixture.orgID, "RETRACT-REF-KEY", at, at)
 	// project_key NULL on purpose: the row's ONLY tie to the project is
 	// project_id, which carries the key-shaped value, exactly the GitLab
 	// shape readers.ProjectOwnershipJoinColumn's own doc comment describes.
-	mustExec(t, ctx, fixture.direct, `INSERT INTO team_project_ownership (org_id, provider, team_id, project_id, project_key, source, valid_from, valid_to, updated_at) VALUES (?, 'github', 'TEAM-GITHUB', ?, NULL, 'native', ?, NULL, ?)`,
-		fixture.orgID, "RETRACT-REF-KEY", ownershipFirstSeen, at)
+	mustExec(t, ctx, fixture.direct, `INSERT INTO team_project_ownership (org_id, provider, team_id, project_id, project_key, source, valid_from, valid_to, updated_at, last_synced) VALUES (?, 'github', 'TEAM-GITHUB', ?, NULL, 'native', ?, NULL, ?, ?)`,
+		fixture.orgID, "RETRACT-REF-KEY", ownershipFirstSeen, at, at)
 	// The CONTROL rides the same ticks: an ordinary, unambiguous project_id
 	// match with the same NULL-project_key shape, so a false-positive fix
 	// that started matching every empty-project_key row shows up here.
-	mustExec(t, ctx, fixture.direct, `INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, url, updated_at) VALUES (?, ?, 'github', ?, 'keep me too', 1, 'started', '', ?)`,
-		"PROJ-KEEP-REF", fixture.orgID, "KEEP-REF-KEY", at)
-	mustExec(t, ctx, fixture.direct, `INSERT INTO team_project_ownership (org_id, provider, team_id, project_id, project_key, source, valid_from, valid_to, updated_at) VALUES (?, 'github', 'TEAM-GITHUB', ?, NULL, 'native', ?, NULL, ?)`,
-		fixture.orgID, "PROJ-KEEP-REF", ownershipFirstSeen, at)
+	mustExec(t, ctx, fixture.direct, `INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, url, updated_at, last_synced) VALUES (?, ?, 'github', ?, 'keep me too', 1, 'started', '', ?, ?)`,
+		"PROJ-KEEP-REF", fixture.orgID, "KEEP-REF-KEY", at, at)
+	mustExec(t, ctx, fixture.direct, `INSERT INTO team_project_ownership (org_id, provider, team_id, project_id, project_key, source, valid_from, valid_to, updated_at, last_synced) VALUES (?, 'github', 'TEAM-GITHUB', ?, NULL, 'native', ?, NULL, ?, ?)`,
+		fixture.orgID, "PROJ-KEEP-REF", ownershipFirstSeen, at, at)
 
 	edge := devhealthsource.ProjectTeamRelationshipIDForTest(t, "github", "PROJ-RETRACT-REF", "TEAM-GITHUB", "native")
 	control := devhealthsource.ProjectTeamRelationshipIDForTest(t, "github", "PROJ-KEEP-REF", "TEAM-GITHUB", "native")
@@ -1521,8 +1521,8 @@ func subRetractsAnEdgeWhoseAmbiguousKeyArrivesViaProjectRef(t *testing.T, ctx co
 
 	// THE ONLY MUTATION: a second project starts answering to the same key.
 	// team_project_ownership is not touched at all.
-	mustExec(t, ctx, fixture.direct, `INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, url, updated_at) VALUES (?, ?, 'github', ?, 'the collision', 1, 'started', '', ?)`,
-		"PROJ-RETRACT-REF-OTHER", fixture.orgID, "RETRACT-REF-KEY", at.Add(time.Hour))
+	mustExec(t, ctx, fixture.direct, `INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, url, updated_at, last_synced) VALUES (?, ?, 'github', ?, 'the collision', 1, 'started', '', ?, ?)`,
+		"PROJ-RETRACT-REF-OTHER", fixture.orgID, "RETRACT-REF-KEY", at.Add(time.Hour), at.Add(time.Hour))
 
 	cursor, ok = drainUntil(t, ctx, fixture, cursor, func(b contextfabric.ProjectionBatch) bool { return hasTombstone(b, edge) })
 	if !ok {
@@ -1562,12 +1562,12 @@ func subRetractsAnEdgeWhoseAmbiguousKeyArrivesViaProjectRef(t *testing.T, ctx co
 // winner.
 func subRetractsAnEdgeWhoseIdentityStartsConflicting(t *testing.T, ctx context.Context, fixture *ownershipFixture) {
 	at := ownershipLaterAssertion.Add(72 * time.Hour)
-	mustExec(t, ctx, fixture.direct, `INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, url, updated_at) VALUES (?, ?, 'github', '', 'the id side', 1, 'started', '', ?)`,
-		"PROJ-CONFLICT-A", fixture.orgID, at)
+	mustExec(t, ctx, fixture.direct, `INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, url, updated_at, last_synced) VALUES (?, ?, 'github', '', 'the id side', 1, 'started', '', ?, ?)`,
+		"PROJ-CONFLICT-A", fixture.orgID, at, at)
 	// project_key names nothing yet, so only the id arm resolves and the edge
 	// is clean.
-	mustExec(t, ctx, fixture.direct, `INSERT INTO team_project_ownership (org_id, provider, team_id, project_id, project_key, source, valid_from, valid_to, updated_at) VALUES (?, 'github', 'TEAM-GITHUB', ?, ?, 'native', ?, NULL, ?)`,
-		fixture.orgID, "PROJ-CONFLICT-A", "CONFLICT-KEY", ownershipFirstSeen, at)
+	mustExec(t, ctx, fixture.direct, `INSERT INTO team_project_ownership (org_id, provider, team_id, project_id, project_key, source, valid_from, valid_to, updated_at, last_synced) VALUES (?, 'github', 'TEAM-GITHUB', ?, ?, 'native', ?, NULL, ?, ?)`,
+		fixture.orgID, "PROJ-CONFLICT-A", "CONFLICT-KEY", ownershipFirstSeen, at, at)
 
 	edge := devhealthsource.ProjectTeamRelationshipIDForTest(t, "github", "PROJ-CONFLICT-A", "TEAM-GITHUB", "native")
 	cursor, ok := drainUntil(t, ctx, fixture, "", func(b contextfabric.ProjectionBatch) bool { return hasRelationship(b, edge) })
@@ -1577,8 +1577,8 @@ func subRetractsAnEdgeWhoseIdentityStartsConflicting(t *testing.T, ctx context.C
 
 	// THE ONLY MUTATION: a DIFFERENT project starts answering to the key this
 	// ownership row carries. The row itself is untouched.
-	mustExec(t, ctx, fixture.direct, `INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, url, updated_at) VALUES (?, ?, 'github', ?, 'the key side', 1, 'started', '', ?)`,
-		"PROJ-CONFLICT-B", fixture.orgID, "CONFLICT-KEY", at.Add(time.Hour))
+	mustExec(t, ctx, fixture.direct, `INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, url, updated_at, last_synced) VALUES (?, ?, 'github', ?, 'the key side', 1, 'started', '', ?, ?)`,
+		"PROJ-CONFLICT-B", fixture.orgID, "CONFLICT-KEY", at.Add(time.Hour), at.Add(time.Hour))
 
 	if _, ok = drainUntil(t, ctx, fixture, cursor, func(b contextfabric.ProjectionBatch) bool { return hasTombstone(b, edge) }); !ok {
 		t.Fatalf("no incremental tick retracted %q after its project_id and project_key started naming different projects; the edge the producer will no longer assert is still in the graph", edge)
@@ -1596,15 +1596,15 @@ func subRetractsAnEdgeWhoseIdentityStartsConflicting(t *testing.T, ctx context.C
 // churn rather than of healing.
 func subRetractionIsIdempotentAcrossAReRun(t *testing.T, ctx context.Context, fixture *ownershipFixture) {
 	at := ownershipLaterAssertion.Add(72 * time.Hour)
-	mustExec(t, ctx, fixture.direct, `INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, url, updated_at) VALUES (?, ?, 'github', ?, 'one', 1, 'started', '', ?)`,
-		"PROJ-IDEMPOTENT-A", fixture.orgID, "IDEMPOTENT-KEY", at)
-	mustExec(t, ctx, fixture.direct, `INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, url, updated_at) VALUES (?, ?, 'github', ?, 'two', 1, 'started', '', ?)`,
-		"PROJ-IDEMPOTENT-B", fixture.orgID, "IDEMPOTENT-KEY", at)
+	mustExec(t, ctx, fixture.direct, `INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, url, updated_at, last_synced) VALUES (?, ?, 'github', ?, 'one', 1, 'started', '', ?, ?)`,
+		"PROJ-IDEMPOTENT-A", fixture.orgID, "IDEMPOTENT-KEY", at, at)
+	mustExec(t, ctx, fixture.direct, `INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, url, updated_at, last_synced) VALUES (?, ?, 'github', ?, 'two', 1, 'started', '', ?, ?)`,
+		"PROJ-IDEMPOTENT-B", fixture.orgID, "IDEMPOTENT-KEY", at, at)
 	// Already ambiguous when this row arrives: the NEVER-PROJECTED ordering.
 	// The retraction must still be emitted (the producer cannot know it is
 	// unnecessary) and must still be a no-op.
-	mustExec(t, ctx, fixture.direct, `INSERT INTO team_project_ownership (org_id, provider, team_id, project_id, project_key, source, valid_from, valid_to, updated_at) VALUES (?, 'github', 'TEAM-GITHUB', ?, ?, 'native', ?, NULL, ?)`,
-		fixture.orgID, "IDEMPOTENT-KEY", "IDEMPOTENT-KEY", ownershipFirstSeen, at)
+	mustExec(t, ctx, fixture.direct, `INSERT INTO team_project_ownership (org_id, provider, team_id, project_id, project_key, source, valid_from, valid_to, updated_at, last_synced) VALUES (?, 'github', 'TEAM-GITHUB', ?, ?, 'native', ?, NULL, ?, ?)`,
+		fixture.orgID, "IDEMPOTENT-KEY", "IDEMPOTENT-KEY", ownershipFirstSeen, at, at)
 
 	edge := devhealthsource.ProjectTeamRelationshipIDForTest(t, "github", "PROJ-IDEMPOTENT-A", "TEAM-GITHUB", "native")
 
@@ -1784,16 +1784,16 @@ func subTwoGroupsSharingAProjectIDGetDistinctCursorKeys(t *testing.T, ctx contex
 	at := ownershipLaterAssertion.Add(96 * time.Hour)
 	// ONE team for both arms: the parent key omits provider, so the pair must
 	// share project id, team and source to collide on it.
-	mustExec(t, ctx, fixture.direct, `INSERT INTO teams (id, name, description, updated_at, org_id, provider, native_team_key, project_keys, is_active) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-		"TEAM-SHARED", "shared", "", at, fixture.orgID, "github", "TEAM-SHARED", []string{}, uint8(1))
-	mustExec(t, ctx, fixture.direct, `INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, url, updated_at) VALUES (?, ?, 'github', ?, 'gh', 1, 'started', '', ?)`,
-		"SHARED-ID", fixture.orgID, "GH-KEY", at)
-	mustExec(t, ctx, fixture.direct, `INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, url, updated_at) VALUES (?, ?, 'gitlab', ?, 'gl', 1, 'started', '', ?)`,
-		"SHARED-ID", fixture.orgID, "GL-KEY", at)
-	mustExec(t, ctx, fixture.direct, `INSERT INTO team_project_ownership (org_id, provider, team_id, project_id, project_key, source, valid_from, valid_to, updated_at) VALUES (?, 'github', 'TEAM-SHARED', ?, ?, 'native', ?, NULL, ?)`,
-		fixture.orgID, "SHARED-ID", "GH-KEY", ownershipFirstSeen, at)
-	mustExec(t, ctx, fixture.direct, `INSERT INTO team_project_ownership (org_id, provider, team_id, project_id, project_key, source, valid_from, valid_to, updated_at) VALUES (?, 'gitlab', 'TEAM-SHARED', ?, ?, 'native', ?, NULL, ?)`,
-		fixture.orgID, "SHARED-ID", "GL-KEY", ownershipFirstSeen, at)
+	mustExec(t, ctx, fixture.direct, `INSERT INTO teams (id, name, description, updated_at, org_id, provider, native_team_key, project_keys, is_active, last_synced) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		"TEAM-SHARED", "shared", "", at, fixture.orgID, "github", "TEAM-SHARED", []string{}, uint8(1), at)
+	mustExec(t, ctx, fixture.direct, `INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, url, updated_at, last_synced) VALUES (?, ?, 'github', ?, 'gh', 1, 'started', '', ?, ?)`,
+		"SHARED-ID", fixture.orgID, "GH-KEY", at, at)
+	mustExec(t, ctx, fixture.direct, `INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, url, updated_at, last_synced) VALUES (?, ?, 'gitlab', ?, 'gl', 1, 'started', '', ?, ?)`,
+		"SHARED-ID", fixture.orgID, "GL-KEY", at, at)
+	mustExec(t, ctx, fixture.direct, `INSERT INTO team_project_ownership (org_id, provider, team_id, project_id, project_key, source, valid_from, valid_to, updated_at, last_synced) VALUES (?, 'github', 'TEAM-SHARED', ?, ?, 'native', ?, NULL, ?, ?)`,
+		fixture.orgID, "SHARED-ID", "GH-KEY", ownershipFirstSeen, at, at)
+	mustExec(t, ctx, fixture.direct, `INSERT INTO team_project_ownership (org_id, provider, team_id, project_id, project_key, source, valid_from, valid_to, updated_at, last_synced) VALUES (?, 'gitlab', 'TEAM-SHARED', ?, ?, 'native', ?, NULL, ?, ?)`,
+		fixture.orgID, "SHARED-ID", "GL-KEY", ownershipFirstSeen, at, at)
 
 	// The keys must now differ. This is the property the fix delivers, and on
 	// the parent these two strings were identical.

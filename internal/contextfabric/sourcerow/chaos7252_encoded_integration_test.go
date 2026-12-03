@@ -102,7 +102,7 @@ func seed7252(t *testing.T, ctx context.Context, direct clickhousedriver.Conn) {
 			('jira:L:M', 'jira:N', 'blocks', 'Collider', %[1]s, '%[2]s'),
 			('pct%%3A:1', 'pct%%25', 'relates_to', 'Percent ids', %[1]s, '%[2]s'),
 			('jira:A:B', 'jira:C', 'blocks', 'FOREIGN dependency', %[1]s, '%[3]s')`, now7252, org, foreign),
-		fmt.Sprintf(`INSERT INTO teams (id, name, updated_at, org_id, provider, is_active) VALUES ('ari:cloud:identity::team/1', 'Team ARI', %[1]s, '%[2]s', 'jira', 1), ('cloud:identity::team/1', 'Team shifted', %[1]s, '%[2]s', 'jira', 1), ('gl:full.chaos', 'Full Chaos', %[1]s, '%[2]s', 'gitlab', 1)`, now7252, org),
+		fmt.Sprintf(`INSERT INTO teams (id, name, updated_at, org_id, provider, is_active, last_synced) VALUES ('ari:cloud:identity::team/1', 'Team ARI', %[1]s, '%[2]s', 'jira', 1, %[1]s), ('cloud:identity::team/1', 'Team shifted', %[1]s, '%[2]s', 'jira', 1, %[1]s), ('gl:full.chaos', 'Full Chaos', %[1]s, '%[2]s', 'gitlab', 1, %[1]s)`, now7252, org),
 		fmt.Sprintf(`INSERT INTO work_item_team_attributions (org_id, repo_id, work_item_id, team_id, source, is_primary, confidence, computed_at) VALUES
 			('%[1]s', '00000000-0000-0000-0000-000000000000', 'jira:ABC-1', 'ari:cloud:identity::team/1', 'native_team', 1, 'high', %[2]s),
 			('%[1]s', '00000000-0000-0000-0000-000000000000', 'jira:ABC-1:ari', 'cloud:identity::team/1', 'issue_project', 1, 'medium', %[2]s),
@@ -122,8 +122,8 @@ func seed7252(t *testing.T, ctx context.Context, direct clickhousedriver.Conn) {
 		// ownership row names it by id and the first project by key: that
 		// group has no row that can assert, so the projector retracts it and
 		// no ref is minted or readable.
-		fmt.Sprintf(`INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, url, updated_at) VALUES ('%[1]s:gitlab:71133891', '%[1]s', 'gitlab', 'full.chaos/chaos-ops', 'chaos-ops', 1, 'active', 'https://gitlab.com/full.chaos/chaos-ops', %[2]s), ('%[1]s:gitlab:2', '%[1]s', 'gitlab', 'full.chaos/other', 'other', 1, 'active', 'https://gitlab.com/full.chaos/other', %[2]s)`, org, now7252),
-		fmt.Sprintf(`INSERT INTO team_project_ownership (org_id, provider, team_id, project_id, project_key, source, valid_from, updated_at) VALUES ('%[1]s', 'gitlab', 'gl:full.chaos', 'full.chaos/chaos-ops', 'full.chaos/chaos-ops', 'native', %[2]s, %[2]s), ('%[1]s', 'gitlab', 'gl:full.chaos', 'full.chaos/chaos-ops', 'full.chaos/chaos-ops', 'manual', %[2]s, %[2]s), ('%[1]s', 'gitlab', 'gl:full.chaos', '%[1]s:gitlab:2', 'full.chaos/chaos-ops', 'manual', %[2]s, %[2]s)`, org, now7252),
+		fmt.Sprintf(`INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, url, updated_at, last_synced) VALUES ('%[1]s:gitlab:71133891', '%[1]s', 'gitlab', 'full.chaos/chaos-ops', 'chaos-ops', 1, 'active', 'https://gitlab.com/full.chaos/chaos-ops', %[2]s, %[2]s), ('%[1]s:gitlab:2', '%[1]s', 'gitlab', 'full.chaos/other', 'other', 1, 'active', 'https://gitlab.com/full.chaos/other', %[2]s, %[2]s)`, org, now7252),
+		fmt.Sprintf(`INSERT INTO team_project_ownership (org_id, provider, team_id, project_id, project_key, source, valid_from, updated_at, last_synced) VALUES ('%[1]s', 'gitlab', 'gl:full.chaos', 'full.chaos/chaos-ops', 'full.chaos/chaos-ops', 'native', %[2]s, %[2]s, %[2]s), ('%[1]s', 'gitlab', 'gl:full.chaos', 'full.chaos/chaos-ops', 'full.chaos/chaos-ops', 'manual', %[2]s, %[2]s, %[2]s), ('%[1]s', 'gitlab', 'gl:full.chaos', '%[1]s:gitlab:2', 'full.chaos/chaos-ops', 'manual', %[2]s, %[2]s, %[2]s)`, org, now7252),
 	} {
 		exec(t, ctx, direct, statement)
 	}

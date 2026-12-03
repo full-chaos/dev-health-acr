@@ -32,15 +32,15 @@ func seedProjectLinkedOrg(t *testing.T, ctx context.Context, direct clickhousedr
 	for _, label := range []string{"repo-a", "repo-r"} {
 		exec("repo", `INSERT INTO repos (id, org_id, repo, provider, last_synced) VALUES (?,?,?,?,?)`, repoUUID(label), orgID, "acme/"+label, "github", at)
 	}
-	exec("project", `INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, url, updated_at) VALUES (?,?,?,?,?,?,?,?,?)`,
-		"proj-1", orgID, "linear", nil, "proj-1", uint8(1), "active", "", at)
+	exec("project", `INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, url, updated_at, last_synced) VALUES (?,?,?,?,?,?,?,?,?, ?)`,
+		"proj-1", orgID, "linear", nil, "proj-1", uint8(1), "active", "", at, at)
 	for _, team := range []string{"team-owner", "team-both", "team-project-only", "team-nothing"} {
-		exec("team", `INSERT INTO teams (id, name, description, updated_at, org_id, provider, project_keys, is_active) VALUES (?, ?, NULL, ?, ?, ?, [], ?)`,
-			team, team, at, orgID, "linear", uint8(1))
+		exec("team", `INSERT INTO teams (id, name, description, updated_at, org_id, provider, project_keys, is_active, last_synced) VALUES (?, ?, NULL, ?, ?, ?, [], ?, ?)`,
+			team, team, at, orgID, "linear", uint8(1), at)
 	}
 	for _, team := range []string{"team-both", "team-project-only"} {
-		exec("project ownership", `INSERT INTO team_project_ownership (org_id, provider, team_id, project_id, project_key, source, valid_from, valid_to, updated_at) VALUES (?,?,?,?,?,?,?,?,?)`,
-			orgID, "linear", team, "proj-1", nil, "native", ts(2026, 1, 1, 0, 0, 0), nil, at)
+		exec("project ownership", `INSERT INTO team_project_ownership (org_id, provider, team_id, project_id, project_key, source, valid_from, valid_to, updated_at, last_synced) VALUES (?,?,?,?,?,?,?,?,?, ?)`,
+			orgID, "linear", team, "proj-1", nil, "native", ts(2026, 1, 1, 0, 0, 0), nil, at, at)
 	}
 	for _, team := range []string{"team-owner", "team-both"} {
 		exec("repo ownership", `INSERT INTO team_repo_ownership (org_id, provider, team_id, repo_id, repo_full_name, match_type, source, is_primary, specificity, priority, valid_from, valid_to, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)`,

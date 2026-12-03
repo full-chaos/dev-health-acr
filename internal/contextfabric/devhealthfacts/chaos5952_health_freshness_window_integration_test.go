@@ -177,16 +177,16 @@ func TestCHAOS5952HealthFreshnessWindowAgainstRealClickHouse(t *testing.T) {
 	seedMinimalProject := func(orgID, projectID, projectKey, teamID, repoID string) {
 		t.Helper()
 		epoch := time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)
-		if err := direct.Exec(ctx, `INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, url, updated_at) VALUES (?,?,?,?,?,?,?,?,?)`,
-			projectID, orgID, "linear", projectKey, "Project", uint8(1), "active", "", epoch); err != nil {
+		if err := direct.Exec(ctx, `INSERT INTO projects (id, org_id, provider, project_key, name, is_active, state, url, updated_at, last_synced) VALUES (?,?,?,?,?,?,?,?,?, ?)`,
+			projectID, orgID, "linear", projectKey, "Project", uint8(1), "active", "", epoch, epoch); err != nil {
 			t.Fatalf("seed projects row: %v", err)
 		}
-		if err := direct.Exec(ctx, `INSERT INTO teams (id, name, description, updated_at, org_id, provider, project_keys, is_active) VALUES (?, ?, NULL, ?, ?, ?, [], ?)`,
-			teamID, teamID, epoch, orgID, "linear", uint8(1)); err != nil {
+		if err := direct.Exec(ctx, `INSERT INTO teams (id, name, description, updated_at, org_id, provider, project_keys, is_active, last_synced) VALUES (?, ?, NULL, ?, ?, ?, [], ?, ?)`,
+			teamID, teamID, epoch, orgID, "linear", uint8(1), epoch); err != nil {
 			t.Fatalf("seed teams row: %v", err)
 		}
-		if err := direct.Exec(ctx, `INSERT INTO team_project_ownership (org_id, provider, team_id, project_id, project_key, source, valid_from, valid_to, updated_at) VALUES (?,?,?,?,?,?,?,?,?)`,
-			orgID, "linear", teamID, "irrelevant", projectKey, "native", epoch, nil, epoch); err != nil {
+		if err := direct.Exec(ctx, `INSERT INTO team_project_ownership (org_id, provider, team_id, project_id, project_key, source, valid_from, valid_to, updated_at, last_synced) VALUES (?,?,?,?,?,?,?,?,?, ?)`,
+			orgID, "linear", teamID, "irrelevant", projectKey, "native", epoch, nil, epoch, epoch); err != nil {
 			t.Fatalf("seed team_project_ownership: %v", err)
 		}
 		if repoID == "" {
