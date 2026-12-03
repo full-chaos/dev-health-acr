@@ -49,9 +49,10 @@ FULLSTACK_FOREIGN_SLUG="example-org/other-service"
 FULLSTACK_FUTURE_SLUG="example-org/future-service"
 FULLSTACK_CROSS_ORG_SLUG="foreign-org/secret-service"
 FULLSTACK_CROSS_ORG_ID="00000000-0000-4000-8000-000000003239"
-# The Explorer's licensing entitlement. Named once because the grant and the read-back
-# assertion must never drift apart; see assert_acr_entitlement.
-ACR_WEB_FEATURE_KEY="agent_context_runtime"
+# The key the Explorer's licensing grant is stored under. Ops stores a grant of the retired
+# agent_context_runtime key as ask_dev (licensing.CanonicalFeatureKey), so the read-back reads
+# ask_dev; see assert_acr_entitlement.
+ACR_WEB_FEATURE_KEY="ask_dev"
 # The ops control-plane database, distinct from ACR's own $ACR_DB_NAME on the same server.
 OPS_POSTGRES_DB="${OPS_POSTGRES_DB:-devhealth}"
 OPENCODE_BIN="${OPENCODE_BIN:-opencode}"
@@ -1560,7 +1561,7 @@ seed_web_owner_membership() {
 #
 # The shared driver already grants it: provision_ops_control_plane in compose.sh issues
 # `bundles assign-org --feature-key agent_context_runtime --expires-days 1` when it creates the
-# organization. This function therefore only *verifies* — an attempt to grant it a second time
+# organization, and ops stores that grant under ask_dev. This function therefore only *verifies* — an attempt to grant it a second time
 # fails on the existing row. What was missing was never the grant; it was any check that the
 # grant is in effect, so a regression in the driver would surface as that opaque timeout rather
 # than as a named failure here.
