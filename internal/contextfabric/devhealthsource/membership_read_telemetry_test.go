@@ -162,3 +162,49 @@ func TestMembershipPageLogsAnErrorWhenAFirstReadConsumesRowsThatAreNotNew(t *tes
 		}
 	}
 }
+
+// Pages of other tables sort before the first membership row on the shared
+// cursor. The membership lines count those rows, so a zero-consume page
+// explains itself.
+func TestMembershipPagesCountOtherTableRowsBeforeTheFirstMembershipRow(t *testing.T) {
+	at := time.Date(2026, 1, 5, 4, 0, 0, 0, time.UTC)
+	col := func(key string) candidate { return membershipRow("work_item_column", key, at) }
+	other := func(key string) candidate {
+		return candidate{table: "work_item_team_attributions", sortKey: key, cursorAt: at.Add(-time.Hour)}
+	}
+	stmt := []candidate{col("a"), col("b")}
+	ledger := &presenceTelemetryLedger{}
+
+	ledger.recordStatement(stmt, true)
+	ledger.recordConsumed([]candidate{other("1"), other("2"), other("3")})
+	ledger.recordStatement(stmt, true)
+	ledger.recordConsumed([]candidate{other("4"), other("5"), col("a"), col("b")})
+	ledger.recordStatement(stmt, true)
+	ledger.recordConsumed([]candidate{other("6"), other("7"), other("8"), other("9"), col("c")})
+	ledger.recordStatement(stmt, true)
+	ledger.recordConsumed([]candidate{other("1"), other("2"), other("3")})
+
+	var logs bytes.Buffer
+	logger := slog.New(slog.NewTextHandler(&logs, nil))
+	logMembershipPages(context.Background(), logger, "org", ledger)
+	out := logs.String()
+	for _, want := range []string{
+		"arm=work_item_column run=0 page_n=1 statement_rows=2 statement_more=true consumed_rows=0",
+		"other_table_rows=3",
+		"other_table_rows=2",
+	} {
+		if !strings.Contains(out, want) {
+			t.Fatalf("page log lacks %q:\n%s", want, out)
+		}
+	}
+	if got := strings.Count(out, "other_table_rows=0"); got != 6 {
+		t.Fatalf("want 6 arm lines with other_table_rows=0 (page 3 and the replayed page 4); got %d:\n%s", got, out)
+	}
+
+	logs.Reset()
+	ledger.recordStatement(nil, false)
+	logMembershipPages(context.Background(), logger, "org", ledger)
+	if !strings.Contains(logs.String(), "other_rows_before_first_membership=5") {
+		t.Fatalf("drained summary lacks other_rows_before_first_membership=5:\n%s", logs.String())
+	}
+}

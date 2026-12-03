@@ -103,7 +103,27 @@
           "type": "integer",
           "minimum": 0,
           "maximum": 365,
-          "description": "Trailing days. Only with mode trailing. The widest window one read takes depends on the kind: read it from data_catalog (if listed) facts.kinds[].max_window_days before choosing days (a read naming several kinds is held to the smallest maximum). 0 means not set, the same as leaving it out: a trailing window needs days from 1 to the maximum of the kinds asked."
+          "description": "Trailing days. Only with mode trailing. The widest window one read takes depends on the kind: read it from data_catalog (if listed) facts.kinds[].max_window_days before choosing days (a read naming several kinds is held to the smallest maximum). A trailing window needs days from 1 to the maximum of the kinds asked; 0 is refused. In the other modes days takes nothing, and 0 is accepted as absent."
+        }
+      },
+      "if": {
+        "properties": {
+          "mode": {
+            "const": "trailing"
+          }
+        },
+        "required": [
+          "mode"
+        ]
+      },
+      "then": {
+        "required": [
+          "days"
+        ],
+        "properties": {
+          "days": {
+            "minimum": 1
+          }
         }
       },
       "description": "Time window. Omit it and each kind answers over its own default period; the response says so."
@@ -128,7 +148,8 @@
       ],
       "maximum": 262144,
       "default": 65536,
-      "description": "Bound on the serialized response, 4096 to 262144. 0 or absent means the default, 65536. Facts over the bound are left out and named in truncation; coverage is never cut."
+      "description": "Bound on the serialized response, 4096 to 262144. 0 or absent means the default, 65536. Facts over the bound are left out and named in truncation; coverage is never cut.",
+      "x-zero-means-default": true
     },
     "units": {
       "type": "object",

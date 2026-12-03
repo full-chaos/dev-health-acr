@@ -42,20 +42,22 @@ import (
 // keys, with "[]" for a list element.
 type integerField struct {
 	path []string
-	// zeroDefault: the published schema says 0 means the default ("0 means not
-	// set", "0 or absent means the default"). A zero at such a field is
+	// zeroDefault: the published schema marks 0 as the default
+	// ("x-zero-means-default": true). A zero at such a field is
 	// omitted from the request the handler forwards, never forwarded as 0: a
 	// hosted route that treats 0 as a value, not as "not set", would refuse it.
 	zeroDefault bool
 }
 
-// zeroMeansDefault reads the phrase a published integer field uses to say that
-// 0 is the default: "0 means not set (the default applies)" or "0 or absent
-// means the default".
-func zeroMeansDefault(description any) bool {
-	text, _ := description.(string)
-	return strings.Contains(text, "0 means not set") || strings.Contains(text, "0 or absent means the default")
+// zeroMeansDefault reads the schema marker "x-zero-means-default": true on an
+// integer field. The description prose is never read: editing a description
+// cannot change what is forwarded.
+func zeroMeansDefault(node map[string]any) bool {
+	marked, _ := node[zeroDefaultMarker].(bool)
+	return marked
 }
+
+const zeroDefaultMarker = "x-zero-means-default"
 
 var integerFieldsByTool sync.Map // tool name -> []integerField
 
@@ -95,7 +97,7 @@ func collectIntegerFields(root, node map[string]any, at []string, refs map[strin
 	}
 	var out []integerField
 	if isIntegerType(node["type"]) {
-		out = append(out, integerField{path: append([]string{}, at...), zeroDefault: zeroMeansDefault(node["description"])})
+		out = append(out, integerField{path: append([]string{}, at...), zeroDefault: zeroMeansDefault(node)})
 	}
 	if props, ok := node["properties"].(map[string]any); ok {
 		for name, sub := range props {

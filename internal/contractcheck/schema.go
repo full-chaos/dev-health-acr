@@ -390,7 +390,7 @@ var annotations = map[string]bool{
 	"$schema": true, "$id": true, "$comment": true,
 	"title": true, "description": true, "default": true,
 	"examples": true, "deprecated": true, "readOnly": true, "writeOnly": true,
-	"x-documented-values": true,
+	"x-documented-values": true, "x-zero-means-default": true,
 }
 
 var supportedAssertions = map[string]bool{
