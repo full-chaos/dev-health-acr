@@ -54,16 +54,28 @@
 //     ANCHOR MARKER; none/fewer = ANCHOR MARKER NOT FOUND. The mint call must
 //     be the anchored function's OWN call: any call inside a nested func literal
 //     does not count (an uncalled, immediately invoked, deferred or go literal
-//     alike). The check is LEXICAL: a direct call counts whatever branch it sits
-//     in, so a call under a condition that cannot hold is not caught. Generic
-//     function declarations are not supported as anchors (refused, fail closed).
-//     Still not proof (reachability is out of scope, CHAOS-4780):
-//     a row anchored at a SHARED definition (the seven rows marked by
-//     protectedRuntimeHandler's declaration, the five by
-//     authenticateWebAssertion's) shows the definition exists, not that a
-//     given route uses it; and a route's OWN-call marker is located in the
-//     file, not bound to the route's handler builder, so moving that call to
-//     another function in the same file is not caught (CHAOS-7280).
+//     alike), and neither does a call no execution reaches (CHAOS-7280): in a
+//     branch a constant condition rules out (literals, true/false, the
+//     package's and the function's own constants, folded), in a tagless switch
+//     case that is constant false, or after a statement that never falls
+//     through (return, break, continue, goto, panic, an if whose branches all
+//     end) and before the next label. A condition that is not constant is not
+//     judged. Generic function declarations are not supported as anchors
+//     (refused, fail closed).
+//   - A validator anchor (primary_validator, reachable_validators[]) is BOUND
+//     to its row's route (CHAOS-7280), through the wrapper-chain walk of the
+//     route's registration (see "wrapper-chain reconciliation" below): a call
+//     marker, the route's OWN call, must sit (innermost enclosing declaration,
+//     on a path the rule above does not rule out) in a function on the route's
+//     handler path: the function that registers it, or a builder or wrapper
+//     the walk resolves in a handler position. A `func` marker must declare a
+//     function the walk reaches from the route: on the handler path, called
+//     from it, or a method of the guard's own type the guard calls (the rows
+//     marked by protectedRuntimeHandler's declaration, by
+//     authenticateWebAssertion's). ANCHOR OFF ROUTE otherwise. Still not proof
+//     (CHAOS-4780): the walk is lexical, so a bound anchor is ON the route's
+//     chain, not shown to run; and a call in a func literal of a builder counts
+//     as the builder's.
 //   - Two rows whose primary_validator anchors point at the SAME source line
 //     (two rows can share one dispatch line) necessarily
 //     share one marker too. If both anchors drift onto the same wrong line at
@@ -115,6 +127,7 @@ import (
 	"flag"
 	"fmt"
 	"go/ast"
+	"go/constant"
 	"go/parser"
 	"go/printer"
 	"go/token"
@@ -748,6 +761,19 @@ func check(root, inventoryPath, schemaPath, credentialClassesPath, credentialCla
 			}
 		}
 
+		// CHAOS-7280: the route's wrapper-chain verdict, which a validator
+		// anchor is bound to (bindAnchor). A row discovery did not find has
+		// none: PHANTOM ROW reports it.
+		var route *chainVerdict
+		if src := asObject(row["source"]); src != nil {
+			file, _ := asCanonicalPath(src["file"])
+			method, _ := asString(row["method"])
+			path, _ := asString(row["route"])
+			if v, ok := chains[routeKey{file, method, path}]; ok {
+				route = &v
+			}
+		}
+
 		classification, _ := asString(row["classification"])
 		if classification == "public" {
 			rationale, _ := asString(row["public_rationale"])
@@ -849,7 +875,9 @@ func check(root, inventoryPath, schemaPath, credentialClassesPath, credentialCla
 				}
 			} else {
 				checkAnchorExists(root, id, asObject(anchorRaw), &errs, "primary_validator anchor")
-				checkAnchorMarker(root, id, "primary_validator", asObject(anchorRaw), declaredSites, sources, &errs)
+				if checkAnchorMarker(root, id, "primary_validator", asObject(anchorRaw), declaredSites, sources, &errs) != nil && route != nil {
+					bindAnchor(root, id, "primary_validator", asObject(anchorRaw), *route, sources, &errs)
+				}
 			}
 		}
 
@@ -864,7 +892,9 @@ func check(root, inventoryPath, schemaPath, credentialClassesPath, credentialCla
 			} else {
 				rvLabel := fmt.Sprintf("reachable_validators[%d]", rvIdx)
 				checkAnchorExists(root, id, asObject(anchorRaw), &errs, rvLabel+" anchor")
-				checkAnchorMarker(root, id, rvLabel, asObject(anchorRaw), declaredSites, sources, &errs)
+				if checkAnchorMarker(root, id, rvLabel, asObject(anchorRaw), declaredSites, sources, &errs) != nil && route != nil {
+					bindAnchor(root, id, rvLabel, asObject(anchorRaw), *route, sources, &errs)
+				}
 			}
 		}
 
@@ -1105,6 +1135,8 @@ type sourceFile struct {
 	fset *token.FileSet
 	file *ast.File
 	err  error // read or parse error; os.IsNotExist for a missing file
+
+	consts map[string]ast.Expr // the package's constants, read on first use (see packageConsts)
 }
 
 type sourceCache map[string]*sourceFile
@@ -1313,7 +1345,7 @@ func checkAnchorMarker(root, rowID, label string, anchor map[string]any, declare
 	site := found[0]
 
 	if wantMint {
-		checkMintCall(rowID, path, marker, mint, sf, site, errs)
+		checkMintCall(root, rowID, path, marker, mint, sf, site, errs)
 	}
 	return &site
 }
@@ -1350,7 +1382,7 @@ func directCallOffsets(sf *sourceFile, decl *ast.FuncDecl) map[int]bool {
 // checkMintCall requires the issued_credential anchor's mint call to exist
 // exactly once in the body of the function its first marker anchored, called by
 // that function itself (see directCallOffsets).
-func checkMintCall(rowID, path, fnMarker, mint string, sf *sourceFile, fn codeSite, errs *[]string) {
+func checkMintCall(root, rowID, path, fnMarker, mint string, sf *sourceFile, fn codeSite, errs *[]string) {
 	decl, ok := fn.node.(*ast.FuncDecl)
 	if !ok || decl.Body == nil {
 		*errs = append(*errs, fmt.Sprintf(
@@ -1370,11 +1402,14 @@ func checkMintCall(rowID, path, fnMarker, mint string, sf *sourceFile, fn codeSi
 	// literal is not judged (CHAOS-4780); a call in a literal is simply not the
 	// function's own.
 	direct := directCallOffsets(sf, decl)
+	env := newConstEnv(sf.packageConsts(root, path), decl)
 	var inside []codeSite
-	nested := 0
+	nested, dead := 0, 0
 	lo, hi := sf.offset(decl.Body.Lbrace), sf.offset(decl.Body.Rbrace)
 	for _, s := range sf.sites(mint) {
 		switch {
+		case direct[s.off] && env.unreachable(sf, decl.Body, s.off):
+			dead++
 		case direct[s.off]:
 			inside = append(inside, s)
 		case s.off > lo && s.off < hi:
@@ -1384,7 +1419,10 @@ func checkMintCall(rowID, path, fnMarker, mint string, sf *sourceFile, fn codeSi
 	switch {
 	case len(inside) == 0:
 		why := "renamed, removed, or moved out of the function the row anchors"
-		if nested > 0 {
+		switch {
+		case dead > 0:
+			why = fmt.Sprintf("only made where no execution reaches it (%d call(s) in a branch a constant condition rules out, or after a statement that never falls through)", dead)
+		case nested > 0:
 			why = fmt.Sprintf("only made inside a nested func literal (%d call(s)), which is not the function's own call", nested)
 		}
 		*errs = append(*errs, fmt.Sprintf(
@@ -1395,6 +1433,388 @@ func checkMintCall(rowID, path, fnMarker, mint string, sf *sourceFile, fn codeSi
 			"AMBIGUOUS ANCHOR MARKER: row %q issued_credential mint call %q is called %d times inside %s (%s:%d) -- use a longer, more specific mint marker",
 			rowID, mint, len(inside), decl.Name.Name, path, fn.line))
 	}
+}
+
+// enclosingDecl returns the function declaration whose body holds off.
+func (sf *sourceFile) enclosingDecl(off int) *ast.FuncDecl {
+	for _, d := range sf.file.Decls {
+		if fd, ok := d.(*ast.FuncDecl); ok && fd.Body != nil && sf.offset(fd.Body.Lbrace) < off && off < sf.offset(fd.Body.Rbrace) {
+			return fd
+		}
+	}
+	return nil
+}
+
+// bindAnchor requires a resolved validator anchor to sit on its row's route
+// (CHAOS-7280; see the doc comment's KNOWN LIMITS): a call marker in the body
+// of a function on the route's handler path, on a path execution reaches; a
+// `func` marker on a function the route's walk reaches. One of the
+// marker's sites must qualify: rows that share a marker each bind their own.
+func bindAnchor(root, rowID, label string, anchor map[string]any, v chainVerdict, cache sourceCache, errs *[]string) {
+	path, _ := asCanonicalPath(anchor["path"])
+	note, _ := asString(anchor["note"])
+	marker, _ := anchorMarkers(note)
+	sf := cache.load(root, path)
+	isFunc := strings.HasPrefix(marker, "func ")
+	var where []string
+	for _, s := range sf.sites(marker) {
+		var d *ast.FuncDecl
+		if isFunc {
+			d = s.node.(*ast.FuncDecl)
+		} else {
+			d = sf.enclosingDecl(s.off)
+		}
+		if d == nil {
+			where = append(where, fmt.Sprintf("line %d, outside any function", s.line))
+			continue
+		}
+		key := declKey{path, sf.offset(d.Pos())}
+		if isFunc && v.Reach[key] {
+			return
+		}
+		if !isFunc && v.Builders[key] && !newConstEnv(sf.packageConsts(root, path), d).unreachable(sf, d.Body, s.off) {
+			return
+		}
+		where = append(where, fmt.Sprintf("%s (line %d)", d.Name.Name, s.line))
+	}
+	if isFunc {
+		*errs = append(*errs, fmt.Sprintf(
+			"ANCHOR OFF ROUTE: row %q %s marker %q declares %s in %s, which the walk of the row's route does not reach (%s) -- "+
+				"the anchored validator exists, but this route does not use it",
+			rowID, label, marker, strings.Join(where, ", "), path, v.describe()))
+		return
+	}
+	*errs = append(*errs, fmt.Sprintf(
+		"ANCHOR OFF ROUTE: row %q %s marker %q is called in %s of %s, not on a path execution reaches in a function on the route's handler path (%s) -- "+
+			"a route's own call must sit in the function that registers, builds or wraps its handler",
+		rowID, label, marker, strings.Join(where, ", "), path, v.describe()))
+}
+
+// --- constant conditions and unreachable statements (CHAOS-7280) ------------
+
+// packageConsts returns the constant declarations of the package path belongs
+// to (its directory's non-test Go files), by name. A name declared in two
+// files (build-tag variants) maps to nil: its value is not known.
+func (sf *sourceFile) packageConsts(root, path string) map[string]ast.Expr {
+	if sf.consts != nil {
+		return sf.consts
+	}
+	sf.consts = map[string]ast.Expr{}
+	dir := filepath.Join(root, filepath.Dir(path))
+	entries, _ := os.ReadDir(dir)
+	fset := token.NewFileSet()
+	for _, e := range entries {
+		if e.IsDir() || !strings.HasSuffix(e.Name(), ".go") || strings.HasSuffix(e.Name(), "_test.go") {
+			continue
+		}
+		f, err := parser.ParseFile(fset, filepath.Join(dir, e.Name()), nil, parser.SkipObjectResolution)
+		if err != nil {
+			continue
+		}
+		for _, d := range f.Decls {
+			gd, ok := d.(*ast.GenDecl)
+			if !ok || gd.Tok != token.CONST {
+				continue
+			}
+			for _, s := range gd.Specs {
+				vs := s.(*ast.ValueSpec)
+				for i, n := range vs.Names {
+					var val ast.Expr
+					if i < len(vs.Values) {
+						val = vs.Values[i]
+					}
+					if _, dup := sf.consts[n.Name]; dup {
+						val = nil
+					}
+					sf.consts[n.Name] = val
+				}
+			}
+		}
+	}
+	return sf.consts
+}
+
+// constEnv folds the constant expressions of one function: its package's
+// constants and its own, minus every name the function declares otherwise.
+type constEnv struct {
+	consts map[string]ast.Expr
+	vars   map[string]bool
+}
+
+func newConstEnv(pkg map[string]ast.Expr, decl *ast.FuncDecl) constEnv {
+	env := constEnv{consts: map[string]ast.Expr{}, vars: map[string]bool{}}
+	for k, v := range pkg {
+		env.consts[k] = v
+	}
+	fields := func(fl *ast.FieldList) {
+		if fl == nil {
+			return
+		}
+		for _, f := range fl.List {
+			for _, n := range f.Names {
+				env.vars[n.Name] = true
+			}
+		}
+	}
+	fields(decl.Recv)
+	fields(decl.Type.Params)
+	fields(decl.Type.Results)
+	idents := func(es ...ast.Expr) {
+		for _, e := range es {
+			if id, ok := e.(*ast.Ident); ok {
+				env.vars[id.Name] = true
+			}
+		}
+	}
+	ast.Inspect(decl.Body, func(n ast.Node) bool {
+		switch n := n.(type) {
+		case *ast.FuncType:
+			fields(n.Params)
+			fields(n.Results)
+		case *ast.AssignStmt:
+			if n.Tok == token.DEFINE {
+				idents(n.Lhs...)
+			}
+		case *ast.RangeStmt:
+			if n.Tok == token.DEFINE {
+				idents(n.Key, n.Value)
+			}
+		case *ast.GenDecl:
+			for _, s := range n.Specs {
+				vs, ok := s.(*ast.ValueSpec)
+				if !ok {
+					continue
+				}
+				for i, name := range vs.Names {
+					if n.Tok == token.CONST && i < len(vs.Values) {
+						env.consts[name.Name] = vs.Values[i]
+					} else {
+						env.vars[name.Name] = true
+					}
+				}
+			}
+		}
+		return true
+	})
+	return env
+}
+
+func numericValue(v constant.Value) bool {
+	return v.Kind() == constant.Int || v.Kind() == constant.Float
+}
+
+// value folds e to a constant, or returns nil when it is not one this fold
+// knows: literals, true/false, named constants, !, unary -/+, comparisons,
+// +, - and * of numbers, + of strings, and && / || (a side that decides alone
+// decides, whatever the other side is).
+func (env constEnv) value(e ast.Expr, depth int) constant.Value {
+	if depth > 8 {
+		return nil
+	}
+	switch e := e.(type) {
+	case *ast.BasicLit:
+		if v := constant.MakeFromLiteral(e.Value, e.Kind, 0); v.Kind() != constant.Unknown {
+			return v
+		}
+	case *ast.ParenExpr:
+		return env.value(e.X, depth)
+	case *ast.Ident:
+		if env.vars[e.Name] {
+			return nil
+		}
+		if c, ok := env.consts[e.Name]; ok {
+			if c == nil {
+				return nil
+			}
+			return env.value(c, depth+1)
+		}
+		switch e.Name {
+		case "true":
+			return constant.MakeBool(true)
+		case "false":
+			return constant.MakeBool(false)
+		}
+	case *ast.UnaryExpr:
+		v := env.value(e.X, depth)
+		switch {
+		case v == nil:
+		case e.Op == token.NOT && v.Kind() == constant.Bool,
+			(e.Op == token.SUB || e.Op == token.ADD) && numericValue(v):
+			return constant.UnaryOp(e.Op, v, 0)
+		}
+	case *ast.BinaryExpr:
+		l, r := env.value(e.X, depth), env.value(e.Y, depth)
+		switch e.Op {
+		case token.LAND, token.LOR:
+			decides := e.Op == token.LOR
+			known := 0
+			for _, v := range []constant.Value{l, r} {
+				if v == nil || v.Kind() != constant.Bool {
+					continue
+				}
+				if constant.BoolVal(v) == decides {
+					return constant.MakeBool(decides)
+				}
+				known++
+			}
+			if known == 2 {
+				return constant.MakeBool(!decides)
+			}
+		case token.EQL, token.NEQ, token.LSS, token.LEQ, token.GTR, token.GEQ:
+			if l == nil || r == nil {
+				return nil
+			}
+			ordered := e.Op != token.EQL && e.Op != token.NEQ
+			switch {
+			case numericValue(l) && numericValue(r),
+				l.Kind() == constant.String && r.Kind() == constant.String,
+				!ordered && l.Kind() == constant.Bool && r.Kind() == constant.Bool:
+				return constant.MakeBool(constant.Compare(l, e.Op, r))
+			}
+		case token.ADD, token.SUB, token.MUL:
+			if l == nil || r == nil {
+				return nil
+			}
+			if numericValue(l) && numericValue(r) || e.Op == token.ADD && l.Kind() == constant.String && r.Kind() == constant.String {
+				return constant.BinaryOp(l, e.Op, r)
+			}
+		}
+	}
+	return nil
+}
+
+// boolOf reports a condition's constant truth value, when it has one.
+func (env constEnv) boolOf(e ast.Expr) (val, ok bool) {
+	v := env.value(e, 0)
+	if v == nil || v.Kind() != constant.Bool {
+		return false, false
+	}
+	return constant.BoolVal(v), true
+}
+
+// leaves reports whether control never falls through s to the statement
+// after it.
+func (env constEnv) leaves(s ast.Stmt) bool {
+	switch s := s.(type) {
+	case *ast.ReturnStmt, *ast.BranchStmt:
+		return true
+	case *ast.ExprStmt:
+		call, ok := s.X.(*ast.CallExpr)
+		if !ok {
+			return false
+		}
+		id, ok := call.Fun.(*ast.Ident)
+		_, redeclared := env.consts["panic"]
+		return ok && id.Name == "panic" && !env.vars["panic"] && !redeclared
+	case *ast.BlockStmt:
+		return env.leavesList(s.List)
+	case *ast.LabeledStmt:
+		return env.leaves(s.Stmt)
+	case *ast.IfStmt:
+		if b, ok := env.boolOf(s.Cond); ok {
+			if b {
+				return env.leaves(s.Body)
+			}
+			return s.Else != nil && env.leaves(s.Else)
+		}
+		return s.Else != nil && env.leaves(s.Body) && env.leaves(s.Else)
+	}
+	return false
+}
+
+// leavesList reports whether control never falls out of the end of list. A
+// label makes what follows it reachable again (a goto may land there).
+func (env constEnv) leavesList(list []ast.Stmt) bool {
+	reachable := true
+	for _, s := range list {
+		if _, label := s.(*ast.LabeledStmt); label {
+			reachable = true
+		}
+		if reachable && env.leaves(s) {
+			reachable = false
+		}
+	}
+	return !reachable
+}
+
+// unreachable reports whether no execution of body reaches offset off: it
+// sits in a branch a constant condition rules out, in a tagless switch case
+// whose expressions are all constant false (and that no fallthrough enters),
+// or after a statement that never falls through, before the next label.
+func (env constEnv) unreachable(sf *sourceFile, body *ast.BlockStmt, off int) bool {
+	found := false
+	in := func(n ast.Node) {
+		if sf.offset(n.Pos()) <= off && off < sf.offset(n.End()) {
+			found = true
+		}
+	}
+	tail := func(list []ast.Stmt) {
+		reachable := true
+		for _, s := range list {
+			if _, label := s.(*ast.LabeledStmt); label {
+				reachable = true
+			}
+			if !reachable {
+				in(s)
+				continue
+			}
+			if env.leaves(s) {
+				reachable = false
+			}
+		}
+	}
+	ast.Inspect(body, func(n ast.Node) bool {
+		if found {
+			return false
+		}
+		switch n := n.(type) {
+		case *ast.IfStmt:
+			if b, ok := env.boolOf(n.Cond); ok {
+				if !b {
+					in(n.Body)
+				} else if n.Else != nil {
+					in(n.Else)
+				}
+			}
+		case *ast.ForStmt:
+			if n.Cond != nil {
+				if b, ok := env.boolOf(n.Cond); ok && !b {
+					in(n.Body)
+				}
+			}
+		case *ast.SwitchStmt:
+			if n.Tag != nil {
+				break
+			}
+			fellThrough := false
+			for _, st := range n.Body.List {
+				cc := st.(*ast.CaseClause)
+				allFalse := len(cc.List) > 0
+				for _, e := range cc.List {
+					if b, ok := env.boolOf(e); !ok || b {
+						allFalse = false
+					}
+				}
+				if allFalse && !fellThrough {
+					in(cc)
+				}
+				fellThrough = false
+				if k := len(cc.Body); k > 0 {
+					if br, ok := cc.Body[k-1].(*ast.BranchStmt); ok && br.Tok == token.FALLTHROUGH {
+						fellThrough = true
+					}
+				}
+			}
+		case *ast.BlockStmt:
+			tail(n.List)
+		case *ast.CaseClause:
+			tail(n.Body)
+		case *ast.CommClause:
+			tail(n.Body)
+		}
+		return true
+	})
+	return found
 }
 
 // anchorPathWithinRoot reports whether a repo-relative anchor path stays
@@ -1560,6 +1980,19 @@ type chainVerdict struct {
 	Guards []string
 	Chain  []string
 	Gaps   []string
+	// Builders are the declarations on the route's handler path: the function
+	// that registers it and each builder or wrapper the walk resolves in a
+	// handler position. Reach adds what the walk scans from them and the
+	// methods of the guard's type each guard calls (bindAnchor).
+	Builders map[declKey]bool
+	Reach    map[declKey]bool
+}
+
+// declKey names a function declaration by its root-relative file and the
+// offset of its `func` keyword.
+type declKey struct {
+	path string
+	off  int
 }
 
 func (v chainVerdict) guarded() bool { return len(v.Guards) > 0 }
@@ -1789,6 +2222,48 @@ type chainWalker struct {
 	rejects      map[string]bool
 	handlerNames map[string]bool
 	localActive  map[localKey]bool
+	guardSeen    map[*ast.FuncDecl]bool
+}
+
+// onPath records fn as reached by the route's walk; builder marks it on the
+// handler path itself.
+func (w *chainWalker) onPath(fn chainFunc, builder bool) {
+	pos := fn.pkg.fset.Position(fn.decl.Pos())
+	rel, err := filepath.Rel(w.root, pos.Filename)
+	if err != nil {
+		return
+	}
+	key := declKey{filepath.ToSlash(rel), pos.Offset}
+	w.v.Reach[key] = true
+	if builder {
+		w.v.Builders[key] = true
+	}
+}
+
+// guardReach records a guard method and every method of its type it calls,
+// at any depth: the validators the guard dispatches to.
+func (w *chainWalker) guardReach(m chainFunc) {
+	if w.guardSeen[m.decl] || m.decl.Body == nil {
+		return
+	}
+	w.guardSeen[m.decl] = true
+	w.onPath(m, false)
+	recv := ""
+	if m.decl.Recv != nil && len(m.decl.Recv.List[0].Names) == 1 {
+		recv = m.decl.Recv.List[0].Names[0].Name
+	}
+	ast.Inspect(m.decl.Body, func(n ast.Node) bool {
+		if call, ok := n.(*ast.CallExpr); ok {
+			if s, ok := call.Fun.(*ast.SelectorExpr); ok {
+				if id, ok := s.X.(*ast.Ident); ok && id.Name == recv {
+					if callee, ok := m.pkg.methods[recvTypeName(m.decl)+"."+s.Sel.Name]; ok {
+						w.guardReach(callee)
+					}
+				}
+			}
+		}
+		return true
+	})
 }
 
 type localKey struct {
@@ -2061,6 +2536,7 @@ func (w *chainWalker) guardCall(c chainCtx, call *ast.CallExpr) (string, bool) {
 	if !ok || !w.returnsHandler(m) || !w.rejecting(m, 0) {
 		return "", false
 	}
+	w.guardReach(m)
 	var params []string
 	for _, f := range m.decl.Type.Params.List {
 		for _, n := range f.Names {
@@ -2161,6 +2637,7 @@ func (w *chainWalker) handlerExpr(c chainCtx, e ast.Expr, strict bool, depth int
 			return
 		}
 		w.v.Chain = append(w.v.Chain, callee.decl.Name.Name)
+		w.onPath(callee, true)
 		for i, a := range e.Args {
 			pt := paramTypeAt(callee.decl, i)
 			w.handlerExpr(c, a, pt != nil && w.httpTypeIs(callee, pt, "Handler", "HandlerFunc"), depth+1)
@@ -2195,6 +2672,7 @@ func (w *chainWalker) handlerExpr(c chainCtx, e ast.Expr, strict bool, depth int
 			return
 		}
 		w.v.Chain = append(w.v.Chain, callee.decl.Name.Name)
+		w.onPath(callee, true)
 		w.scan(newChainCtx(callee, nil), callee.decl.Body, depth+1)
 	case *ast.CompositeLit, *ast.UnaryExpr:
 		t, ok := w.typeOf(c, e)
@@ -2212,6 +2690,7 @@ func (w *chainWalker) handlerExpr(c chainCtx, e ast.Expr, strict bool, depth int
 			return
 		}
 		w.v.Chain = append(w.v.Chain, t.name+".ServeHTTP")
+		w.onPath(p.methods[t.name+".ServeHTTP"], true)
 		w.scan(newChainCtx(p.methods[t.name+".ServeHTTP"], nil), p.methods[t.name+".ServeHTTP"].decl.Body, depth+1)
 	default:
 		if strict {
@@ -2532,6 +3011,7 @@ func (w *chainWalker) scan(c chainCtx, body ast.Node, depth int) {
 				return true
 			}
 			w.seen[callee.decl] = true
+			w.onPath(callee, false)
 			w.scan(newChainCtx(callee, bindArgs(c, w, callee, call)), callee.decl.Body, depth+1)
 		}
 		return true
@@ -2609,7 +3089,9 @@ func discoverChains(root string, routes []discoveredRoute) map[routeKey]chainVer
 			out[key] = chainVerdict{Gaps: []string{fmt.Sprintf("%d parsed registrations match %q", len(found), pat)}}
 			continue
 		}
-		w := &chainWalker{root: root, api: apiPkg, pkgs: w0.pkgs, pkgErrs: w0.pkgErrs, seen: map[*ast.FuncDecl]bool{}, active: map[*ast.FuncDecl]bool{}, localActive: map[localKey]bool{}, rejects: w0.rejects}
+		w := &chainWalker{root: root, api: apiPkg, pkgs: w0.pkgs, pkgErrs: w0.pkgErrs, seen: map[*ast.FuncDecl]bool{}, active: map[*ast.FuncDecl]bool{}, localActive: map[localKey]bool{}, rejects: w0.rejects, guardSeen: map[*ast.FuncDecl]bool{}}
+		w.v = chainVerdict{Builders: map[declKey]bool{}, Reach: map[declKey]bool{}}
+		w.onPath(found[0].ctx.fn, true)
 		w.handlerExpr(found[0].ctx, found[0].call.Args[1], true, 0)
 		if w.cut {
 			w.gap("scan depth cut at %d", maxScanDepth)

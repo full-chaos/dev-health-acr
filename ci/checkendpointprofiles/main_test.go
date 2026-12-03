@@ -1629,6 +1629,7 @@ func TestGateIgnoresALeftoverCopyOfTheMarkerInAStringWhenTheRealCallExists(t *te
 	// longer ambiguous: only the call is a site. (Before CHAOS-7245 r1 the two
 	// were two "occurrences" and the gate could not tell which was real.)
 	root := t.TempDir()
+	seedFixtureGuardPackage(t, root)
 	writeFile(t, filepath.Join(root, fixtureAppFile),
 		"package api\n"+ // 1
 			"\n"+ // 2
@@ -3156,4 +3157,229 @@ func countContaining(errs []string, sub string) int {
 		}
 	}
 	return n
+}
+
+// --- anchors bound to their route (CHAOS-7280) --------------------------------
+
+// ownCallRow is a protected row on GET /own whose primary_validator is the
+// route's own call: the builder wraps the handler it returns.
+func ownCallRow() map[string]any {
+	return capabilitiesRow(map[string]any{
+		"id": "GET /own [dev-health-acr-api]", "route": "/own",
+		"primary_validator": map[string]any{"description": "the builder wraps its handler", "anchor": map[string]any{
+			"path": fixtureAppFile, "line": float64(1), "note": "a.protectedRuntimeHandler(\"own\", auth.ScopeContextRead"}},
+		"gaps": []any{},
+	})
+}
+
+const ownCallRoute = "\tmux.Handle(\"GET /own\", a.ownHandler())\n"
+
+func TestGateRejectsAnOwnCallMarkerMovedIntoAnUnusedMethod(t *testing.T) {
+	builder := func(class string) string {
+		return "func (a *App) ownHandler() http.Handler {\n" +
+			"\thandler := http.HandlerFunc(healthzHandler)\n" +
+			"\treturn a.protectedRuntimeHandler(\"" + class + "\", auth.ScopeContextRead, handler)\n}\n"
+	}
+	control := chainFixture(t, fixtureGuardedBody, ownCallRoute, builder("own"), healthzChainRow(), capabilitiesRow(nil), ownCallRow())
+	if errs := control.check(t); len(errs) != 0 {
+		t.Fatalf("control: the own call in the route's builder must pass, got:\n%s", strings.Join(errs, "\n"))
+	}
+	// The plant: the builder still returns a guarded handler, but the call the
+	// row names now sits in a method nothing calls.
+	unused := "func (a *App) unusedOwnHandler() http.Handler {\n" +
+		"\thandler := http.HandlerFunc(healthzHandler)\n" +
+		"\treturn a.protectedRuntimeHandler(\"own\", auth.ScopeContextRead, handler)\n}\n"
+	planted := chainFixture(t, fixtureGuardedBody, ownCallRoute, builder("other")+unused, healthzChainRow(), capabilitiesRow(nil), ownCallRow())
+	errs := planted.check(t)
+	mustContain(t, errs, "ANCHOR OFF ROUTE", "GET /own [", "unusedOwnHandler")
+	if len(errs) != 1 {
+		t.Fatalf("the plant must fail on the binding alone, got:\n%s", strings.Join(errs, "\n"))
+	}
+}
+
+func TestGateRejectsAnOwnCallMarkerNoExecutionReaches(t *testing.T) {
+	builder := "func (a *App) ownHandler() http.Handler {\n" +
+		"\thandler := http.HandlerFunc(healthzHandler)\n" +
+		"\tif false {\n\t\treturn a.protectedRuntimeHandler(\"own\", auth.ScopeContextRead, handler)\n\t}\n" +
+		"\treturn a.protectedRuntimeHandler(\"other\", auth.ScopeContextRead, handler)\n}\n"
+	f := chainFixture(t, fixtureGuardedBody, ownCallRoute, builder, healthzChainRow(), capabilitiesRow(nil), ownCallRow())
+	mustContain(t, f.check(t), "ANCHOR OFF ROUTE", "GET /own [", "ownHandler")
+}
+
+func TestGateRejectsADeclarationAnchorItsRouteDoesNotReach(t *testing.T) {
+	declared := func(id, route string) map[string]any {
+		return capabilitiesRow(map[string]any{
+			"id": id, "route": route,
+			"primary_validator": map[string]any{"description": "the shared wrapper", "anchor": map[string]any{
+				"path": fixtureAppFile, "line": float64(1), "note": "func (a *App) protectedRuntimeHandler("}},
+			"gaps": []any{},
+		})
+	}
+	control := chainFixture(t, fixtureGuardedBody, "", "", healthzChainRow(), declared("GET "+capabilitiesPath+" [dev-health-acr-api]", capabilitiesPath))
+	if errs := control.check(t); len(errs) != 0 {
+		t.Fatalf("control: a route registered through the declared wrapper must pass, got:\n%s", strings.Join(errs, "\n"))
+	}
+	// Guarded, but not through the wrapper the row names.
+	direct := "\tmux.Handle(\"GET /direct\", a.authenticator.MiddlewareFor(false, http.HandlerFunc(healthzHandler)))\n"
+	planted := chainFixture(t, fixtureGuardedBody, direct, "", healthzChainRow(), capabilitiesRow(nil), declared("GET /direct [dev-health-acr-api]", "/direct"))
+	errs := planted.check(t)
+	mustContain(t, errs, "ANCHOR OFF ROUTE", "GET /direct [", "protectedRuntimeHandler")
+	if len(errs) != 1 {
+		t.Fatalf("the plant must fail on the binding alone, got:\n%s", strings.Join(errs, "\n"))
+	}
+}
+
+func TestGateRejectsAGuardMethodAnchorTheRoutesGuardDoesNotCall(t *testing.T) {
+	authSrc := func(called bool) string {
+		src := fixtureAuthGo + "\nfunc (a *Authenticator) webAssertion(r *http.Request) bool { return r.Header.Get(\"Authorization\") != \"\" }\n"
+		if called {
+			src = strings.Replace(src, "if r.Header.Get(\"Authorization\") == \"\" {", "if !a.webAssertion(r) {", 1)
+		}
+		return src
+	}
+	row := capabilitiesRow(map[string]any{
+		"primary_validator": map[string]any{"description": "the shared wrapper", "anchor": map[string]any{
+			"path": fixtureAppFile, "line": float64(1), "note": "func (a *App) protectedRuntimeHandler("}},
+		"reachable_validators": []any{map[string]any{
+			"description": "the guard's assertion check",
+			"anchor": map[string]any{
+				"path": "internal/auth/middleware.go", "line": float64(1),
+				"note": "func (a *Authenticator) webAssertion(",
+			},
+			"is_intended_validator":   true,
+			"earlier_auth_gate":       false,
+			"foreign_class_validator": false,
+		}},
+		"gaps": []any{},
+	})
+	build := func(called bool) fixture {
+		f := chainFixture(t, fixtureGuardedBody, "", "", healthzChainRow(), row)
+		writeFile(t, filepath.Join(f.root, "internal", "auth", "middleware.go"), authSrc(called))
+		return f
+	}
+	if errs := build(true).check(t); len(errs) != 0 {
+		t.Fatalf("control: a method the route's guard calls must pass, got:\n%s", strings.Join(errs, "\n"))
+	}
+	errs := build(false).check(t)
+	mustContain(t, errs, "ANCHOR OFF ROUTE", capabilitiesPath, "reachable_validators[0]", "webAssertion")
+	if len(errs) != 1 {
+		t.Fatalf("the plant must fail on the binding alone, got:\n%s", strings.Join(errs, "\n"))
+	}
+}
+
+// mintFixture anchors a healthz row's issued credential at mintFn, minting
+// through sign(, with body as mintFn's body.
+func mintFixture(t *testing.T, body, extraDecls string) fixture {
+	t.Helper()
+	row := minimalValidRow(map[string]any{
+		"classification":              "protected",
+		"public_rationale":            nil,
+		"accepted_credential_classes": []any{"acr_client_credential"},
+		"issued_credential": []any{map[string]any{
+			"class_id": "acr_client_credential", "direction": "returned_to_caller",
+			"anchor": map[string]any{"path": fixtureAppFile, "line": float64(13), "note": "\x60func mintFn(\x60 \x60sign(\x60 -- mints"},
+		}},
+		"gaps": []any{"wrapper-chain: fixture handler has no guard, protection claimed outside this chain"},
+	})
+	f := minimalValidFixture(t, []map[string]any{row})
+	writeFile(t, filepath.Join(f.root, fixtureAppFile), "package api\n\nimport \"net/http\"\n\n"+
+		"func Handler() http.Handler {\n"+
+		"	mux := http.NewServeMux()\n"+
+		"	mux.HandleFunc(\"GET /healthz\", healthzHandler)\n"+
+		"	return mux\n"+
+		"}\n\n"+
+		"func healthzHandler(w http.ResponseWriter, r *http.Request) {}\n\n"+
+		"func ready() bool { return true }\n\n"+
+		extraDecls+
+		"func mintFn() {\n"+body+"}\n")
+	return f
+}
+
+func TestGateRejectsAMintCallUnderIfFalse(t *testing.T) {
+	if errs := mintFixture(t, "\tsign()\n", "").check(t); len(errs) != 0 {
+		t.Fatalf("control: a direct mint call must pass, got:\n%s", strings.Join(errs, "\n"))
+	}
+	errs := mintFixture(t, "\tif false {\n\t\tsign()\n\t}\n", "").check(t)
+	mustContain(t, errs, "ANCHOR CONTENT MISMATCH", "sign(", "mintFn", "no execution reaches")
+}
+
+func TestGateMintCallReachabilityShapes(t *testing.T) {
+	for name, c := range map[string]struct{ body, decls string }{
+		"package constant":        {"\tif minting {\n\t\tsign()\n\t}\n", "const minting = false\n\n"},
+		"local constant":          {"\tconst on = 1 > 2\n\tif on {\n\t\tsign()\n\t}\n", ""},
+		"else of a true or":       {"\tif true || ready() {\n\t\treturn\n\t} else {\n\t\tsign()\n\t}\n", ""},
+		"false and":               {"\tif ready() && !true {\n\t\tsign()\n\t}\n", ""},
+		"for false":               {"\tfor false {\n\t\tsign()\n\t}\n", ""},
+		"tagless false case":      {"\tswitch {\n\tcase 1 == 2:\n\t\tsign()\n\t}\n", ""},
+		"after return":            {"\treturn\n\tsign()\n", ""},
+		"after panic":             {"\tpanic(\"stop\")\n\tsign()\n", ""},
+		"after both branches end": {"\tif ready() {\n\t\treturn\n\t} else {\n\t\treturn\n\t}\n\tsign()\n", ""},
+	} {
+		t.Run("dead/"+name, func(t *testing.T) {
+			mustContain(t, mintFixture(t, c.body, c.decls).check(t), "ANCHOR CONTENT MISMATCH", "mintFn", "no execution reaches")
+		})
+	}
+	for name, c := range map[string]struct{ body, decls string }{
+		"condition not constant":   {"\tif ready() {\n\t\tsign()\n\t}\n", ""},
+		"true condition":           {"\tif true {\n\t\tsign()\n\t}\n", ""},
+		"constant shadowed":        {"\tminting := ready()\n\tif minting {\n\t\tsign()\n\t}\n", "const minting = false\n\n"},
+		"label after goto":         {"\tgoto mint\nmint:\n\tsign()\n", ""},
+		"fallthrough into a false": {"\tswitch {\n\tcase ready():\n\t\tfallthrough\n\tcase false:\n\t\tsign()\n\t}\n", ""},
+		"return in an if":          {"\tif ready() {\n\t\treturn\n\t}\n\tsign()\n", ""},
+	} {
+		t.Run("live/"+name, func(t *testing.T) {
+			if errs := mintFixture(t, c.body, c.decls).check(t); len(errs) != 0 {
+				t.Fatalf("a mint call execution can reach must pass, got:\n%s", strings.Join(errs, "\n"))
+			}
+		})
+	}
+}
+
+func TestRealTreeRejectsAnOwnCallMovedIntoAnUnusedMethod(t *testing.T) {
+	// The CHAOS-7245 r2 reviewer repro, on the real tree: the route's builder
+	// keeps a guard, and the exact call its row names moves into a method of
+	// the same file that nothing calls.
+	schemaPath, ccPath, ccSchemaPath := realTreeOpsInputs(t)
+	root := copyRealSourceTree(t)
+	p := filepath.Join(root, "internal", "api", "context_fabric_result_routes.go")
+	raw, err := os.ReadFile(p)
+	if err != nil {
+		t.Fatal(err)
+	}
+	call := "return a.protectedRuntimeHandler(limits.RequestClassContext, auth.ScopeContextRead, true, false, handler)"
+	mutated := strings.Replace(string(raw), call, "return a.protectedRuntimeHandler(limits.RequestClassContext, auth.ScopeEvidenceRead, true, false, handler)", 1)
+	if mutated == string(raw) {
+		t.Fatal("the own call was not found in the real context_fabric_result_routes.go; the fixture for this proof is stale")
+	}
+	writeFile(t, p, mutated+"\nfunc (a *App) unusedResultHandler(handler http.Handler) http.Handler {\n\t"+call+"\n}\n")
+	inventoryPath := filepath.Join(root, "contracts", "auth", "v1", "endpoint-profiles.acr.json")
+	errs, err := check(root, inventoryPath, schemaPath, ccPath, ccSchemaPath, realDiscovererPath(t), guardTablePath(repoRoot(t)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	mustContain(t, errs, "ANCHOR OFF ROUTE", "unusedResultHandler")
+}
+
+func TestRealTreeRejectsAMintCallUnderIfFalse(t *testing.T) {
+	// The CHAOS-7245 r3 reviewer repro, on the real tree: the redeem call that
+	// DeviceFlowService.Poll mints through moves under a condition that cannot hold.
+	schemaPath, ccPath, ccSchemaPath := realTreeOpsInputs(t)
+	root := copyRealSourceTree(t)
+	p := filepath.Join(root, "internal", "auth", "device_poll.go")
+	raw, err := os.ReadFile(p)
+	if err != nil {
+		t.Fatal(err)
+	}
+	call := "return s.redeem(ctx, record, \"\", \"\", nil, true)"
+	mutated := strings.Replace(string(raw), call, "if false {\n\t\t\t"+call+"\n\t\t}\n\t\treturn IssuedCredential{}, nil", 1)
+	if mutated == string(raw) {
+		t.Fatal("the mint call was not found in the real device_poll.go; the fixture for this proof is stale")
+	}
+	writeFile(t, p, mutated)
+	inventoryPath := filepath.Join(root, "contracts", "auth", "v1", "endpoint-profiles.acr.json")
+	errs, err := check(root, inventoryPath, schemaPath, ccPath, ccSchemaPath, realDiscovererPath(t), guardTablePath(repoRoot(t)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	mustContain(t, errs, "ANCHOR CONTENT MISMATCH", "Poll", "no execution reaches")
 }
