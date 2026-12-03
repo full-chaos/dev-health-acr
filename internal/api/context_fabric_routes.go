@@ -222,7 +222,9 @@ func (a *App) ContextFabricInvestigationHandler(investigator contextfabric.Inves
 		// reservation is marked as such: its save must find the record
 		// (CHAOS-11952, design §6 T2); a stream's own reservation has none.
 		reservedCtx := contextfabric.WithReservedResultIDFor(gatedCtx, reservedResultID, submission != nil && !submission.implicit)
-		investigateCtx, collectedSynthesisInput := contextfabric.WithSynthesisInputCollector(reservedCtx)
+		meteredCtx, spentModelTokens := contextfabric.WithModelUsageMeter(reservedCtx)
+		chargeSpentModelTokensOnClose(r.Context(), spentModelTokens)
+		investigateCtx, collectedSynthesisInput := contextfabric.WithSynthesisInputCollector(meteredCtx)
 		investigationStarted := a.now()
 		// The latency is recorded once, when the request ends, under the
 		// status of the answer it delivered; every earlier exit (a failure,
