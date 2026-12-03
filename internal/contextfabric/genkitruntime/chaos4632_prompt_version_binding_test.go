@@ -94,7 +94,8 @@ func TestVersionedModelContractsAreBoundToTheirContent(t *testing.T) {
 			// v36 -> v37 (CHAOS-12632): one pull request named inside its repository keeps the repository as the subject term; two worked examples.
 			// v37 -> v38 (CHAOS-12632): the same rule names GitLab merge requests; two more worked examples.
 			// v38 -> v39 (CHAOS-13000): the metrics line names a team's window pull request cycle median; a rule routes a team's cycle time to metrics; a project's stays flow.
-			digest: "49887e70eb0ce0d7cbca4b4c82766343ced47bd92f4160d08bcbb71f2e5eccdc",
+			// v39 -> v40 (CHAOS-14818): the work line names the created and last updated times; a creation date is no longer an attribute no kind holds.
+			digest: "cb1649b4bbdd8cb8c2653d549237878a7d64143b6b7f3cf3dca42e3d4bf45f37",
 		},
 		{
 			name:    "synthesis system prompt",

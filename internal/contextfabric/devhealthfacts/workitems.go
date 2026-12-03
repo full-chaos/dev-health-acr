@@ -119,8 +119,9 @@ func (p *StatusProvider) ReadFacts(ctx context.Context, principal storage.Princi
 }
 
 // WorkProvider implements contextfabric.FactProvider for FactWork -- minimal
-// work descriptors (title) from work_items.title, the same column
-// devhealthsource/tables.go's queryWorkItems already reads.
+// work descriptors (title, created_at, updated_at) from work_items, read in one
+// statement; title is the same column devhealthsource/tables.go's
+// queryWorkItems already reads.
 type WorkProvider struct{ facts clickhouseFacts }
 
 func newWorkProvider(client contextpacket.ClickHouseQueryClient) *WorkProvider {
@@ -175,9 +176,14 @@ func (p *WorkProvider) ReadFacts(ctx context.Context, principal storage.Principa
 		if !budget.admit() {
 			continue
 		}
+		fields := map[string]contextfabric.FactValue{
+			"title":      stringOrNull(row.Title),
+			"created_at": workItemTimeValue(row.CreatedAt),
+			"updated_at": workItemTimeValue(row.UpdatedAt),
+		}
 		facts = append(facts, contextfabric.CanonicalFact{
 			Kind: contextfabric.FactWork, Subject: subject,
-			Fields:         map[string]contextfabric.FactValue{"title": stringOrNull(row.Title)},
+			Fields:         fields,
 			EvidenceRefIDs: []string{evidenceRefID(contractsv1.ContextFabricEvidenceEntityWorkItem, row.RepoID+":"+row.ID)},
 		})
 	}
@@ -185,6 +191,16 @@ func (p *WorkProvider) ReadFacts(ctx context.Context, principal storage.Principa
 	state, emptyReason := currentAxisReadState(len(facts))
 	result = contextfabric.FactProviderResult{Facts: facts, State: state, Reason: emptyReason, Version: QueryVersion, Truncated: budget.truncated()}
 	return result, nil
+}
+
+// workItemTimeValue serves a work item time as an RFC 3339 UTC string, or null
+// when it is not after the Unix epoch: a zero value or the column default is
+// not a real creation or update time.
+func workItemTimeValue(value time.Time) contextfabric.FactValue {
+	if !value.After(time.Unix(0, 0)) {
+		return contextfabric.NullFactValue()
+	}
+	return contextfabric.StringFactValue(value.UTC().Format(time.RFC3339))
 }
 
 // ActualCompletionProvider implements contextfabric.FactProvider for

@@ -50,7 +50,7 @@ FactActualCompletion
     leak rebound_func_value   0
     leak no_body              0
     leak unresolvable         0
-    calls followed            1064
+    calls followed            1068
     calls accounted           13
     calls not_a_call          13
     calls excluded_by_design  109
@@ -66,7 +66,7 @@ FactBlockers
     leak rebound_func_value   0
     leak no_body              0
     leak unresolvable         1
-    calls followed            1233
+    calls followed            1237
     calls accounted           17
     calls not_a_call          18
     calls excluded_by_design  401
@@ -82,7 +82,7 @@ FactCommitment
     leak rebound_func_value   0
     leak no_body              0
     leak unresolvable         1
-    calls followed            1063
+    calls followed            1067
     calls accounted           13
     calls not_a_call          7
     calls excluded_by_design  154
@@ -98,7 +98,7 @@ FactContinuousIntegration
     leak rebound_func_value   0
     leak no_body              0
     leak unresolvable         0
-    calls followed            1048
+    calls followed            1052
     calls accounted           13
     calls not_a_call          3
     calls excluded_by_design  108
@@ -114,7 +114,7 @@ FactDeployments
     leak rebound_func_value   0
     leak no_body              0
     leak unresolvable         1
-    calls followed            1144
+    calls followed            1148
     calls accounted           14
     calls not_a_call          11
     calls excluded_by_design  356
@@ -130,7 +130,7 @@ FactFileHotspots
     leak rebound_func_value   0
     leak no_body              0
     leak unresolvable         0
-    calls followed            1059
+    calls followed            1063
     calls accounted           13
     calls not_a_call          6
     calls excluded_by_design  127
@@ -146,7 +146,7 @@ FactFlow
     leak rebound_func_value   0
     leak no_body              0
     leak unresolvable         1
-    calls followed            1155
+    calls followed            1159
     calls accounted           13
     calls not_a_call          15
     calls excluded_by_design  268
@@ -162,7 +162,7 @@ FactHealth
     leak rebound_func_value   0
     leak no_body              0
     leak unresolvable         1
-    calls followed            1205
+    calls followed            1209
     calls accounted           14
     calls not_a_call          15
     calls excluded_by_design  379
@@ -178,7 +178,7 @@ FactIdentity
     leak rebound_func_value   0
     leak no_body              0
     leak unresolvable         0
-    calls followed            1065
+    calls followed            1069
     calls accounted           13
     calls not_a_call          5
     calls excluded_by_design  129
@@ -194,7 +194,7 @@ FactIncidents
     leak rebound_func_value   0
     leak no_body              0
     leak unresolvable         1
-    calls followed            1151
+    calls followed            1155
     calls accounted           14
     calls not_a_call          11
     calls excluded_by_design  337
@@ -210,7 +210,7 @@ FactInvestment
     leak rebound_func_value   0
     leak no_body              0
     leak unresolvable         12
-    calls followed            1583
+    calls followed            1587
     calls accounted           34
     calls not_a_call          79
     calls excluded_by_design  1149
@@ -226,7 +226,7 @@ FactLandscape
     leak rebound_func_value   0
     leak no_body              0
     leak unresolvable         1
-    calls followed            1108
+    calls followed            1112
     calls accounted           13
     calls not_a_call          9
     calls excluded_by_design  202
@@ -242,7 +242,7 @@ FactMembership
     leak rebound_func_value   0
     leak no_body              0
     leak unresolvable         0
-    calls followed            1047
+    calls followed            1051
     calls accounted           13
     calls not_a_call          3
     calls excluded_by_design  90
@@ -258,7 +258,7 @@ FactMetrics
     leak rebound_func_value   0
     leak no_body              0
     leak unresolvable         1
-    calls followed            1178
+    calls followed            1182
     calls accounted           14
     calls not_a_call          15
     calls excluded_by_design  399
@@ -274,7 +274,7 @@ FactOperationalDeficiencies
     leak rebound_func_value   0
     leak no_body              0
     leak unresolvable         1
-    calls followed            1144
+    calls followed            1148
     calls accounted           14
     calls not_a_call          7
     calls excluded_by_design  318
@@ -290,7 +290,7 @@ FactPullRequests
     leak rebound_func_value   0
     leak no_body              0
     leak unresolvable         2
-    calls followed            1199
+    calls followed            1203
     calls accounted           14
     calls not_a_call          18
     calls excluded_by_design  449
@@ -306,7 +306,7 @@ FactReadiness
     leak rebound_func_value   0
     leak no_body              0
     leak unresolvable         1
-    calls followed            1097
+    calls followed            1101
     calls accounted           13
     calls not_a_call          13
     calls excluded_by_design  195
@@ -322,7 +322,7 @@ FactRequiredChildren
     leak rebound_func_value   0
     leak no_body              0
     leak unresolvable         0
-    calls followed            1050
+    calls followed            1054
     calls accounted           13
     calls not_a_call          6
     calls excluded_by_design  89
@@ -338,7 +338,7 @@ FactReviews
     leak rebound_func_value   0
     leak no_body              0
     leak unresolvable         0
-    calls followed            1037
+    calls followed            1041
     calls accounted           13
     calls not_a_call          4
     calls excluded_by_design  81
@@ -354,7 +354,7 @@ FactSecurityAlerts
     leak rebound_func_value   0
     leak no_body              0
     leak unresolvable         0
-    calls followed            1046
+    calls followed            1050
     calls accounted           13
     calls not_a_call          3
     calls excluded_by_design  116
@@ -370,7 +370,7 @@ FactSourceHealth
     leak rebound_func_value   0
     leak no_body              0
     leak unresolvable         0
-    calls followed            1039
+    calls followed            1043
     calls accounted           13
     calls not_a_call          2
     calls excluded_by_design  77
@@ -386,7 +386,7 @@ FactStatus
     leak rebound_func_value   0
     leak no_body              0
     leak unresolvable         1
-    calls followed            1052
+    calls followed            1056
     calls accounted           16
     calls not_a_call          8
     calls excluded_by_design  125
@@ -394,7 +394,7 @@ FactStatus
   fields             status status_basis status_duration_seconds status_in_vocabulary status_provenance status_since status_since_basis
 
 FactWork
-  reached_funcs      96
+  reached_funcs      97
   dynamic_key_sites  0
   leaked_call_sites  4
     leak interface_method     4
@@ -402,12 +402,12 @@ FactWork
     leak rebound_func_value   0
     leak no_body              0
     leak unresolvable         0
-    calls followed            1043
+    calls followed            1049
     calls accounted           13
     calls not_a_call          6
-    calls excluded_by_design  80
+    calls excluded_by_design  86
     calls leaked              4
-  fields             title
+  fields             created_at title updated_at
 
 FactWorkload
   reached_funcs      123
@@ -418,7 +418,7 @@ FactWorkload
     leak rebound_func_value   0
     leak no_body              0
     leak unresolvable         0
-    calls followed            1105
+    calls followed            1109
     calls accounted           13
     calls not_a_call          24
     calls excluded_by_design  229

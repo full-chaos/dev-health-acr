@@ -1540,7 +1540,11 @@ import (
 // repository is applied on each linked issue's work_items.created_at or
 // updated_at (a new times read), where v299 refused it and listed no members.
 // An answer saved under v299 holds the refusal.
-const QueryVersion = "devhealthfacts.clickhouse.v300"
+//
+// v300 -> v301: the work fact carries created_at and updated_at (null when the
+// source holds no real time), read in the same statement as its title. An
+// answer saved under v300 lacks them.
+const QueryVersion = "devhealthfacts.clickhouse.v301"
 
 // repositoryFromOpsVersionSuffix marks the version of a deployment that reads
 // the repository investment mix from ops (CHAOS-12690): the numbers differ for
