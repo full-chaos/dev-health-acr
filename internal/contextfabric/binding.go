@@ -115,6 +115,12 @@ type StoredInvestigationResult struct {
 	// result to its owner only, on every surface; an unbound one keeps the
 	// organization-bearer semantics ParentResultID documents.
 	SubmissionOwner *SubmissionOwner
+	// CommitGateVersion is the commit-gate version the service ran when it
+	// saved this result, or "" for a row saved before the gate existed (or
+	// by a composition that did not wire it). It is served as
+	// versions.commit_gate_version so a reader can tell the two apart. It
+	// lives on the carrier, never in the stored payload.
+	CommitGateVersion string
 }
 
 // ReuseMissReason classifies WHY AnswerReuseGate.FindReusable found no

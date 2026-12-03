@@ -1407,6 +1407,9 @@ func (v ContextFabricVersionSet) Validate() error {
 	if v.SynthesisSource != "" && !ValidContextFabricSynthesisSource(v.SynthesisSource) {
 		return fmt.Errorf("synthesis_source is invalid")
 	}
+	if v.CommitGateVersion != "" && (!stringLengthBetween(v.CommitGateVersion, 1, 256) || strings.TrimSpace(v.CommitGateVersion) != v.CommitGateVersion) {
+		return fmt.Errorf("commit_gate_version violates v1 bounds")
+	}
 	return nil
 }
 

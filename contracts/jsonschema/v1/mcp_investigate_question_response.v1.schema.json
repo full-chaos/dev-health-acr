@@ -2911,6 +2911,12 @@
               "maxLength": 256,
               "minLength": 1,
               "type": "string"
+            },
+            "commit_gate_version": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 256,
+              "description": "The commit gate the service ran when it stored this result, so a reader can tell a result stored after the gate from one stored before it. Set on a read of a stored result (the read by id and the MCP investigation_result tool). Optional: absent for a result stored before the commit gate existed, and on an answer that has not been stored and read back."
             }
           },
           "required": [
@@ -10303,6 +10309,12 @@
               "maxLength": 256,
               "minLength": 1,
               "type": "string"
+            },
+            "commit_gate_version": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 256,
+              "description": "The commit gate the service ran when it stored this result, so a reader can tell a result stored after the gate from one stored before it. Set on a read of a stored result (the read by id and the MCP investigation_result tool). Optional: absent for a result stored before the commit gate existed, and on an answer that has not been stored and read back."
             }
           },
           "required": [

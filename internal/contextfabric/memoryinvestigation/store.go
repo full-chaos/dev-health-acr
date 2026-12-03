@@ -59,6 +59,9 @@ type entry struct {
 	// owner mirrors pginvestigation's submission_owner_* columns
 	// (CHAOS-11912): set when this Save completed a submission.
 	owner *contextfabric.SubmissionOwner
+	// commitGateVersion mirrors pginvestigation's commit_gate_version column
+	// (CHAOS-4090): the gate version wired at save time, "" when none.
+	commitGateVersion string
 }
 
 // structureSupersessionClaimKey is the in-memory twin of
@@ -160,7 +163,7 @@ func NewStoreWithClock(now func() time.Time) *Store {
 // (contextfabric.AnswerReuseGate), so there is no reuse-key bookkeeping to
 // populate; Get correspondingly always returns a nil GraphEpoch on its
 // StoredInvestigationResult carrier.
-func (s *Store) Save(ctx context.Context, principal storage.Principal, result contextfabric.InvestigationResult, reuseSnapshot contextfabric.SourceWatermarkSnapshot, reuseEpoch contextfabric.RebuildEpoch, timeAxisKey string, _ contextfabric.ReuseRetrievalIdentity, _ contextfabric.ReusePromptVersions, _ contextfabric.ReuseVersionAuthorities, _ int64, parentResultID string, semantic contextfabric.SemanticStateWrite) error {
+func (s *Store) Save(ctx context.Context, principal storage.Principal, result contextfabric.InvestigationResult, reuseSnapshot contextfabric.SourceWatermarkSnapshot, reuseEpoch contextfabric.RebuildEpoch, timeAxisKey string, _ contextfabric.ReuseRetrievalIdentity, _ contextfabric.ReusePromptVersions, versionAuthorities contextfabric.ReuseVersionAuthorities, _ int64, parentResultID string, semantic contextfabric.SemanticStateWrite) error {
 	if s == nil {
 		return errors.New("memoryinvestigation: store is not configured")
 	}
@@ -273,7 +276,7 @@ func (s *Store) Save(ctx context.Context, principal storage.Principal, result co
 	// CHAOS-11912: the atomic completion pginvestigation's Save transaction
 	// makes, under the same lock as the result insert.
 	owner := s.completeSubmissionLocked(principal, orgID, resultID)
-	s.results[resultID] = entry{orgID: orgID, payload: payload, parentResultID: strings.TrimSpace(parentResultID), grantDigest: contextfabric.StoredResultGrantDigest(principal), semanticState: semanticColumn, owner: owner}
+	s.results[resultID] = entry{orgID: orgID, payload: payload, parentResultID: strings.TrimSpace(parentResultID), grantDigest: contextfabric.StoredResultGrantDigest(principal), semanticState: semanticColumn, owner: owner, commitGateVersion: versionAuthorities.CommitGateVersion}
 	return nil
 }
 
@@ -389,7 +392,7 @@ func (s *Store) Get(ctx context.Context, principal storage.Principal, resultID s
 		copied := *stored.owner
 		owner = &copied
 	}
-	return contextfabric.StoredInvestigationResult{Result: result, ParentResultID: stored.parentResultID, GrantDigest: stored.grantDigest, SubmissionOwner: owner, SemanticState: semanticState, SemanticStateRead: semanticStatus}, nil
+	return contextfabric.StoredInvestigationResult{Result: result, ParentResultID: stored.parentResultID, GrantDigest: stored.grantDigest, SubmissionOwner: owner, SemanticState: semanticState, SemanticStateRead: semanticStatus, CommitGateVersion: stored.commitGateVersion}, nil
 }
 
 // ResultIDsCitingEvidence implements contextfabric.CitedEvidenceLookup: the

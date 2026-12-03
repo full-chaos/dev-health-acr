@@ -71,6 +71,10 @@ var asymmetricBounds = map[string]goBound{
 		value: 1,
 		why:   "optional field: an empty Go string is an omitted JSON property, which the schema allows, and minLength binds only a present one",
 	},
+	"common#$defs.VersionSet.properties.commit_gate_version.minLength": {
+		value: 1,
+		why:   "optional field: an empty Go string is an omitted JSON property, which the schema allows, and minLength binds only a present one",
+	},
 }
 
 // knownDisagreement records a schema bound that genuinely does NOT equal

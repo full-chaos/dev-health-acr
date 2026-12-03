@@ -255,8 +255,14 @@ func (s *Store) Save(ctx context.Context, principal storage.Principal, result co
 	}
 	// CHAOS-4085: same gate, one more version authority (contextfabric's
 	// own commit-gate rules -- which subjects an answer may commit to).
+	//
+	// CHAOS-4090: unlike its siblings this one is NOT gated on question_hash.
+	// The gate ran on this answer whether or not the row can be reused, and
+	// the read serves the column so a reader can tell a post-gate row from a
+	// pre-gate one. FindReusable still requires question_hash = $2, which a
+	// hashless row's NULL never matches.
 	var commitGateVersion sql.NullString
-	if questionHash.Valid && versionAuthorities.CommitGateVersion != "" {
+	if versionAuthorities.CommitGateVersion != "" {
 		commitGateVersion = sql.NullString{String: versionAuthorities.CommitGateVersion, Valid: true}
 	}
 	// CHAOS-4398 PR3 (R4 ruling): same gate, one more version authority
@@ -712,7 +718,7 @@ func (s *Store) Get(ctx context.Context, principal storage.Principal, resultID s
 	}
 
 	row := s.db.QueryRowContext(ctx, `
-SELECT payload, graph_epoch, created_at, parent_result_id, semantic_state, grant_digest, submission_owner_auth_method, submission_owner_subject, submission_owner_user_id, submission_owner_surface
+SELECT payload, graph_epoch, created_at, parent_result_id, semantic_state, grant_digest, submission_owner_auth_method, submission_owner_subject, submission_owner_user_id, submission_owner_surface, commit_gate_version
   FROM acr.context_fabric_investigation_results r
  WHERE r.result_id = $1 AND r.org_id = $2
    -- CHAOS-11948 (design §6 T6): a result only closed threads' turns name is
@@ -724,8 +730,8 @@ SELECT payload, graph_epoch, created_at, parent_result_id, semantic_state, grant
 	var parentResultID sql.NullString
 	var semanticStateColumn []byte
 	var grantDigest sql.NullString
-	var ownerMethod, ownerSubject, ownerUser, ownerSurface sql.NullString
-	switch err := row.Scan(&payload, &graphEpoch, &createdAt, &parentResultID, &semanticStateColumn, &grantDigest, &ownerMethod, &ownerSubject, &ownerUser, &ownerSurface); {
+	var ownerMethod, ownerSubject, ownerUser, ownerSurface, commitGateVersion sql.NullString
+	switch err := row.Scan(&payload, &graphEpoch, &createdAt, &parentResultID, &semanticStateColumn, &grantDigest, &ownerMethod, &ownerSubject, &ownerUser, &ownerSurface, &commitGateVersion); {
 	case errors.Is(err, sql.ErrNoRows):
 		return contextfabric.StoredInvestigationResult{}, ErrNotFound
 	case err != nil:
@@ -771,7 +777,7 @@ SELECT payload, graph_epoch, created_at, parent_result_id, semantic_state, grant
 	// why. It never fails the read: the public result is still valid, and it
 	// is the continuation's decision what an unavailable reading means.
 	semanticState, semanticStatus := contextfabric.DecodeSemanticState(semanticStateColumn)
-	return contextfabric.StoredInvestigationResult{Result: result, GraphEpoch: graphEpochPtr, SavedAt: createdAt, ParentResultID: parentResultID.String, GrantDigest: grantDigest.String, SubmissionOwner: storedSubmissionOwner(ownerMethod, ownerSubject, ownerUser, ownerSurface), SemanticState: semanticState, SemanticStateRead: semanticStatus}, nil
+	return contextfabric.StoredInvestigationResult{Result: result, GraphEpoch: graphEpochPtr, SavedAt: createdAt, ParentResultID: parentResultID.String, GrantDigest: grantDigest.String, SubmissionOwner: storedSubmissionOwner(ownerMethod, ownerSubject, ownerUser, ownerSurface), SemanticState: semanticState, SemanticStateRead: semanticStatus, CommitGateVersion: commitGateVersion.String}, nil
 }
 
 // storedSubmissionOwner decodes the submission_owner_* columns of a result
