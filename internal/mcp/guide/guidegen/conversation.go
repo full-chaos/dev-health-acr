@@ -63,6 +63,7 @@ func buildConversation() string {
 	b.WriteString("`investigation_result` (if listed) takes one `result_id` and returns the full canonical result of a prior answer, ")
 	b.WriteString("when the bounded answer left out detail you need. Authorization is checked live on every call. ")
 	b.WriteString("A result you may not read looks the same as a result that does not exist. ")
+	b.WriteString("`versions.commit_gate_version` names the commit gate the service ran when it stored the result. When it is absent, the result was stored before the commit gate. ")
 	b.WriteString("How long a `result_id` stays fetchable is unspecified. Do not depend on it.\n\n")
 
 	b.WriteString("## Expand evidence\n\n")

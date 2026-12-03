@@ -620,6 +620,11 @@ projection through the same projection code this tool uses. `max_drivers`,
 `max_cohort_members`, and `max_evidence_refs` narrow that view. Because both
 surfaces run one projection function, an answer cannot differ between them.
 
+Both representations carry `versions.commit_gate_version` when the stored row
+records the commit gate the service ran at save time (for example `cg_v5`). A
+row stored before the commit gate existed has no such field: absent means
+stored before the commit gate. The read does not refuse or change such a row.
+
 A work-item cohort (for example the issues of a repository) is listed up to the
 request's `max_cohort_members` (at most 200). The server's answer item limit
 (`ACR_MAX_ITEMS`) does not cut that list: it bounds what the answer-writing
