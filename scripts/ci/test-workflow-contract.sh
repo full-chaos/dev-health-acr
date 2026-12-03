@@ -2283,6 +2283,53 @@ live_parity_build_retry_workflow="$fullstack_workflow"
 check_live_parity_build_retry "$live_parity_build_retry_workflow"
 printf 'PASS: the live parity job retries a mirror blob 404 on the ops image build (3 tries, 10 s / 30 s) and fails at once on anything else\n'
 
+# CHAOS-14820: the web agreement job pre-pulls the stack base images in a
+# bounded retry (3 tries, 10 s then 30 s) that fires only on a registry resolve
+# error (one mirror.gcr.io HEAD error failed the whole gate).
+check_web_prepull_retry() {
+  local file="$1" script fake out rc
+  script="$(awk '
+    /name: Pre-pull the stack base images/ { seen = 1 }
+    seen && /^          set -euo pipefail$/ { on = 1 }
+    on { sub(/^          /, ""); print }
+    on && /^done <<<"\$images"$/ { exit }
+  ' "$file")"
+  [ -n "$script" ] || { printf '%s: no pre-pull retry block in the web agreement job\n' "${file##*/}" >&2; return 1; }
+  [ "$(grep -c 'docker pull -q' "$file")" -eq 1 ] || {
+    printf '%s: the base image docker pull must appear once, inside the retry\n' "${file##*/}" >&2; return 1; }
+  fake="$(mktemp -d)"
+  mkdir -p "$fake/w/dev-health/ops" "$fake/w/dev-health-acr/.github/fullstack"
+  printf 'services:\n  auth-issuer-tls-init:\n    image: mirror.gcr.io/library/golang:1.27.4-alpine@sha256:0000000000000000000000000000000000000000000000000000000000000000\n  other:\n    image: x\n' >"$fake/w/dev-health/ops/compose.yml"
+  cp "$repo_root/.github/fullstack/compose.ci.yml" "$fake/w/dev-health-acr/.github/fullstack/compose.ci.yml"
+  # shellcheck disable=SC2016
+  printf '#!/usr/bin/env bash\necho "$1" >> "$FAKE_DIR/sleeps"\n' >"$fake/sleep"
+  # shellcheck disable=SC2016
+  printf '#!/usr/bin/env bash\nn=$(( $(cat "$FAKE_DIR/n" 2>/dev/null || echo 0) + 1 )); echo "$n" > "$FAKE_DIR/n"\ncat "$FAKE_DIR/out.$n" 2>/dev/null || true\nexit "$(cat "$FAKE_DIR/rc.$n" 2>/dev/null || echo 0)"\n' >"$fake/docker"
+  chmod +x "$fake/sleep" "$fake/docker"
+  local head_err='Error response from daemon: failed to resolve reference "mirror.gcr.io/library/golang@sha256:0a5f7fe796599ff487605987432e7619ae45beeb2fba4c2ce0b907879932aebf": unexpected status from HEAD request to https://mirror.gcr.io/v2/library/golang/manifests/sha256:0a5f7fe796599ff487605987432e7619ae45beeb2fba4c2ce0b907879932aebf: 503 Service Unavailable'
+  run_case() { # name, expected rc, expected sleeps, failing pull out, count of failing pulls
+    rm -f "$fake"/n "$fake"/sleeps "$fake"/out.* "$fake"/rc.*
+    local i
+    for i in $(seq 1 "$5"); do printf '%s\n' "$4" >"$fake/out.$i"; printf 1 >"$fake/rc.$i"; done
+    rc=0
+    (cd "$fake/w" && FAKE_DIR="$fake" PATH="$fake:$PATH" RUNNER_TEMP="$fake" bash -c "set -euo pipefail; $script") >/dev/null 2>&1 || rc=$?
+    out="$(tr '\n' ' ' <"$fake/sleeps" 2>/dev/null || true)"
+    if [ "$rc" -eq "$2" ] && [ "$out" = "$3" ]; then return 0; fi
+    printf '%s: %s: rc=%s sleeps="%s" (want rc=%s sleeps="%s")\n' "${file##*/}" "$1" "$rc" "$out" "$2" "$3" >&2
+    return 1
+  }
+  local status=0
+  run_case 'HEAD error then success' 0 '10 ' "$head_err" 1 || status=1
+  run_case 'HEAD error twice then success' 0 '10 30 ' "$head_err" 2 || status=1
+  run_case 'HEAD error three times' 1 '10 30 ' "$head_err" 3 || status=1
+  run_case 'other error fails at once' 1 '' 'Error response from daemon: pull access denied for x, repository does not exist' 3 || status=1
+  run_case 'HEAD error plus an unrelated Error line fails at once' 1 '' "$head_err"$'\n''Error response from daemon: pull access denied for x' 3 || status=1
+  rm -rf "$fake"
+  return "$status"
+}
+check_web_prepull_retry "$fullstack_workflow"
+printf 'PASS: the web agreement job pre-pulls the stack base images with a bounded retry on a registry resolve error only\n'
+
 # CHAOS-11151: fullstack-acceptance and mutation-battery restore the one Go
 # module cache through the go-modcache action; neither keeps a cache of its own
 # (setup-go `cache: true`, or actions/cache). release.yml keeps its exact-key

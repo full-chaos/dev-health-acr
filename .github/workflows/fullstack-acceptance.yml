@@ -647,6 +647,40 @@ jobs:
           cp dev-health-acr/.github/fullstack/compose.ci.yml dev-health/compose.yml
           web_ref="$(git -C dev-health/web rev-parse HEAD)"
           echo "E2E_WEB_REF=$web_ref" >> "$GITHUB_ENV"
+      # CHAOS-14820: one mirror.gcr.io HEAD error on the golang base image of
+      # auth-issuer-tls-init failed the whole gate (run 46970389363). Pull the
+      # registry images the compose stack starts here, in a bounded retry (3
+      # tries, 10 s then 30 s apart) that fires only on a registry resolve
+      # error. Only the Error lines of the pull output are judged: retry when
+      # there is at least one and every one of them is that error; any other
+      # Error line, or none, fails at once. The gate still runs unchanged and
+      # finds the images in the local store.
+      - name: Pre-pull the stack base images (bounded registry retry)
+        if: steps.decide.outputs.run == 'true'
+        run: |
+          set -euo pipefail
+          images="$(awk '/^  auth-issuer-tls-init:/ { on = 1; next } on && /^  [a-z]/ { exit } on && /^    image: / { print $2 }' dev-health/ops/compose.yml)"
+          images="$images"$'\n'"$(LC_ALL=C grep -aoE '^    image: [a-z][^ ]*@sha256:[0-9a-f]{64}' dev-health-acr/.github/fullstack/compose.ci.yml | awk '{ print $2 }')"
+          [ -n "$images" ] || { echo "::error::no base image found to pre-pull"; exit 1; }
+          prepull_log="$RUNNER_TEMP/prepull.log"
+          while IFS= read -r image; do
+            [ -n "$image" ] || continue
+            for try in 1 2 3; do
+              rc=0
+              docker pull -q "$image" </dev/null >"$prepull_log" 2>&1 || rc=$?
+              cat "$prepull_log"
+              [ "$rc" -eq 0 ] && break
+              errs="$(LC_ALL=C grep -aE '^Error' "$prepull_log" || true)"
+              if [ "$try" -lt 3 ] && [ -n "$errs" ] \
+                && ! LC_ALL=C grep -aqEv 'failed to resolve reference .*(unexpected status from HEAD request to https://mirror\.gcr\.io/|TLS handshake timeout|i/o timeout|connection reset by peer)' <<<"$errs"; then
+                delay=10; [ "$try" -eq 2 ] && delay=30
+                echo "::warning::registry resolve error on $image (try $try/3), retrying in ${delay}s"
+                sleep "$delay"
+                continue
+              fi
+              exit "$rc"
+            done
+          done <<<"$images"
       # fullstack-opencode.sh's render_web_override() imports
       # dev-health/web/node_modules/@playwright/test directly and run_web_agreement_check()
       # requires it to already exist; a bare checkout has no node_modules at all.
