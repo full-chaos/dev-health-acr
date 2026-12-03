@@ -355,7 +355,8 @@ const TombstoneKindPartOfEdges = "part_of_edges"
 // TombstoneKindOutrankedIssueLinks retracts every explicit_text and heuristic
 // LINKS_PULL_REQUEST edge that leaves one issue (CanonicalID = the work item's
 // canonical id): the issue has a native link the producer cannot project (its
-// pull request node is missing). A projected native edge retracts them itself.
+// pull request node is missing), or the work item is a pull request item. A
+// projected native edge retracts them itself.
 const TombstoneKindOutrankedIssueLinks = "outranked_issue_links"
 
 // TombstoneKindOutrankedPullRequestLinks retracts every explicit_text and
