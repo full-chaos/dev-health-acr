@@ -123,3 +123,53 @@ func TestLiveNativeLinkRetractsOutrankedLinksOfItsIssueAndPullRequest(t *testing
 		t.Fatalf("a second native link of R: %s, want C -> R kept", got)
 	}
 }
+
+// An outranked-issue-links tombstone of a pull request work item retracts
+// only that item's explicit_text and heuristic links: its native link, its
+// untiered edge and another item's lower-tier link of the same pull request
+// stay.
+func TestLiveOutrankedIssueLinksTombstoneKeepsTheItemsNativeLink(t *testing.T) {
+	ctx := context.Background()
+	adapter, _ := newLiveFalkorAdapter(t, ctx)
+	org := "live-outranked-item-" + time.Now().UTC().Format("20060102T150405.000000000")
+	key := graphKey(adapter.config.GraphPrefix, org)
+	t.Cleanup(func() { _ = adapter.PurgeOrganization(context.Background(), org) })
+
+	t0 := time.Date(2026, 1, 14, 12, 0, 0, 0, time.UTC)
+	ref := func(kind contextfabric.SubjectKind, id string) contextfabric.SubjectRef {
+		return contextfabric.SubjectRef{Kind: kind, CanonicalID: id, Label: id}
+	}
+	item, other := ref(contextfabric.SubjectWorkItem, "work_item:X"), ref(contextfabric.SubjectWorkItem, "work_item:Y")
+	pullP, pullQ, pullR, pullS := ref(contextfabric.SubjectPullRequest, "pull_request:r:1"), ref(contextfabric.SubjectPullRequest, "pull_request:r:2"), ref(contextfabric.SubjectPullRequest, "pull_request:r:3"), ref(contextfabric.SubjectPullRequest, "pull_request:r:4")
+	untiered := columnEdge("link-X-S-untiered", item, pullS, t0, nil)
+	untiered.Type = contractsv1.ContextFabricRelationshipLinksPullRequest
+	seed := columnEdgeBatch(org, "batch-0001", t0, []contextfabric.RelationshipProjection{
+		tieredLink("link-X-P", item, pullP, "native", 3, t0),
+		tieredLink("link-X-Q", item, pullQ, "heuristic", 1, t0),
+		tieredLink("link-X-R", item, pullR, "explicit_text", 2, t0),
+		tieredLink("link-Y-Q", other, pullQ, "heuristic", 1, t0),
+		untiered,
+	}, []contextfabric.ProjectionTombstone{})
+	if _, err := adapter.ApplyProjectionBatch(ctx, seed); err != nil {
+		t.Fatalf("batch-0001: %v", err)
+	}
+	if got := fmt.Sprint(linkEdges(t, ctx, adapter, key)); got != "[link-X-P=native link-X-S-untiered=<nil> link-Y-Q=heuristic]" {
+		t.Fatalf("seed: %s, want X's lower-tier links already retracted by its native link", got)
+	}
+
+	if _, err := adapter.ApplyProjectionBatch(ctx, columnEdgeBatch(org, "batch-0002", t0, []contextfabric.RelationshipProjection{
+		tieredLink("link-X-Q2", item, pullQ, "heuristic", 1, t0.Add(time.Hour)),
+		tieredLink("link-X-R2", item, pullR, "explicit_text", 2, t0.Add(time.Hour)),
+	}, []contextfabric.ProjectionTombstone{})); err != nil {
+		t.Fatalf("batch-0002: %v", err)
+	}
+	pullRequestItem := columnEdgeBatch(org, "batch-0003", t0, []contextfabric.RelationshipProjection{}, []contextfabric.ProjectionTombstone{
+		{Kind: contextfabric.TombstoneKindOutrankedIssueLinks, CanonicalID: item.CanonicalID, Reason: "a pull request work item gets no lower-tier link", EffectiveAt: t0, SourceVersion: "v1"},
+	})
+	if _, err := adapter.ApplyProjectionBatch(ctx, pullRequestItem); err != nil {
+		t.Fatalf("batch-0003: %v", err)
+	}
+	if got := fmt.Sprint(linkEdges(t, ctx, adapter, key)); got != "[link-X-P=native link-X-S-untiered=<nil> link-Y-Q=heuristic]" {
+		t.Fatalf("after the pull request item tombstone: %s, want X's native and untiered edges and Y's link kept", got)
+	}
+}
