@@ -570,9 +570,10 @@ func assertInvestigationHandlerRunsOnTheGatedContext(t *testing.T, path string) 
 		// model the gate admitted. CHAOS-11952: WithReservedResultIDFor is
 		// the same call with one more bit (the id is a submission record's,
 		// so its save must find the record); it does not change the model
-		// either.
-		if !(isSelector(source.Fun, "contextfabric", "WithSynthesisInputCollector") || isSelector(source.Fun, "contextfabric", "WithReservedResultID") || isSelector(source.Fun, "contextfabric", "WithReservedResultIDFor")) || len(source.Args) == 0 {
-			t.Fatalf("investigateRecovered context %q passes through %s, not only contextfabric.WithSynthesisInputCollector, WithReservedResultID or WithReservedResultIDFor", ident.Name, callName(source.Fun))
+		// either. CHAOS-14327: WithModelUsageMeter only counts the tokens
+		// the admitted model spends.
+		if !(isSelector(source.Fun, "contextfabric", "WithSynthesisInputCollector") || isSelector(source.Fun, "contextfabric", "WithReservedResultID") || isSelector(source.Fun, "contextfabric", "WithReservedResultIDFor") || isSelector(source.Fun, "contextfabric", "WithModelUsageMeter")) || len(source.Args) == 0 {
+			t.Fatalf("investigateRecovered context %q passes through %s, not only contextfabric.WithSynthesisInputCollector, WithReservedResultID, WithReservedResultIDFor or WithModelUsageMeter", ident.Name, callName(source.Fun))
 		}
 		next, ok := source.Args[0].(*ast.Ident)
 		if !ok {
