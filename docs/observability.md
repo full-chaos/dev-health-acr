@@ -146,6 +146,13 @@ workload by its binding. A subject with no running request and no request for
 the retention leaves the tracked set once the set is full, and its totals go with
 it.
 
+The device approval decision log line (`device approval decision`, shadow and enforce) carries
+`request_id` (the request's id, from the caller's `X-Request-ID` when it is `req_` plus 32 lowercase
+hex digits, else minted), `pdp_request_id` and `decision_id`. The PDP accepts only `req_` plus 26
+characters, so `pdp_request_id` is `req_` plus the first 26 hex digits of `request_id`; one grep on
+either joins the two ids. `decision_id` is the PDP's `dec_` id. A caller id of another form (a UUID)
+is replaced by a minted one. The line never holds the approver reference or any token.
+
 ## What leaves a span
 
 Exported spans pass through one scrub in `internal/otelexport`: only the attribute keys of `otelexport.SafeSpanKey` leave the process, each with its one value type (no server host or port, no client address, no raw path), string values are redacted for credential shapes and capped, the trace state is cleared (ids are kept), the span name is `METHOD <route template>`, `HTTP METHOD` or a fixed internal name, and events keep only the error type, links keep no attributes, and a status keeps its code without text. Resource attributes are redacted for credential shapes and credential-named keys.

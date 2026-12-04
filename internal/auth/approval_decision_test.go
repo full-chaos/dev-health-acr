@@ -299,3 +299,16 @@ func TestApprovalDecisions_shadowWithoutAReferenceRecordsIt(t *testing.T) {
 		})
 	}
 }
+
+func TestPDPRequestIDDerivation(t *testing.T) {
+	for _, test := range []struct{ name, in, want string }{
+		{"acr form", "req_00112233445566778899aabbccddeeff", "req_00112233445566778899aabbcc"},
+		{"a UUID", "9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d", ""},
+		{"short", "req_0011", ""},
+		{"empty", "", ""},
+	} {
+		if got := pdpRequestID(test.in); got != test.want {
+			t.Fatalf("%s: pdpRequestID(%q) = %q; want %q", test.name, test.in, got, test.want)
+		}
+	}
+}
