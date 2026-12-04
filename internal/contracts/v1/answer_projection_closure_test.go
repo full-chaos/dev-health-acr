@@ -371,7 +371,8 @@ func TestEveryProjectionStringFieldIsClassified(t *testing.T) {
 		// strings, as on the result. CHAOS-12639: 273 -> 277 --
 		// column_vocabularies{} (a closed vocabulary) and word_columns{}
 		// (untrusted like key[]), on both table and time_series_table.
-		{name: "answer_projection", root: "answer", prefix: "structured", untrusted: MCPInvestigateQuestionUntrustedFields, expectedPaths: 278},
+		// CHAOS-4090: 278 -> 279 -- versions.commit_gate_version.
+		{name: "answer_projection", root: "answer", prefix: "structured", untrusted: MCPInvestigateQuestionUntrustedFields, expectedPaths: 279},
 		// CHAOS-4087: 213 -> 217 -- CommitDecisionDigest contributed four
 		// new string leaves (commit_gate, subject.kind, subject.canonical_id,
 		// subject.label).
@@ -469,7 +470,8 @@ func TestEveryProjectionStringFieldIsClassified(t *testing.T) {
 		// projection carries no plan.
 		// 401 -> 402 -- the synthesis_model_failed detail's rejection_class,
 		// and 277 -> 278 on the projection.
-		{name: "investigation_result", root: "result", prefix: "structured", untrusted: MCPInvestigationResultUntrustedFields, expectedPaths: 402},
+		// CHAOS-4090: 402 -> 403 -- versions.commit_gate_version.
+		{name: "investigation_result", root: "result", prefix: "structured", untrusted: MCPInvestigationResultUntrustedFields, expectedPaths: 403},
 	} {
 		t.Run(surface.name, func(t *testing.T) {
 			paths := stringPathsIn(t, documents, surface.root, surface.prefix)
@@ -846,7 +848,10 @@ func trustedBecauseClosed(path string) bool {
 		// and model names or a client model name held to [A-Za-z0-9._:/-].
 		"interpretation_source", "interpretation_model_identity",
 		// synthesis_source is a closed two-value vocabulary.
-		"synthesis_source":
+		"synthesis_source",
+		// commit_gate_version is the CommitGateVersion literal the service
+		// declares and bumps by hand.
+		"commit_gate_version":
 		return true
 	// Timestamps.
 	case "generated_at", "observed_at", "created_at", "as_of", "start", "end",

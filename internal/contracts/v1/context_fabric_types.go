@@ -2129,6 +2129,10 @@ type ContextFabricVersionSet struct {
 	// service's own model ("server") or the caller's ("client"). Absent when
 	// no synthesis step ran on the turn.
 	SynthesisSource ContextFabricSynthesisSource `json:"synthesis_source,omitempty"`
+	// CommitGateVersion names the commit gate the service ran when it stored
+	// this result (CHAOS-4090). Set on a read of a stored result; absent for a
+	// result stored before the gate existed.
+	CommitGateVersion string `json:"commit_gate_version,omitempty"`
 }
 
 type ContextFabricInterpretedQuestion struct {

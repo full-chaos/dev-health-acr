@@ -329,6 +329,7 @@ func maximalVersions() ContextFabricVersionSet {
 	v.ServiceVersion, v.Backend, v.ProjectionVersion = pad, pad, pad
 	v.QueryVersion, v.InterpretationVersion, v.SynthesisVersion, v.CanonicalServiceVersion = pad, pad, pad, pad
 	v.BackendVersion = pad
+	v.CommitGateVersion = pad
 	// ModelIdentity has its OWN bound, wider than the version bound the
 	// other fields share.
 	v.ModelIdentity = escaped(ContextFabricModelIdentityMaxLength)

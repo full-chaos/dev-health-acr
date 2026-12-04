@@ -257,6 +257,9 @@ func (a *App) serveStoredInvestigationResultOn(w http.ResponseWriter, r *http.Re
 			"request_id", contextfabric.SanitizeLogAttr(RequestID(r.Context())),
 			"interpretation_source", string(result.Versions.InterpretationSource))
 	}
+	// CHAOS-4090: the stored row's commit-gate version, from the carrier. A
+	// row stored before the gate names none, and the field stays absent.
+	result.Versions.CommitGateVersion = stored.CommitGateVersion
 	if contextfabric.BackfillStoredSynthesisSource(&result.Versions) {
 		a.logger.InfoContext(r.Context(), storedSynthesisSourceBackfilledLogMessage,
 			"request_id", contextfabric.SanitizeLogAttr(RequestID(r.Context())),

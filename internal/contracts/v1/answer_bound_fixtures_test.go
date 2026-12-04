@@ -527,7 +527,9 @@ const irreducibleAnswerBytes = 1023
 // vocabulary_labels at its entry bound, each key and label at their own bound.
 // 530912315 -> 530924315 (+12000, measured locally): the vocabulary gained the two
 // lower-tier coverage detail codes (CHAOS-12308).
-const maximalAnswerBytes = 530924315
+// 530924315 -> 530925876 (+1561, measured locally): versions.commit_gate_version
+// (CHAOS-4090), set to its 256-character maximum.
+const maximalAnswerBytes = 530925876
 
 func TestIrreducibleAndMaximalFixturesAreValid(t *testing.T) {
 	for _, tc := range []struct {
