@@ -149,8 +149,8 @@ it.
 The device approval decision log line (`device approval decision`, shadow and enforce) carries
 `request_id` (the request's id, from the caller's `X-Request-ID` when it is `req_` plus 32 lowercase
 hex digits, else minted), `pdp_request_id` and `decision_id`. The PDP accepts only `req_` plus 26
-characters, so `pdp_request_id` is `req_` plus the first 26 hex digits of `request_id`; one grep on
-either joins the two ids. `decision_id` is the PDP's `dec_` id. A caller id of another form (a UUID)
+characters, so `pdp_request_id` is `req_` plus the unpadded base32 (RFC 4648, A-Z and 2-7) of the same
+16 bytes, the wire form of ops `internal/auth/requestid`; the two ids join one to one. `decision_id` is the PDP's `dec_` id. A caller id of another form (a UUID)
 is replaced by a minted one. The line never holds the approver reference or any token.
 
 ## What leaves a span

@@ -2,10 +2,13 @@ package auth
 
 import (
 	"context"
+	"encoding/base32"
+	"encoding/hex"
 	"errors"
 	"fmt"
 	"log/slog"
 	"slices"
+	"strings"
 
 	"github.com/full-chaos/dev-health-go/pep"
 	"go.opentelemetry.io/otel"
@@ -83,16 +86,20 @@ func (d *ApprovalDecisions) UseRequestID(source func(context.Context) string) {
 	}
 }
 
-// pdpRequestID derives the PDP request id from the acr one: "req_" plus the first 26 characters of
-// the acr id's 32 hex digits. The PDP accepts "req_" plus 26 characters only, so the acr id cannot
-// go as it is. Every approval log line holds both ids, so one grep joins them. "" when the acr id
-// is not in the acr form: the client then mints one.
+// pdpRequestID derives the PDP request id from the acr one: the same 16 bytes, as "req_" plus their
+// unpadded RFC 4648 base32 (26 characters of A-Z and 2-7), the wire form of ops
+// internal/auth/requestid (WireOf). No bytes are dropped and the two ids join one to one. "" when the
+// acr id is not "req_" plus 32 lowercase hex digits: the client then mints one.
 func pdpRequestID(acrRequestID string) string {
 	const prefix = "req_"
-	if len(acrRequestID) != len(prefix)+32 || acrRequestID[:len(prefix)] != prefix {
+	if len(acrRequestID) != len(prefix)+32 || acrRequestID[:len(prefix)] != prefix || strings.ToLower(acrRequestID) != acrRequestID {
 		return ""
 	}
-	return prefix + acrRequestID[len(prefix):len(prefix)+26]
+	raw, err := hex.DecodeString(acrRequestID[len(prefix):])
+	if err != nil {
+		return ""
+	}
+	return prefix + base32.StdEncoding.WithPadding(base32.NoPadding).EncodeToString(raw)
 }
 
 // NewApprovalDecisions builds the check. In shadow or enforce a nil decider
@@ -124,19 +131,12 @@ func (d *ApprovalDecisions) Check(ctx context.Context, principal storage.Princip
 	result := d.judge(ctx, principal, repositories)
 	outcome := result.outcome
 	d.outcomes.Add(ctx, 1, metric.WithAttributes(attribute.String("mode", string(d.mode)), attribute.String("outcome", outcome)))
-	attrs := []any{"mode", string(d.mode), "outcome", outcome, "reason", result.reason}
+	requestID := ""
 	if d.requestID != nil {
-		if id := d.requestID(ctx); id != "" {
-			attrs = append(attrs, "request_id", id)
-		}
+		requestID = d.requestID(ctx)
 	}
-	if result.pdpRequestID != "" {
-		attrs = append(attrs, "pdp_request_id", result.pdpRequestID)
-	}
-	if result.decisionID != "" {
-		attrs = append(attrs, "decision_id", result.decisionID)
-	}
-	d.logger.InfoContext(ctx, "device approval decision", attrs...)
+	d.logger.InfoContext(ctx, "device approval decision", "mode", string(d.mode), "outcome", outcome, "reason", result.reason,
+		"request_id", requestID, "pdp_request_id", result.pdpRequestID, "decision_id", result.decisionID)
 	if d.mode != ApprovalDecisionEnforce {
 		return nil
 	}
