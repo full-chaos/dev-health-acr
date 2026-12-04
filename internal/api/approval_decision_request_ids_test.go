@@ -24,8 +24,8 @@ import (
 
 const (
 	requestIDTestACR = "req_00112233445566778899aabbccddeeff"
-	// requestIDTestPDP is "req_" plus the first 26 hex characters of the acr id.
-	requestIDTestPDP = "req_00112233445566778899aabbcc"
+	// requestIDTestPDP is "req_" plus the unpadded base32 of the same 16 bytes.
+	requestIDTestPDP = "req_AAISEM2EKVTHPCEZVK54ZXPO74"
 )
 
 // capturingPDP is a real pep client against a PDP that records the request ids it receives

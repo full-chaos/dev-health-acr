@@ -3,6 +3,8 @@ package auth
 import (
 	"bytes"
 	"context"
+	"encoding/base32"
+	"encoding/hex"
 	"errors"
 	"fmt"
 	"log/slog"
@@ -302,13 +304,46 @@ func TestApprovalDecisions_shadowWithoutAReferenceRecordsIt(t *testing.T) {
 
 func TestPDPRequestIDDerivation(t *testing.T) {
 	for _, test := range []struct{ name, in, want string }{
-		{"acr form", "req_00112233445566778899aabbccddeeff", "req_00112233445566778899aabbcc"},
+		{"acr form", "req_00112233445566778899aabbccddeeff", "req_AAISEM2EKVTHPCEZVK54ZXPO74"},
 		{"a UUID", "9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d", ""},
 		{"short", "req_0011", ""},
 		{"empty", "", ""},
 	} {
 		if got := pdpRequestID(test.in); got != test.want {
 			t.Fatalf("%s: pdpRequestID(%q) = %q; want %q", test.name, test.in, got, test.want)
+		}
+	}
+}
+
+// loggableWire ports ops internal/auth/requestid LoggableWire (requestid.go:131-142 at ops main
+// 9edffdf32e7e): "req_" and 26 characters of A-Z, 2-7.
+func loggableWire(v string) bool {
+	if len(v) != 4+26 || v[:4] != "req_" {
+		return false
+	}
+	for i := 4; i < len(v); i++ {
+		if c := v[i]; !(c >= 'A' && c <= 'Z' || c >= '2' && c <= '7') {
+			return false
+		}
+	}
+	return true
+}
+
+func TestPDPRequestIDPassesTheOpsWireRuleAndDecodesToTheSameBytes(t *testing.T) {
+	for _, raw := range [][]byte{
+		{0x00, 0x11, 0x22, 0x33, 0x44, 0x55, 0x66, 0x77, 0x88, 0x99, 0xaa, 0xbb, 0xcc, 0xdd, 0xee, 0xff},
+		make([]byte, 16),
+		bytes.Repeat([]byte{0xff}, 16),
+		{0x9b, 0x1d, 0xeb, 0x4d, 0x3b, 0x7d, 0x4b, 0xad, 0x9b, 0xdd, 0x2b, 0x0d, 0x7b, 0x3d, 0xcb, 0x6d},
+	} {
+		in := "req_" + hex.EncodeToString(raw)
+		got := pdpRequestID(in)
+		if !loggableWire(got) {
+			t.Fatalf("pdpRequestID(%q) = %q; the ops wire rule logs it invalid", in, got)
+		}
+		back, err := base32.StdEncoding.WithPadding(base32.NoPadding).DecodeString(strings.TrimPrefix(got, "req_"))
+		if err != nil || !bytes.Equal(back, raw) {
+			t.Fatalf("pdpRequestID(%q) = %q decodes to %x (err %v); want the same 16 bytes %x", in, got, back, err, raw)
 		}
 	}
 }
