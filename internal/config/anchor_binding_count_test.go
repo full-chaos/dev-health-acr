@@ -2,16 +2,16 @@ package config
 
 import "testing"
 
-// The anchor binding count switch is off unless a deployment turns it on,
+// The anchor binding count switch is on unless a deployment turns it off,
 // and a value that is not a boolean is refused.
-func TestTheAnchorBindingCountSwitchDefaultsOff(t *testing.T) {
+func TestTheAnchorBindingCountSwitchDefaultsOn(t *testing.T) {
 	for _, tc := range []struct {
 		value   string
 		set     bool
 		want    bool
 		wantErr bool
 	}{
-		{set: false, want: false},
+		{set: false, want: true},
 		{value: "true", set: true, want: true},
 		{value: "false", set: true, want: false},
 		{value: "sometimes", set: true, wantErr: true},

@@ -2,16 +2,16 @@ package config
 
 import "testing"
 
-// The anchor binding carry switch is off unless a deployment turns it on,
+// The anchor binding carry switch is on unless a deployment turns it off,
 // and a value that is not a boolean is refused.
-func TestTheAnchorBindingCarrySwitchDefaultsOff(t *testing.T) {
+func TestTheAnchorBindingCarrySwitchDefaultsOn(t *testing.T) {
 	for _, tc := range []struct {
 		value   string
 		set     bool
 		want    bool
 		wantErr bool
 	}{
-		{set: false, want: false},
+		{set: false, want: true},
 		{value: "true", set: true, want: true},
 		{value: "false", set: true, want: false},
 		{value: "sometimes", set: true, wantErr: true},
@@ -64,8 +64,8 @@ func TestARetiredFollowUpSwitchIsIgnored(t *testing.T) {
 		if err := loadHostedRuntimeValues(lookup, &cfg, false, false, false); err != nil {
 			t.Errorf("retired switch %q: %v", value, err)
 		}
-		if cfg.AnchorBindingCarryEnabled {
-			t.Errorf("retired switch %q turned the carry on", value)
+		if !cfg.AnchorBindingCarryEnabled {
+			t.Errorf("retired switch %q turned the carry off", value)
 		}
 	}
 }

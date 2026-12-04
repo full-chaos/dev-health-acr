@@ -193,7 +193,7 @@ func TestBuildContextFabricInvestigator_wiresTheAnchorFreshnessReaderWithAnswerR
 }
 
 // TestBuildContextFabricInvestigator_wiresTheAnchorBindingCountSwitch: the
-// deployment switch reaches the engine, off by default.
+// deployment switch reaches the engine.
 func TestBuildContextFabricInvestigator_wiresTheAnchorBindingCountSwitch(t *testing.T) {
 	configureGraph(t)
 	for _, on := range []bool{false, true} {
@@ -535,7 +535,7 @@ func TestBuildContextFabricInvestigator_failsOnAMisconfiguredModelProvider(t *te
 }
 
 // TestBuildContextFabricInvestigator_wiresTheAnchorBindingCarrySwitch: the
-// deployment switch reaches the engine, off by default.
+// deployment switch reaches the engine.
 func TestBuildContextFabricInvestigator_wiresTheAnchorBindingCarrySwitch(t *testing.T) {
 	configureGraph(t)
 	for _, on := range []bool{false, true} {

@@ -145,12 +145,12 @@ func loadHostedRuntimeValues(lookup lookupEnv, cfg *Config, defaultRequireStores
 	if cfg.AnchorMembershipOffersEnabled, err = boolValue(lookup, "ACR_CONTEXT_FABRIC_ANCHOR_MEMBERSHIP_ENABLED", false); err != nil {
 		return err
 	}
-	// Default OFF -- see Config.AnchorBindingCountEnabled.
-	if cfg.AnchorBindingCountEnabled, err = boolValue(lookup, "ACR_CONTEXT_FABRIC_ANCHOR_BINDING_COUNT_ENABLED", false); err != nil {
+	// Default ON -- see Config.AnchorBindingCountEnabled.
+	if cfg.AnchorBindingCountEnabled, err = boolValue(lookup, "ACR_CONTEXT_FABRIC_ANCHOR_BINDING_COUNT_ENABLED", true); err != nil {
 		return err
 	}
-	// Default OFF -- see Config.AnchorBindingCarryEnabled.
-	if cfg.AnchorBindingCarryEnabled, err = boolValue(lookup, "ACR_CONTEXT_FABRIC_ANCHOR_BINDING_CARRY_ENABLED", false); err != nil {
+	// Default ON -- see Config.AnchorBindingCarryEnabled.
+	if cfg.AnchorBindingCarryEnabled, err = boolValue(lookup, "ACR_CONTEXT_FABRIC_ANCHOR_BINDING_CARRY_ENABLED", true); err != nil {
 		return err
 	}
 	// Default OFF -- see Config.CompletionDistributionEnabled.
