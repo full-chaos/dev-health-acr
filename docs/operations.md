@@ -1390,8 +1390,8 @@ sets them; set the env var on `acr-api` to change one.
 | `ACR_CONTEXT_FABRIC_ANCHOR_BINDING_COUNT_ENABLED` | `true` | The anchor binding's kind (a redeemed anchor receipt, else an admitted carried binding) applies to the turn before resolution, so retrieval, the count, discovery and the capture read one kind. |
 | `ACR_CONTEXT_FABRIC_ANCHOR_BINDING_CARRY_ENABLED` | `true` | The admitted anchor binding is the only source of the carried anchor on a same-question continuation. A changed question under a continuation is also admitted onto the bound anchor, so a follow-up that names no subject offers the remembered one first. |
 
-`false` restores the behaviour before CHAOS-9320 (both switches off): the
-model's kind stands, and the confirmed-need ledger carries the anchor. A value
+`false` restores the earlier behaviour (both switches off): the model's kind
+stands, and the confirmed-need ledger carries the anchor. A value
 that is not a boolean fails startup. Startup logs both values as
 `context_fabric_anchor_binding_count_enabled` and
 `context_fabric_anchor_binding_carry_enabled`. The retired
