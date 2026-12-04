@@ -271,6 +271,11 @@ type stalledTarget struct {
 	host, port string
 	hangExec   bool
 	inspectErr error
+	// pid1Name is the Name line of /proc/1/status; empty means redis-server.
+	pid1Name string
+	// crashLog is appended to the container log once pid 1 got SIGSEGV.
+	crashLog string
+	killed   atomic.Int32
 }
 
 func (s *stalledTarget) Host(context.Context) (string, error) { return s.host, nil }
@@ -294,7 +299,11 @@ func (s *stalledTarget) Inspect(context.Context) (*container.InspectResponse, er
 }
 
 func (s *stalledTarget) Logs(context.Context) (io.ReadCloser, error) {
-	return io.NopCloser(strings.NewReader(strings.Repeat("x", 2<<20) + "\n1:M * Ready to accept connections tcp\n")), nil
+	log := strings.Repeat("x", 2<<20) + "\n1:M * Ready to accept connections tcp\n"
+	if s.killed.Load() > 0 {
+		log += s.crashLog
+	}
+	return io.NopCloser(strings.NewReader(log)), nil
 }
 
 func (s *stalledTarget) Exec(ctx context.Context, cmd []string, _ ...tcexec.ProcessOption) (int, io.Reader, error) {
@@ -307,7 +316,19 @@ func (s *stalledTarget) Exec(ctx context.Context, cmd []string, _ ...tcexec.Proc
 		<-ctx.Done()
 		return 0, nil, ctx.Err()
 	case "cat":
-		return 0, bytes.NewBufferString("Name:\tredis-server\nUmask:\t0022\nState:\tS (sleeping)\nThreads:\t9\nVmRSS:\t12345 kB\n"), nil
+		name := s.pid1Name
+		if name == "" {
+			name = "redis-server"
+		}
+		return 0, bytes.NewBufferString("Name:\t" + name + "\nUmask:\t0022\nState:\tS (sleeping)\nThreads:\t9\nVmRSS:\t12345 kB\n"), nil
+	}
+	script := strings.Join(cmd, " ")
+	switch {
+	case strings.Contains(script, "kill -SEGV 1"):
+		s.killed.Add(1)
+		return 0, bytes.NewBufferString(""), nil
+	case strings.Contains(script, "/syscall"):
+		return 0, bytes.NewBufferString("1 202 0x55d0c0de1000 0x80 0x2 0x0 0x0 0x0 0x7ffd 0x7f01\n7 202 0x55d0c0de1000 0x80 0x2 0x0 0x0 0x0 0x7ffd 0x7f02\n"), nil
 	default:
 		return 0, bytes.NewBufferString("1 S do_epoll_wait redis-server\n7 S futex_wait_queue redis-server\n"), nil
 	}
@@ -432,5 +453,80 @@ func TestAwaitFalkorServingWaitsOutASlowFirstIndexCommandInsteadOfCuttingItOff(t
 		if strings.Contains(line, "not serving") {
 			t.Fatalf("the probe must not fail a try over a slow index command: %v", pl.lines)
 		}
+	}
+}
+
+// fakeCrashLog is what redis-server logs on SIGSEGV: the STACK TRACE section, then sections the failure must not
+// carry (INFO and CONFIG can hold the server's environment and settings).
+const fakeCrashLog = "\n1:M 04 Dec 2026 14:35:00.000 # Received SIGSEGV, killed by PID: 99\n" +
+	"\n------ STACK TRACE ------\nEIP:\n/lib/libc.so.6(+0x9a1b2)[0x7f00]\n\n" +
+	"38 redis-server *\n/var/lib/falkordb/bin/falkordb.so(Index_Construct+0x10)[0x7f01]\n" +
+	"\n------ STACK TRACE DONE ------\n\n------ INFO OUTPUT ------\nexecutable:/usr/local/bin/redis-server\nFAKE_ENV=must-not-print\n"
+
+func stalledWait(t *testing.T, target *stalledTarget) error {
+	t.Helper()
+	s := newWedgingServer(t)
+	target.host, target.port, _ = net.SplitHostPort(s.addr)
+	err := falkorServing{budget: 2 * time.Second, tryLimit: 200 * time.Millisecond, poll: 20 * time.Millisecond, unreachableAfter: 500 * time.Millisecond}.WaitUntilReady(context.Background(), target)
+	if !errors.Is(err, ErrServerWedged) {
+		t.Fatalf("want a stalled-server failure: %v", err)
+	}
+	return err
+}
+
+func TestFalkorReadyTakesEveryThreadStackOfAStalledServerAndOnlyThatSection(t *testing.T) {
+	target := &stalledTarget{crashLog: fakeCrashLog}
+	err := stalledWait(t, target)
+	if got := target.killed.Load(); got != 1 {
+		t.Fatalf("the stall verdict must send pid 1 exactly one SIGSEGV, got %d", got)
+	}
+	for _, want := range []string{
+		"blocking syscall of each thread of pid 1 (tid nr args) (exit 0):", "7 202 0x55d0c0de1000",
+		"crash report (STACK TRACE section, every thread):", "------ STACK TRACE ------",
+		"38 redis-server *", "falkordb.so(Index_Construct+0x10)",
+	} {
+		if !strings.Contains(err.Error(), want) {
+			t.Fatalf("the stall failure must carry %q:\n%v", want, err)
+		}
+	}
+	for _, never := range []string{"INFO OUTPUT", "FAKE_ENV", "STACK TRACE DONE"} {
+		if strings.Contains(err.Error(), never) {
+			t.Fatalf("only the STACK TRACE section is kept, found %q:\n%v", never, err)
+		}
+	}
+}
+
+func TestFalkorReadyNamesAMissingStackTraceSectionLoudly(t *testing.T) {
+	target := &stalledTarget{}
+	err := stalledWait(t, target)
+	if target.killed.Load() != 1 || !strings.Contains(err.Error(), "crash report: no STACK TRACE section in the log") {
+		t.Fatalf("a crash report that never came must be named, killed=%d:\n%v", target.killed.Load(), err)
+	}
+}
+
+func TestFalkorReadyCutsALongStackTraceSection(t *testing.T) {
+	target := &stalledTarget{crashLog: "\n------ STACK TRACE ------\n" + strings.Repeat("/var/lib/falkordb/bin/falkordb.so(f+0x1)[0x1]\n", 4000) + "\n------ STACK TRACE DONE ------\n"}
+	err := stalledWait(t, target)
+	if !strings.Contains(err.Error(), "(cut at 32768 bytes)") || len(err.Error()) > 64<<10 {
+		t.Fatalf("the kept section must be cut at 32 KiB, failure is %d bytes", len(err.Error()))
+	}
+}
+
+func TestFalkorReadySendsNoSignalWhenPid1IsNotRedis(t *testing.T) {
+	target := &stalledTarget{pid1Name: "sh", crashLog: fakeCrashLog}
+	err := stalledWait(t, target)
+	if target.killed.Load() != 0 || !strings.Contains(err.Error(), `crash report: not taken: pid 1 is "sh", not redis-server`) {
+		t.Fatalf("no signal unless pid 1 is redis-server, killed=%d:\n%v", target.killed.Load(), err)
+	}
+}
+
+func TestDiagnoseFalkorContainerNeverSignalsTheServer(t *testing.T) {
+	target := &stalledTarget{crashLog: fakeCrashLog}
+	got := DiagnoseFalkorContainer(target)
+	if target.killed.Load() != 0 || strings.Contains(got, "crash report") || strings.Contains(got, "blocking syscall") {
+		t.Fatalf("outside the stall verdict the server is only read, killed=%d:\n%s", target.killed.Load(), got)
+	}
+	if !strings.Contains(got, "threads of pid 1 (tid state wchan comm) (exit 0):") {
+		t.Fatalf("the read-only diagnostics must stay:\n%s", got)
 	}
 }

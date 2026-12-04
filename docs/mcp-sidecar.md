@@ -893,6 +893,22 @@ Tokens must be the `fcacr_` prefix followed by exactly 43 base64url characters d
 acr-mcp login
 ```
 
+### `acr-mcp login` ends without a credential
+
+`login` prints one line to standard error and exits with a failure. The device code and the user code live 10 minutes. The line tells which of these happened:
+
+| Line | Meaning | What to do |
+| --- | --- | --- |
+| `login: device authorization was denied` | The hosted service answered `access_denied` while the client polled: the approval was refused. | Run `acr-mcp login` again and approve it with an account that may issue an ACR credential in the organization. An operator reads the `device approval refused` log line of `acr-api`; its `reason` is `impersonating`, `organization_unknown`, `organization_disabled`, `access_denied` or `unavailable`. |
+| `login: device authorization expired` | Nobody approved the user code within 10 minutes. | Run `acr-mcp login` again and approve the new code at once. Use `--no-browser` on a host with no desktop browser: the address and the code are still printed. |
+| `login: the server did not confirm the issued credential; it was kept; run login again within two minutes` | The device flow ended, but the capabilities check of the new credential did not answer. | Run `acr-mcp login` again. It verifies the kept credential first and starts no second flow when the server accepts it. |
+
+The client handles these polling answers by itself and prints nothing: `authorization_pending` (keep waiting), `slow_down` (wait 5 seconds longer between polls) and `invalid_grant` (start a new device flow).
+
+At the approval call, the hosted service refuses with `403 access_denied` (the approval is not permitted), `409 device_authorization_conflict` (the request is no longer pending), `400 invalid_request` (the request is unknown, expired or invalid) or `503 upstream_unavailable` (a dependency is down; retryable). With `ACR_DEVICE_APPROVAL_PDP` set to `enforce`, a policy deny is `403` and no decision is `503`; see [device approval](device-approval.md) section 6.
+
+Do not delete the credential or lock files by hand to get past one of these lines. See [Login and Logout](#login-and-logout) for the lock, the ambiguous-failure rule and `logout --local`.
+
 ### "ACR credential file permissions must not grant group or world access" (POSIX only)
 
 Fix file permissions:
