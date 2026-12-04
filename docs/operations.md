@@ -132,6 +132,9 @@ Rotate in this order:
 4. Set `retire_after` on the old key, at most 24 hours ahead.
 5. Remove the old key after `retire_after`.
 
+The same steps, with checks and rollback, are in the
+[assertion key rotation runbook](runbooks/assertion-key-rotation.md).
+
 Used assertion ids live in PostgreSQL
 (`acr.web_assertion_replays`), so every acr-api pod refuses a replay; the
 runtime role needs SELECT, INSERT and DELETE on it (`grant-runtime-acl`).
