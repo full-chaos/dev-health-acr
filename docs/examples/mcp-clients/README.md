@@ -257,6 +257,8 @@ credentials are not stored in project configuration.
 
 ## Troubleshooting
 
+If `acr-mcp login` ends with a `login: device authorization ...` line, see [`acr-mcp login` ends without a credential](../../mcp-sidecar.md#acr-mcp-login-ends-without-a-credential).
+
 ### "ACR API credential is not configured"
 
 - Set `ACR_API_URL` (and `ACR_API_CA_BUNDLE` when required), then run `acr-mcp login`.
