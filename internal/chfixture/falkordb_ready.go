@@ -127,23 +127,32 @@ func (f falkorServing) WaitUntilReady(ctx context.Context, target wait.StrategyT
 	err = awaitFalkorServingInside(ctx, net.JoinHostPort(host, port.Port()), f.budget, tryLimit, orDefault(f.poll, falkorServePoll), orDefault(f.unreachableAfter, falkorUnreachableAfter), inside, log.Printf)
 	var wedged *ServerWedgedError
 	if errors.As(err, &wedged) {
-		wedged.Diagnostics = diagnoseFalkorContainer(target, tryLimit)
+		wedged.Diagnostics = diagnoseFalkorContainer(target, tryLimit, true)
 	}
 	return err
 }
 
-const falkorLogTail = 4096
+const (
+	falkorLogTail = 4096
+	// falkorStackCap bounds the kept STACK TRACE section; falkorLogTail is far too small for every thread's stack.
+	falkorStackCap     = 32 << 10
+	falkorStackMarker  = "------ STACK TRACE ------"
+	falkorLogReadLimit = 8 << 20
+)
 
 // DiagnoseFalkorContainer reads the same state as a stalled wait reports, for a test whose FalkorDB failed a command
-// after the start passed, so the failure says whether the server exited, was killed or is still up.
+// after the start passed, so the failure says whether the server exited, was killed or is still up. It never takes
+// the crash report: the server may not be stalled.
 func DiagnoseFalkorContainer(target wait.StrategyTarget) string {
-	return diagnoseFalkorContainer(target, falkorServeTryLimit)
+	return diagnoseFalkorContainer(target, falkorServeTryLimit, false)
 }
 
 // diagnoseFalkorContainer reads what a stalled server leaves behind: the image, the container state, the main
 // process status and per-thread state and wait channel, and the tail of the container log. Each read has its own
-// deadline and a failed read is reported in place, so a stalled daemon cannot hold the failure back.
-func diagnoseFalkorContainer(target wait.StrategyTarget, stepLimit time.Duration) string {
+// deadline and a failed read is reported in place, so a stalled daemon cannot hold the failure back. On the stall
+// verdict (wedged) it also reads each thread's blocking syscall and then takes the server's crash report, whose
+// STACK TRACE section names the lock every thread waits on; wchan alone only says "futex".
+func diagnoseFalkorContainer(target wait.StrategyTarget, stepLimit time.Duration, wedged bool) string {
 	var lines []string
 	step := func() (context.Context, context.CancelFunc) {
 		return context.WithTimeout(context.Background(), stepLimit)
@@ -169,13 +178,13 @@ func diagnoseFalkorContainer(target wait.StrategyTarget, stepLimit time.Duration
 		}
 	}
 
-	execRead := func(label string, cmd []string, keep func(string) bool) {
+	execRead := func(label string, cmd []string, keep func(string) bool) []string {
 		ctx, cancel := step()
 		defer cancel()
 		code, out, err := target.Exec(ctx, cmd, tcexec.Multiplexed())
 		if err != nil {
 			lines = append(lines, fmt.Sprintf("%s: unavailable: %v", label, err))
-			return
+			return nil
 		}
 		body, _ := io.ReadAll(io.LimitReader(out, falkorLogTail))
 		var kept []string
@@ -186,26 +195,102 @@ func diagnoseFalkorContainer(target wait.StrategyTarget, stepLimit time.Duration
 		}
 		lines = append(lines, fmt.Sprintf("%s (exit %d):", label, code))
 		lines = append(lines, kept...)
+		return kept
 	}
-	execRead("/proc/1/status", []string{"cat", "/proc/1/status"}, func(l string) bool {
+	status := execRead("/proc/1/status", []string{"cat", "/proc/1/status"}, func(l string) bool {
 		return strings.HasPrefix(l, "Name:") || strings.HasPrefix(l, "State:") || strings.HasPrefix(l, "Threads:") || strings.HasPrefix(l, "VmRSS:")
 	})
 	execRead("threads of pid 1 (tid state wchan comm)", []string{"sh", "-c", `for t in /proc/1/task/*; do printf '%s %s %s %s\n' "${t##*/}" "$(sed 's/.*) //' "$t/stat" | cut -d' ' -f1)" "$(cat "$t/wchan" 2>/dev/null)" "$(cat "$t/comm")"; done`}, nil)
+	if wedged {
+		// syscall number and raw arguments only: for futex the first argument is the lock address, so threads that
+		// wait on one lock share it. A ptrace-denied read prints its own error in place.
+		execRead("blocking syscall of each thread of pid 1 (tid nr args)", []string{"sh", "-c", `for t in /proc/1/task/*; do printf '%s %s\n' "${t##*/}" "$(cat "$t/syscall" 2>&1)"; done`}, nil)
+	}
 
 	ctx, cancel = step()
+	rc, err := target.Logs(ctx)
+	if err != nil {
+		cancel()
+		lines = append(lines, fmt.Sprintf("container log: unavailable: %v", err))
+	} else {
+		body, readErr := readTail(rc, falkorLogTail)
+		_ = rc.Close()
+		cancel()
+		lines = append(lines, fmt.Sprintf("container log (last %d bytes):", len(body)), strings.TrimRight(string(body), "\n"))
+		if readErr != nil {
+			lines = append(lines, fmt.Sprintf("container log: read stopped: %v", readErr))
+		}
+	}
+	if wedged {
+		lines = append(lines, falkorCrashStacks(target, stepLimit, status)...)
+	}
+	return strings.Join(lines, "\n")
+}
+
+// falkorCrashStacks sends SIGSEGV to pid 1 of the stalled server's own container (target is that container, so the
+// exec runs in its pid namespace) and keeps only the STACK TRACE section of the crash report the server logs: frames
+// and thread names, never the INFO, CLIENT LIST or CONFIG sections that follow it. It is taken only on the stall
+// verdict, after every other read, and only when pid 1 is redis-server; the test fails on that verdict anyway.
+func falkorCrashStacks(target wait.StrategyTarget, stepLimit time.Duration, status []string) []string {
+	name := ""
+	for _, l := range status {
+		if v, ok := strings.CutPrefix(strings.TrimSpace(l), "Name:"); ok {
+			name = strings.TrimSpace(v)
+		}
+	}
+	if name != "redis-server" {
+		return []string{fmt.Sprintf("crash report: not taken: pid 1 is %q, not redis-server", name)}
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), stepLimit)
+	code, _, err := target.Exec(ctx, []string{"sh", "-c", "kill -SEGV 1"}, tcexec.Multiplexed())
+	cancel()
+	if err != nil || code != 0 {
+		return []string{fmt.Sprintf("crash report: SIGSEGV to pid 1 failed: exit %d: %v", code, err)}
+	}
+	waitFor := 3 * stepLimit
+	ended := time.Now().Add(waitFor)
+	section, complete := "", false
+	for {
+		section, complete = readFalkorStackSection(target, stepLimit)
+		if complete || !time.Now().Before(ended) {
+			break
+		}
+		time.Sleep(stepLimit / 12)
+	}
+	if section == "" {
+		return []string{fmt.Sprintf("crash report: no STACK TRACE section in the log %s after SIGSEGV to pid 1", waitFor)}
+	}
+	head := "crash report (STACK TRACE section, every thread):"
+	if !complete {
+		head = fmt.Sprintf("crash report (STACK TRACE section, no section end within %s):", waitFor)
+	}
+	if len(section) > falkorStackCap {
+		section = section[:falkorStackCap] + fmt.Sprintf("\n(cut at %d bytes)", falkorStackCap)
+	}
+	return []string{head, section}
+}
+
+// readFalkorStackSection reads the container log and returns the text from the STACK TRACE marker to the next
+// section header, and whether that header was there.
+func readFalkorStackSection(target wait.StrategyTarget, stepLimit time.Duration) (string, bool) {
+	ctx, cancel := context.WithTimeout(context.Background(), stepLimit)
 	defer cancel()
 	rc, err := target.Logs(ctx)
 	if err != nil {
-		lines = append(lines, fmt.Sprintf("container log: unavailable: %v", err))
-		return strings.Join(lines, "\n")
+		return "", false
 	}
 	defer func() { _ = rc.Close() }()
-	body, readErr := readTail(rc, falkorLogTail)
-	lines = append(lines, fmt.Sprintf("container log (last %d bytes):", len(body)), strings.TrimRight(string(body), "\n"))
-	if readErr != nil {
-		lines = append(lines, fmt.Sprintf("container log: read stopped: %v", readErr))
+	body, _ := io.ReadAll(io.LimitReader(rc, falkorLogReadLimit))
+	log := string(body)
+	at := strings.Index(log, falkorStackMarker)
+	if at < 0 {
+		return "", false
 	}
-	return strings.Join(lines, "\n")
+	rest := log[at:]
+	if end := strings.Index(rest[len(falkorStackMarker):], "\n------ "); end >= 0 {
+		return strings.TrimRight(rest[:len(falkorStackMarker)+end], "\n"), true
+	}
+	return strings.TrimRight(rest, "\n"), false
 }
 
 func awaitFalkorServing(ctx context.Context, addr string, budget, tryLimit, poll time.Duration, logf func(string, ...any)) error {
