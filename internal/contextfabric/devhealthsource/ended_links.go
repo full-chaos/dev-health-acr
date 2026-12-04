@@ -85,7 +85,7 @@ func readEndedLinks(ctx context.Context, client contextpacket.ClickHouseQueryCli
 	if unknownWriter > 0 {
 		startLogger(ctx).InfoContext(ctx, "devhealthsource removed-link retraction left out",
 			"org_id", contextfabric.SanitizeLogAttr(redactOrg(orgID)), "kept_links", unknownWriter,
-			"reason", "the link kind's writer is not known from the row, so the edge is kept")
+			"reason", "the link kind's writer is not known from the row, or its read is not recorded, so the edge is kept")
 	}
 	links.cut = total > uint64(len(links.keys))
 	if links.cut {

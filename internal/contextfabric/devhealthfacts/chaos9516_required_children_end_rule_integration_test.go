@@ -20,7 +20,7 @@ const requiredChildrenEndRuleOrg = "7c1d9e42-5b3a-4f68-a0c7-2d8e6b1f9a35"
 func TestRequiredChildren_NonBlocksEndRule(t *testing.T) {
 	ctx := context.Background()
 	query, direct := newCHAOS3780IntegrationClient(t, ctx)
-	for _, statement := range devhealthschema.DDL("repos", "work_items", "work_item_dependencies", "work_item_relations_read") {
+	for _, statement := range devhealthschema.DDL("repos", "work_items", "work_item_dependencies", "work_item_relations_read", "work_item_link_reads") {
 		if err := direct.Exec(ctx, statement); err != nil {
 			t.Fatalf("create table: %v\n%s", err, statement)
 		}

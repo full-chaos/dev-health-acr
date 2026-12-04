@@ -780,6 +780,15 @@ watermark:
   `github_comment_linear_url`) keep their edge and are counted in the
   `removed-link retraction left out` log line. Edges of links removed before
   v19 stay until `acr-projector rebuild --org <organization-id>` runs.
+- v19, no version change: a `jira_dev_status` row ends only when
+  its Jira issue has a `work_item_link_reads` row (link kind
+  `jira_dev_status`, which ops writes for a full dev-status read) whose newest
+  `read_at` is later than the row's `last_synced`, and it ends at that
+  `read_at`. An issue with no such row keeps its links; they are counted in
+  the same log line. A missed retraction is sent again at the next full read
+  of the issue, so no rebuild is needed. The non-blocks dependency facts read
+  (acr-api) applies the same rule. The table must exist before this build
+  runs, for the projector and for acr-api: roll ops first.
 - `TeamsProjectsSourceVersion` v13 → v14: a team owning more than 200
   repositories is no longer quarantined (the entity authorization bound is
   5000), so its `team_repo_ownership` edges project.

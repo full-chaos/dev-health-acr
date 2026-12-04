@@ -49,10 +49,10 @@ FULLSTACK_FOREIGN_SLUG="example-org/other-service"
 FULLSTACK_FUTURE_SLUG="example-org/future-service"
 FULLSTACK_CROSS_ORG_SLUG="foreign-org/secret-service"
 FULLSTACK_CROSS_ORG_ID="00000000-0000-4000-8000-000000003239"
-# The Explorer's licensing entitlement. Named once because the grant and the read-back
-# assertion must never drift apart; see assert_acr_entitlement.
-ACR_WEB_FEATURE_KEY="agent_context_runtime"
-ACR_WEB_ASK_DEV_FEATURE_KEY="ask_dev"
+# The key the Explorer's licensing grant is stored under. Ops stores a grant of the retired
+# agent_context_runtime key as ask_dev (licensing.CanonicalFeatureKey), so the read-back reads
+# ask_dev; see assert_acr_entitlement.
+ACR_WEB_FEATURE_KEY="ask_dev"
 # The ops control-plane database, distinct from ACR's own $ACR_DB_NAME on the same server.
 OPS_POSTGRES_DB="${OPS_POSTGRES_DB:-devhealth}"
 OPENCODE_BIN="${OPENCODE_BIN:-opencode}"
@@ -1560,36 +1560,37 @@ seed_web_owner_membership() {
 # client fails 426.
 #
 # The shared driver already grants it: provision_ops_control_plane in compose.sh issues
-# `bundles assign-org --feature-key agent_context_runtime --expires-days 1` when it creates the
-# organization. This function therefore only *verifies* — an attempt to grant it a second time
+# `bundles assign-org --feature-key ask_dev --expires-days 1` when it creates the organization
+# (ops stores a grant of the retired agent_context_runtime key as ask_dev too, and one org holds
+# one override per feature). This function therefore only *verifies* — an attempt to grant it a second time
 # fails on the existing row. What was missing was never the grant; it was any check that the
 # grant is in effect, so a regression in the driver would surface as that opaque timeout rather
 # than as a named failure here.
 assert_acr_entitlement() {
-  local org_id entitled status=0 key
+  local org_id entitled status=0
   org_id="$(<"$STATE/org-id")"
-  # Web requires features.ask_dev (web #2128); the sidecar capabilities still read agent_context_runtime.
-  for key in "$ACR_WEB_FEATURE_KEY" "$ACR_WEB_ASK_DEV_FEATURE_KEY"; do
-    status=0
-    set +e
-    entitled="$(export PGPASSWORD="${POSTGRES_PASSWORD}"; compose exec -T -e PGPASSWORD postgres \
-      psql -h postgres -U "$POSTGRES_USER" -d "$OPS_POSTGRES_DB" -At -v ON_ERROR_STOP=1 -c "
-      SELECT count(*) FROM org_feature_overrides o
-      JOIN feature_flags f ON f.id = o.feature_id
-      WHERE o.org_id = '${org_id}'
-        AND f.key = '${key}'
-        AND o.is_enabled
-        AND (o.expires_at IS NULL OR o.expires_at > now())" 2>&1)"
-    status=$?
-    set -e
-    if [[ "$status" -ne 0 ]]; then
-      printf '%s\n' "$entitled" | redact_log >&2
-      fs_die "could not read back the ${key} entitlement (psql exited ${status})"
-    fi
-    entitled="$(printf '%s' "$entitled" | tr -d '[:space:]')"
-    [[ "$entitled" == '1' ]] \
-      || fs_die "the ${key} entitlement is not in effect for the harness organization (matched ${entitled:-0} override rows); provision_ops_control_plane in compose.sh is expected to have granted it, and without it the Explorer returns 403 not_entitled and the picker renders empty"
-  done
+  # Read back the row the driver's grant writes — org_feature_overrides joined to feature_flags,
+  # enabled and unexpired — which is the same state decide_feature() consults. Output is
+  # captured and reported rather than discarded: swallowing it is exactly the defect this suite
+  # filed against the product in CHAOS-3069, where a failure path recorded no error text.
+  set +e
+  entitled="$(export PGPASSWORD="${POSTGRES_PASSWORD}"; compose exec -T -e PGPASSWORD postgres \
+    psql -h postgres -U "$POSTGRES_USER" -d "$OPS_POSTGRES_DB" -At -v ON_ERROR_STOP=1 -c "
+    SELECT count(*) FROM org_feature_overrides o
+    JOIN feature_flags f ON f.id = o.feature_id
+    WHERE o.org_id = '${org_id}'
+      AND f.key = '${ACR_WEB_FEATURE_KEY}'
+      AND o.is_enabled
+      AND (o.expires_at IS NULL OR o.expires_at > now())" 2>&1)"
+  status=$?
+  set -e
+  if [[ "$status" -ne 0 ]]; then
+    printf '%s\n' "$entitled" | redact_log >&2
+    fs_die "could not read back the ${ACR_WEB_FEATURE_KEY} entitlement (psql exited ${status})"
+  fi
+  entitled="$(printf '%s' "$entitled" | tr -d '[:space:]')"
+  [[ "$entitled" == '1' ]] \
+    || fs_die "the ${ACR_WEB_FEATURE_KEY} entitlement is not in effect for the harness organization (matched ${entitled:-0} override rows); provision_ops_control_plane in compose.sh is expected to have granted it, and without it the Explorer returns 403 not_entitled and the picker renders empty"
 }
 
 # run_web_agreement_check renders the same packet through the browser BFF and leaves the

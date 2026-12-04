@@ -353,10 +353,10 @@ remove_runtime_entitlement() {
   local remaining
   (export PGPASSWORD="${POSTGRES_PASSWORD}"; compose exec -T -e PGPASSWORD postgres \
     psql -h postgres -U "$POSTGRES_USER" -d devhealth -v ON_ERROR_STOP=1 \
-    -c "DELETE FROM org_feature_overrides USING feature_flags WHERE org_feature_overrides.feature_id = feature_flags.id AND org_feature_overrides.org_id = '$(<"$STATE/org-id")' AND feature_flags.key = 'agent_context_runtime'") >/dev/null
+    -c "DELETE FROM org_feature_overrides USING feature_flags WHERE org_feature_overrides.feature_id = feature_flags.id AND org_feature_overrides.org_id = '$(<"$STATE/org-id")' AND feature_flags.key = 'ask_dev'") >/dev/null
   remaining="$(export PGPASSWORD="${POSTGRES_PASSWORD}"; compose exec -T -e PGPASSWORD postgres \
     psql -h postgres -U "$POSTGRES_USER" -d devhealth -At -v ON_ERROR_STOP=1 \
-    -c "SELECT count(*) FROM org_feature_overrides JOIN feature_flags ON feature_flags.id = org_feature_overrides.feature_id WHERE org_feature_overrides.org_id = '$(<"$STATE/org-id")' AND feature_flags.key = 'agent_context_runtime'")"
+    -c "SELECT count(*) FROM org_feature_overrides JOIN feature_flags ON feature_flags.id = org_feature_overrides.feature_id WHERE org_feature_overrides.org_id = '$(<"$STATE/org-id")' AND feature_flags.key = 'ask_dev'")"
   [[ "$remaining" == '0' ]] || svs_die 'failed to remove the isolated runtime entitlement override'
   compose exec -T valkey valkey-cli FLUSHDB >/dev/null
 }
