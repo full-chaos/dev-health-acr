@@ -4056,7 +4056,7 @@
           "type": "string",
           "minLength": 1,
           "maxLength": 256,
-          "description": "The commit gate the service ran when it stored this result, so a reader can tell a result stored after the gate from one stored before it. Set on a read of a stored result (the read by id and the MCP investigation_result tool). Optional: absent for a result stored before the commit gate existed, and on an answer that has not been stored and read back."
+          "description": "The commit gate the service ran when it stored this result, so a reader can tell a result stored after the gate from one stored before it. Set on a read of a stored result by its id, on every surface that serves one. Optional: absent for a result stored before the commit gate existed, and on an answer that has not been stored and read back."
         }
       },
       "required": [
