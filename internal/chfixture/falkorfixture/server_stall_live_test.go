@@ -158,9 +158,17 @@ func TestFalkorReadyNamesARealServerThatStopsAnsweringAfterItServed(t *testing.T
 		"/proc/1/status (exit 0):", "State:", "Threads:",
 		"threads of pid 1 (tid state wchan comm) (exit 0):",
 		"Ready to accept connections",
+		"blocking syscall of each thread of pid 1 (tid nr args)",
+		"crash report (STACK TRACE section",
+		"------ STACK TRACE ------",
 	} {
 		if !strings.Contains(err.Error(), want) {
 			t.Fatalf("the stall failure must carry %q:\n%v", want, err)
+		}
+	}
+	for _, never := range []string{"------ INFO OUTPUT", "------ CLIENT LIST OUTPUT", "------ CONFIG DEBUG OUTPUT"} {
+		if strings.Contains(err.Error(), never) {
+			t.Fatalf("only the STACK TRACE section of the crash report is kept, found %q:\n%v", never, err)
 		}
 	}
 }
