@@ -4268,8 +4268,7 @@ Legend: the read is made once per request and reused inside it
 (`liveAccessFromContext`); `requireEntitlement`, the capabilities route and the
 context-packet route read `agent_context_runtime` from it, not from the
 30-second entitlement cache; `requireEntitlement` reads `ask_dev` from it for
-the browser class on an Ask Dev chat route (`protectedAskDevChatHandler`,
-CHAOS-14924). Anchors: `requireLiveAccess`,
+the browser class on an Ask Dev chat route (`protectedAskDevChatHandler`). Anchors: `requireLiveAccess`,
 `effectiveRepositoryScope`, `liveAccessBudgetExhausted`
 (`internal/api/principal_access.go`); the wrapper order in
 `protectedRuntimeHandler` (`internal/api/runtime.go`); the budget check in

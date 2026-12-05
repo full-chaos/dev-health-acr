@@ -763,7 +763,7 @@ There is no cache across calls; inside one request the read is reused. The
 `agent_context_runtime` and `ask_dev` come from this read.
 
 `agent_context_runtime` (hosted MCP / ACR) and `ask_dev` (the in-app Ask Dev
-chat) are two separate flags, and neither grants the other (CHAOS-14924). The
+chat) are two separate flags, and neither grants the other. The
 browser class is the Ask Dev web chat: on the Ask Dev chat routes (evidence,
 investigation create, result, submission status, events and cancel, feedback,
 threads; marked `x-required-entitlement-browser: ask_dev` in
