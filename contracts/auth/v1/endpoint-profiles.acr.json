@@ -207,12 +207,12 @@
         "acr_web_assertion"
       ],
       "primary_validator": {
-        "description": "protectedRuntimeHandler(RequestClassEvidence, ScopeEvidenceRead, entitlement=TRUE (agentContextRuntimeEntitlement), allowWebAssertions=true).",
+        "description": "protectedAskDevChatHandler(RequestClassEvidence, ScopeEvidenceRead, allowWebAssertions=true): entitlement ask_dev for the browser class, agent_context_runtime for every other class (CHAOS-14924).",
         "anchor": {
           "path": "internal/api/runtime.go",
-          "line": 275,
-          "line_end": 277,
-          "note": "func (a *App) protectedRuntimeHandler(class limits.RequestClass, scope string, entitlement"
+          "line": 283,
+          "line_end": 285,
+          "note": "func (a *App) protectedAskDevChatHandler(class limits.RequestClass, scope string, allowWebAssertions"
         }
       },
       "token_shape": {
@@ -311,12 +311,12 @@
         "acr_client_credential"
       ],
       "primary_validator": {
-        "description": "Handler wraps itself: return a.protectedRuntimeHandler(RequestClassContext, ScopeContextRead, entitlement=true, allowWebAssertions=FALSE) at the end of ContextFabricInvestigationHandler -- deliberately so the nil-investigator 503 check stays INSIDE the authenticated boundary (CHAOS-3755 finding H5: an early-return-unwrapped 503 would let an unauthenticated caller probe configuration state).",
+        "description": "Handler wraps itself: return a.protectedAskDevChatHandler(RequestClassContext, ScopeContextRead, allowWebAssertions=FALSE; entitlement ask_dev for the browser class, agent_context_runtime for every other class, CHAOS-14924) at the end of ContextFabricInvestigationHandler -- deliberately so the nil-investigator 503 check stays INSIDE the authenticated boundary (CHAOS-3755 finding H5: an early-return-unwrapped 503 would let an unauthenticated caller probe configuration state).",
         "anchor": {
           "path": "internal/api/context_fabric_routes.go",
-          "line": 220,
-          "line_end": 220,
-          "note": "a.protectedRuntimeHandler(limits.RequestClassContext, auth.ScopeContextRead"
+          "line": 277,
+          "line_end": 277,
+          "note": "a.protectedAskDevChatHandler(limits.RequestClassContext, auth.ScopeContextRead"
         }
       },
       "token_shape": {
@@ -352,12 +352,12 @@
         "acr_client_credential"
       ],
       "primary_validator": {
-        "description": "protectedRuntimeHandler(RequestClassContext, ScopeContextRead, entitlement=true, allowWebAssertions=FALSE), applied at the end of ContextFabricInvestigationResultHandler.",
+        "description": "protectedAskDevChatHandler(RequestClassContext, ScopeContextRead, allowWebAssertions=FALSE; entitlement ask_dev for the browser class, agent_context_runtime for every other class, CHAOS-14924), applied at the end of ContextFabricInvestigationResultHandler.",
         "anchor": {
           "path": "internal/api/context_fabric_result_routes.go",
           "line": 97,
           "line_end": 97,
-          "note": "a.protectedRuntimeHandler(limits.RequestClassContext, auth.ScopeContextRead"
+          "note": "a.protectedAskDevChatHandler(limits.RequestClassContext, auth.ScopeContextRead"
         }
       },
       "token_shape": {
@@ -395,12 +395,12 @@
         "acr_client_credential"
       ],
       "primary_validator": {
-        "description": "protectedRuntimeHandler(RequestClassContext, ScopeContextRead, entitlement=true, allowWebAssertions=FALSE), applied at the end of ContextFabricSubmissionStatusHandler.",
+        "description": "protectedAskDevChatHandler(RequestClassContext, ScopeContextRead, allowWebAssertions=FALSE; entitlement ask_dev for the browser class, agent_context_runtime for every other class, CHAOS-14924), applied at the end of ContextFabricSubmissionStatusHandler.",
         "anchor": {
           "path": "internal/api/context_fabric_submission_status.go",
-          "line": 125,
-          "line_end": 125,
-          "note": "a.protectedRuntimeHandler(limits.RequestClassContext, auth.ScopeContextRead"
+          "line": 135,
+          "line_end": 135,
+          "note": "a.protectedAskDevChatHandler(limits.RequestClassContext, auth.ScopeContextRead"
         }
       },
       "token_shape": {
@@ -436,12 +436,12 @@
         "acr_client_credential"
       ],
       "primary_validator": {
-        "description": "protectedRuntimeHandler(RequestClassContext, ScopeContextRead, entitlement=true, allowWebAssertions=FALSE), applied at the end of ContextFabricSubmissionEventsHandler.",
+        "description": "protectedAskDevChatHandler(RequestClassContext, ScopeContextRead, allowWebAssertions=FALSE; entitlement ask_dev for the browser class, agent_context_runtime for every other class, CHAOS-14924), applied at the end of ContextFabricSubmissionEventsHandler.",
         "anchor": {
           "path": "internal/api/context_fabric_run_routes.go",
           "line": 244,
           "line_end": 244,
-          "note": "a.protectedRuntimeHandler(limits.RequestClassContext, auth.ScopeContextRead"
+          "note": "a.protectedAskDevChatHandler(limits.RequestClassContext, auth.ScopeContextRead"
         }
       },
       "token_shape": {
@@ -477,12 +477,12 @@
         "acr_client_credential"
       ],
       "primary_validator": {
-        "description": "protectedRuntimeHandler(RequestClassContext, ScopeContextRead, entitlement=true, allowWebAssertions=FALSE), applied at the end of ContextFabricSubmissionCancelHandler.",
+        "description": "protectedAskDevChatHandler(RequestClassContext, ScopeContextRead, allowWebAssertions=FALSE; entitlement ask_dev for the browser class, agent_context_runtime for every other class, CHAOS-14924), applied at the end of ContextFabricSubmissionCancelHandler.",
         "anchor": {
           "path": "internal/api/context_fabric_run_routes.go",
           "line": 143,
           "line_end": 143,
-          "note": "a.protectedRuntimeHandler(limits.RequestClassContext, auth.ScopeContextRead"
+          "note": "a.protectedAskDevChatHandler(limits.RequestClassContext, auth.ScopeContextRead"
         }
       },
       "token_shape": {
@@ -518,12 +518,12 @@
         "acr_client_credential"
       ],
       "primary_validator": {
-        "description": "protectedRuntimeHandler(RequestClassContext, ScopeContextRead, entitlement=true, allowWebAssertions=FALSE), applied at the end of ContextFabricThreadListHandler.",
+        "description": "protectedAskDevChatHandler(RequestClassContext, ScopeContextRead, allowWebAssertions=FALSE; entitlement ask_dev for the browser class, agent_context_runtime for every other class, CHAOS-14924), applied at the end of ContextFabricThreadListHandler.",
         "anchor": {
           "path": "internal/api/context_fabric_threads.go",
           "line": 199,
           "line_end": 199,
-          "note": "a.protectedRuntimeHandler(limits.RequestClassContext, auth.ScopeContextRead"
+          "note": "a.protectedAskDevChatHandler(limits.RequestClassContext, auth.ScopeContextRead"
         }
       },
       "token_shape": {
@@ -559,12 +559,12 @@
         "acr_client_credential"
       ],
       "primary_validator": {
-        "description": "protectedRuntimeHandler(RequestClassContext, ScopeContextRead, entitlement=true, allowWebAssertions=FALSE), applied at the end of ContextFabricThreadHandler.",
+        "description": "protectedAskDevChatHandler(RequestClassContext, ScopeContextRead, allowWebAssertions=FALSE; entitlement ask_dev for the browser class, agent_context_runtime for every other class, CHAOS-14924), applied at the end of ContextFabricThreadHandler.",
         "anchor": {
           "path": "internal/api/context_fabric_threads.go",
           "line": 226,
           "line_end": 226,
-          "note": "a.protectedRuntimeHandler(limits.RequestClassContext, auth.ScopeContextRead"
+          "note": "a.protectedAskDevChatHandler(limits.RequestClassContext, auth.ScopeContextRead"
         }
       },
       "token_shape": {
@@ -600,12 +600,12 @@
         "acr_client_credential"
       ],
       "primary_validator": {
-        "description": "protectedRuntimeHandler(RequestClassContext, ScopeContextRead, entitlement=true, allowWebAssertions=FALSE), applied at the end of ContextFabricThreadHandler.",
+        "description": "protectedAskDevChatHandler(RequestClassContext, ScopeContextRead, allowWebAssertions=FALSE; entitlement ask_dev for the browser class, agent_context_runtime for every other class, CHAOS-14924), applied at the end of ContextFabricThreadHandler.",
         "anchor": {
           "path": "internal/api/context_fabric_threads.go",
           "line": 226,
           "line_end": 226,
-          "note": "a.protectedRuntimeHandler(limits.RequestClassContext, auth.ScopeContextRead"
+          "note": "a.protectedAskDevChatHandler(limits.RequestClassContext, auth.ScopeContextRead"
         }
       },
       "token_shape": {
@@ -641,12 +641,12 @@
         "acr_client_credential"
       ],
       "primary_validator": {
-        "description": "protectedRuntimeHandler(RequestClassContext, ScopeContextRead, entitlement=true, allowWebAssertions=FALSE), applied at the end of ContextFabricResultFeedbackHandler.",
+        "description": "protectedAskDevChatHandler(RequestClassContext, ScopeContextRead, allowWebAssertions=FALSE; entitlement ask_dev for the browser class, agent_context_runtime for every other class, CHAOS-14924), applied at the end of ContextFabricResultFeedbackHandler.",
         "anchor": {
           "path": "internal/api/context_fabric_result_feedback.go",
           "line": 186,
           "line_end": 186,
-          "note": "a.protectedRuntimeHandler(limits.RequestClassContext, auth.ScopeContextRead"
+          "note": "a.protectedAskDevChatHandler(limits.RequestClassContext, auth.ScopeContextRead"
         }
       },
       "token_shape": {
@@ -682,12 +682,12 @@
         "acr_client_credential"
       ],
       "primary_validator": {
-        "description": "protectedRuntimeHandler(RequestClassContext, ScopeContextRead, entitlement=true, allowWebAssertions=FALSE), applied at the end of ContextFabricResultFeedbackHandler.",
+        "description": "protectedAskDevChatHandler(RequestClassContext, ScopeContextRead, allowWebAssertions=FALSE; entitlement ask_dev for the browser class, agent_context_runtime for every other class, CHAOS-14924), applied at the end of ContextFabricResultFeedbackHandler.",
         "anchor": {
           "path": "internal/api/context_fabric_result_feedback.go",
           "line": 186,
           "line_end": 186,
-          "note": "a.protectedRuntimeHandler(limits.RequestClassContext, auth.ScopeContextRead"
+          "note": "a.protectedAskDevChatHandler(limits.RequestClassContext, auth.ScopeContextRead"
         }
       },
       "token_shape": {

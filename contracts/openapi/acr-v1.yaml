@@ -1,5 +1,5 @@
 # Generated from acr-v1.json by `go run ./cmd/contractcheck -write`. DO NOT EDIT.
-# canonical-content-sha256: 9a13b25f149829920495ff50c32ac340caf5ea837916a0309c0d80b0a4fa5e38
+# canonical-content-sha256: 33dfca33b73ebd9e8ccbd468a4f83f796385f51a302234413cbb5747e75018b9
 openapi: "3.1.0"
 info:
   description: "Private hosted API for evidence-backed agent context packets, authorized provenance expansion, replay snapshots, and opt-in episode writeback. External Push is a separate API plane."
@@ -217,6 +217,7 @@ paths:
         -
           webAssertionAuth: []
       x-required-entitlement: "agent_context_runtime"
+      x-required-entitlement-browser: "ask_dev"
       x-required-scope: "evidence:read"
   "/api/v1/auth/credentials/self/ack":
     post:
@@ -662,6 +663,7 @@ paths:
         -
           bearerAuth: []
       x-required-entitlement: "agent_context_runtime"
+      x-required-entitlement-browser: "ask_dev"
       x-required-scope: "context:read"
   "/api/v1/context-fabric/investigations/feedback/{result_id}":
     get:
@@ -710,6 +712,7 @@ paths:
           bearerAuth: []
       summary: "Read the caller's feedback on one of its own Ask Dev results."
       x-required-entitlement: "agent_context_runtime"
+      x-required-entitlement-browser: "ask_dev"
       x-required-scope: "context:read"
     post:
       description: "Sets both flags (correct, useful: yes, no or unset) and answers what is stored. The body is the whole feedback, so a repeat is harmless; unset clears a flag. There is no free text. A malformed body is 400 invalid_request before anything about the result is decided. A result GET /api/v1/context-fabric/investigations/{result_id} would not serve to the caller now (an unknown, malformed, another principal's or another organization's id, a result the caller's current grant does not admit, a withheld result, a result only a deleted or expired conversation names), and a result that completed no Ask Dev submission (it has no owner), get the read by id's own 404 not_found. Each call decides the read afresh; a decision that cannot be taken is 503. The feedback is part of the result's backing set: it goes with the result's retention and an organization purge."
@@ -765,6 +768,7 @@ paths:
           bearerAuth: []
       summary: "Set the caller's feedback on one of its own Ask Dev results."
       x-required-entitlement: "agent_context_runtime"
+      x-required-entitlement-browser: "ask_dev"
       x-required-scope: "context:read"
   "/api/v1/context-fabric/investigations/submissions/{submission_id}":
     get:
@@ -814,6 +818,7 @@ paths:
           bearerAuth: []
       summary: "Read the caller's own submission record."
       x-required-entitlement: "agent_context_runtime"
+      x-required-entitlement-browser: "ask_dev"
       x-required-scope: "context:read"
   "/api/v1/context-fabric/investigations/submissions/{submission_id}/cancel":
     post:
@@ -861,6 +866,7 @@ paths:
           bearerAuth: []
       summary: "Cancel the caller's own leased run."
       x-required-entitlement: "agent_context_runtime"
+      x-required-entitlement-browser: "ask_dev"
       x-required-scope: "context:read"
   "/api/v1/context-fabric/investigations/submissions/{submission_id}/events":
     get:
@@ -926,6 +932,7 @@ paths:
           bearerAuth: []
       summary: "Attach to the event stream of the caller's own leased run."
       x-required-entitlement: "agent_context_runtime"
+      x-required-entitlement-browser: "ask_dev"
       x-required-scope: "context:read"
   "/api/v1/context-fabric/investigations/{result_id}":
     get:
@@ -1021,6 +1028,7 @@ paths:
           bearerAuth: []
       summary: "Re-read one immutable investigation result by its opaque result_id."
       x-required-entitlement: "agent_context_runtime"
+      x-required-entitlement-browser: "ask_dev"
       x-required-scope: "context:read"
   "/api/v1/context-fabric/threads":
     get:
@@ -1081,6 +1089,7 @@ paths:
           bearerAuth: []
       summary: "List the caller's own Ask Dev conversations."
       x-required-entitlement: "agent_context_runtime"
+      x-required-entitlement-browser: "ask_dev"
       x-required-scope: "context:read"
   "/api/v1/context-fabric/threads/{thread_id}":
     delete:
@@ -1126,6 +1135,7 @@ paths:
           bearerAuth: []
       summary: "Delete the caller's own Ask Dev conversation."
       x-required-entitlement: "agent_context_runtime"
+      x-required-entitlement-browser: "ask_dev"
       x-required-scope: "context:read"
     get:
       description: "The authenticated principal's thread: its retention, its expiry, and a page of at most 100 turns, oldest first, each with its submission state and the question it was admitted with. Without before, the page is the latest turns; earlier_turns_cursor, when present, reads the page before it. A done turn names its result_id when GET /api/v1/context-fabric/investigations/{result_id} would serve the result to the caller now (the stored-result gate admits the caller and the read's serving rules serve it), and carries result_withheld instead when it would not; that read decides again. A running turn is found again here after a reload. The thread is keyed by the principal: another principal's thread, an unknown, deleted, expired or malformed id all answer the same 404 not_found. Strictly read-only: it runs nothing. Each read is authorized afresh; a decision that cannot be taken is 503, never a partial thread."
@@ -1186,6 +1196,7 @@ paths:
           bearerAuth: []
       summary: "Read the caller's own Ask Dev conversation."
       x-required-entitlement: "agent_context_runtime"
+      x-required-entitlement-browser: "ask_dev"
       x-required-scope: "context:read"
   "/api/v1/oauth/device_approval":
     post:
@@ -1709,7 +1720,7 @@ components:
         application/json:
           schema:
             "$ref": "../jsonschema/v1/error.v1.schema.json"
-      description: "Structured safe error. On every protected route, a call by a user-class credential (browser, OAuth user, native device) re-reads the user's access live (CHAOS-12092): 403 access_denied when the user is not a member, is impersonating, the browser credential's session is not live, or the organization or user is unknown (one code for every reason); 403 feature_not_enabled when a required flag is off (agent_context_runtime, and ask_dev for the browser class), except on capabilities, which reports the live flag (200, entitlement false); 409 no_repository when the credential's grant within the organization's live repository inventory is empty; 503 upstream_unavailable when the read fails."
+      description: "Structured safe error. On every protected route, a call by a user-class credential (browser, OAuth user, native device) re-reads the user's access live (CHAOS-12092): 403 access_denied when the user is not a member, is impersonating, the browser credential's session is not live, or the organization or user is unknown (one code for every reason); 403 feature_not_enabled when a required flag is off (agent_context_runtime and, for the browser class, ask_dev; on the Ask Dev chat operations, those marked x-required-entitlement-browser, the browser class needs ask_dev only), except on capabilities, which reports the live flag (200, entitlement false); 409 no_repository when the credential's grant within the organization's live repository inventory is empty; 503 upstream_unavailable when the read fails."
   schemas:
     DataCatalogResponse:
       additionalProperties: false
