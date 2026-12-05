@@ -2279,8 +2279,8 @@ func TestRealTreeRejectsAWrapperRemovedWithItsMarkerTextLeftInAStringLiteral(t *
 	if err != nil {
 		t.Fatal(err)
 	}
-	call := "return a.protectedRuntimeHandler(limits.RequestClassContext, auth.ScopeContextRead, true, false, handler)"
-	mutated := strings.Replace(string(raw), call, "_ = \"a.protectedRuntimeHandler(limits.RequestClassContext, auth.ScopeContextRead, true, false, handler)\"\n\treturn handler", 1)
+	call := "return a.protectedAskDevChatHandler(limits.RequestClassContext, auth.ScopeContextRead, false, handler)"
+	mutated := strings.Replace(string(raw), call, "_ = \"a.protectedAskDevChatHandler(limits.RequestClassContext, auth.ScopeContextRead, false, handler)\"\n\treturn handler", 1)
 	if mutated == string(raw) {
 		t.Fatal("the wrapper call was not found in the real context_fabric_routes.go; the fixture for this proof is stale")
 	}
@@ -3346,8 +3346,8 @@ func TestRealTreeRejectsAnOwnCallMovedIntoAnUnusedMethod(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	call := "return a.protectedRuntimeHandler(limits.RequestClassContext, auth.ScopeContextRead, true, false, handler)"
-	mutated := strings.Replace(string(raw), call, "return a.protectedRuntimeHandler(limits.RequestClassContext, auth.ScopeEvidenceRead, true, false, handler)", 1)
+	call := "return a.protectedAskDevChatHandler(limits.RequestClassContext, auth.ScopeContextRead, false, handler)"
+	mutated := strings.Replace(string(raw), call, "return a.protectedAskDevChatHandler(limits.RequestClassContext, auth.ScopeEvidenceRead, false, handler)", 1)
 	if mutated == string(raw) {
 		t.Fatal("the own call was not found in the real context_fabric_result_routes.go; the fixture for this proof is stale")
 	}

@@ -4237,7 +4237,7 @@ before admission, so they leave no submission row and start no model attempt.
 ```mermaid
 sequenceDiagram
   participant C as Browser / MCP client (user-class bearer)
-  participant A as acr-api protectedRuntimeHandler
+  participant A as acr-api protectedRuntimeHandler / protectedAskDevChatHandler
   participant O as Dev Health go-api (principal access read)
   participant H as Route handler
 
@@ -4251,7 +4251,7 @@ sequenceDiagram
       A-->>C: 503 upstream_unavailable
     else 404 / invalid sid / not member / impersonating / session not live
       A-->>C: 403 access_denied (one code)
-    else agent_context_runtime off, or ask_dev off (browser), on any route but capabilities
+    else a required flag off, on any route but capabilities: browser = ask_dev on an Ask Dev chat route, ask_dev and agent_context_runtime elsewhere; oauth_user / native_device = agent_context_runtime
       A-->>C: 403 feature_not_enabled (capabilities: 200, entitlement false)
     else grant ∩ live inventory is empty
       A-->>C: 409 no_repository (never an [] scope)
@@ -4267,7 +4267,9 @@ sequenceDiagram
 Legend: the read is made once per request and reused inside it
 (`liveAccessFromContext`); `requireEntitlement`, the capabilities route and the
 context-packet route read `agent_context_runtime` from it, not from the
-30-second entitlement cache. Anchors: `requireLiveAccess`,
+30-second entitlement cache; `requireEntitlement` reads `ask_dev` from it for
+the browser class on an Ask Dev chat route (`protectedAskDevChatHandler`,
+CHAOS-14924). Anchors: `requireLiveAccess`,
 `effectiveRepositoryScope`, `liveAccessBudgetExhausted`
 (`internal/api/principal_access.go`); the wrapper order in
 `protectedRuntimeHandler` (`internal/api/runtime.go`); the budget check in

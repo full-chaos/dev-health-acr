@@ -197,6 +197,7 @@
         "operationId": "getEvidence",
         "x-required-scope": "evidence:read",
         "x-required-entitlement": "agent_context_runtime",
+        "x-required-entitlement-browser": "ask_dev",
         "security": [
           {
             "bearerAuth": []
@@ -381,6 +382,7 @@
         "operationId": "createContextFabricInvestigation",
         "x-required-scope": "context:read",
         "x-required-entitlement": "agent_context_runtime",
+        "x-required-entitlement-browser": "ask_dev",
         "security": [
           {
             "bearerAuth": []
@@ -507,6 +509,7 @@
         "description": "Returns the canonical result a prior investigation persisted. A bounded consumer that received an answer projection uses this to fetch the full detail behind a claim, so every answer does not have to be inflated for the rare caller that wants everything; replay and diagnostics read the same way. Strictly read-only: no graph, canonical fact, or model work happens. view=projection returns the bounded answer projection instead of the canonical snapshot, produced by the same projection code the MCP answer tool calls, so a consumer cannot receive a different judgment from either surface. result_id is a frozen, opaque handle and must not be parsed. An unknown result_id, a malformed one, and one belonging to another organization are indistinguishable: all three answer 404, so result_id can never act as a cross-tenant existence oracle.",
         "x-required-scope": "context:read",
         "x-required-entitlement": "agent_context_runtime",
+        "x-required-entitlement-browser": "ask_dev",
         "security": [
           {
             "bearerAuth": []
@@ -640,6 +643,7 @@
         "description": "CHAOS-11913: the record of one X-ACR-Submission-ID the caller admitted on POST /api/v1/context-fabric/investigations. A client that lost a create response polls this (every 3 s) and replays result_id through GET /api/v1/context-fabric/investigations/{result_id} once the state is done; done_unsaved and abandoned mean ask again with a new submission id. Strictly read-only: it runs nothing. The read applies the record's reconcile rule: a running record whose reserved result is stored reads as done, and one past its budget plus 30 seconds reads as abandoned. The record is keyed by the authenticated principal: another principal's submission id, an unknown one and a malformed one all answer the same 404 not_found, so a submission id is never an existence oracle. Each read is authorized afresh. With the run lease on, a record admitted under the lease also carries the run's view from its event log: last_stage (the last stage started) and, once final, terminal {kind result|unsaved|error, error_code} (canceled, run_lost or the run's own error.v1 code; absent on a final record until the log holds its end, because the delivery can still end in an error after the record is final; once the record's lease ended, a read appends the end its state implies, run_lost for abandoned, once). A read of a running leased record whose lease ended takes the run over first (the same takeover an attach makes; two reads take it over once), so it answers abandoned with terminal error_code run_lost. With the run lease off the body carries neither field.",
         "x-required-scope": "context:read",
         "x-required-entitlement": "agent_context_runtime",
+        "x-required-entitlement-browser": "ask_dev",
         "security": [
           {
             "bearerAuth": []
@@ -712,6 +716,7 @@
         "description": "CHAOS-11949 (Ask Dev plan §2.7.9). With the deployment's run lease on (ACR_CONTEXT_FABRIC_RUN_LEASE_ENABLED), a create request that asks for the event stream and names X-ACR-Submission-ID runs under a lease ACR holds: a disconnect does not cancel it, and every event of its stream goes to a Postgres event log before it goes to the connection. This route attaches to that stream from any replica. Accept must be exactly text/event-stream. Without Last-Event-ID the stream replays from accepted; with it, from the event after that seq. The events are the run's own, byte for byte: the same seq, request_id and data as the stream the create request opened (so a client checks the events it saw first followed by the attach's events as one stream). New events follow as the run writes them; while nothing is written for 10 seconds the response carries an SSE comment line ': keepalive' (no event, no seq). The stream ends with the run's terminal event: result carries the stored result exactly as GET /api/v1/context-fabric/investigations/{result_id} serves it to the caller now (the stored-result gate decides it again, surface submission_attach); error carries the run's error.v1 envelope -- the run's own failure, canceled (an explicit cancel), run_lost (its replica stopped and its lease of 15 seconds ended), or submission_unsaved (an answer that was served but not stored). The event log is bounded: it keeps the latest 128 non-terminal events of a run (ContextFabricInvestigationRunEventLogMaxEvents) and its terminal; it holds no result content and goes with its submission record (retention, thread delete, organization purge). A Last-Event-ID the log cannot serve -- malformed, repeated, never written, older than the kept window (no Last-Event-ID too, once accepted is gone), or at or past the terminal -- and a submission whose run was not leased are 410 cursor_expired (details.reason expired, ahead, ended, malformed or not_logged), before any stream: read the submission status and replay the result by id instead. The submission is keyed by the authenticated principal: another principal's id, an unknown, a malformed id and a turn of a deleted or expired thread answer the same 404 not_found. With the run lease off the route answers 404. Each attach is authorized afresh.",
         "x-required-scope": "context:read",
         "x-required-entitlement": "agent_context_runtime",
+        "x-required-entitlement-browser": "ask_dev",
         "security": [
           {
             "bearerAuth": []
@@ -807,6 +812,7 @@
         "description": "CHAOS-11949 (Ask Dev plan §2.7.9). Cancels the run of the caller's submission when it runs under the deployment's run lease. 202: the run is running; the first request records the cancel time t_req (a repeat keeps it), and the replica holding the run cancels it -- at once on its own replica, within a second on another -- so it ends within 5 seconds (ContextFabricRunCancelEffectiveSeconds) with the terminal error canceled, and no model attempt starts after that. An answer that had already finished is kept: the run then ends with its result. 204: the submission is already final; nothing to cancel. 409 submission_in_progress (details.reason not_leased, Retry-After): the submission is running but was admitted without a lease, so nothing can stop it but its own end. The submission is keyed by the authenticated principal: another principal's id, an unknown, a malformed id and a turn of a deleted or expired thread answer the same 404 not_found, and change nothing. With the run lease off the route answers 404. No body.",
         "x-required-scope": "context:read",
         "x-required-entitlement": "agent_context_runtime",
+        "x-required-entitlement-browser": "ask_dev",
         "security": [
           {
             "bearerAuth": []
@@ -875,6 +881,7 @@
         "description": "Whether the caller found the result correct and useful: yes, no or unset each, and when it was last set (absent when never set). A result GET /api/v1/context-fabric/investigations/{result_id} would not serve to the caller now (an unknown, malformed, another principal's or another organization's id, a result the caller's current grant does not admit, a withheld result, a result only a deleted or expired conversation names), and a result that completed no Ask Dev submission (it has no owner), get the read by id's own 404 not_found. Each call decides the read afresh; a decision that cannot be taken is 503. Strictly read-only.",
         "x-required-scope": "context:read",
         "x-required-entitlement": "agent_context_runtime",
+        "x-required-entitlement-browser": "ask_dev",
         "security": [
           {
             "bearerAuth": []
@@ -944,6 +951,7 @@
         "description": "Sets both flags (correct, useful: yes, no or unset) and answers what is stored. The body is the whole feedback, so a repeat is harmless; unset clears a flag. There is no free text. A malformed body is 400 invalid_request before anything about the result is decided. A result GET /api/v1/context-fabric/investigations/{result_id} would not serve to the caller now (an unknown, malformed, another principal's or another organization's id, a result the caller's current grant does not admit, a withheld result, a result only a deleted or expired conversation names), and a result that completed no Ask Dev submission (it has no owner), get the read by id's own 404 not_found. Each call decides the read afresh; a decision that cannot be taken is 503. The feedback is part of the result's backing set: it goes with the result's retention and an organization purge.",
         "x-required-scope": "context:read",
         "x-required-entitlement": "agent_context_runtime",
+        "x-required-entitlement-browser": "ask_dev",
         "security": [
           {
             "bearerAuth": []
@@ -1028,6 +1036,7 @@
         "description": "One page of the authenticated principal's Ask Dev conversations (threads), newest last turn first, then thread_id. A thread is the submissions the principal admitted on POST /api/v1/context-fabric/investigations with one X-ACR-Thread-ID; it carries no answer content. Deleted and expired threads are not listed. Pass next_cursor back as cursor for the next page. Strictly read-only. Each read is authorized afresh.",
         "x-required-scope": "context:read",
         "x-required-entitlement": "agent_context_runtime",
+        "x-required-entitlement-browser": "ask_dev",
         "security": [
           {
             "bearerAuth": []
@@ -1113,6 +1122,7 @@
         "description": "The authenticated principal's thread: its retention, its expiry, and a page of at most 100 turns, oldest first, each with its submission state and the question it was admitted with. Without before, the page is the latest turns; earlier_turns_cursor, when present, reads the page before it. A done turn names its result_id when GET /api/v1/context-fabric/investigations/{result_id} would serve the result to the caller now (the stored-result gate admits the caller and the read's serving rules serve it), and carries result_withheld instead when it would not; that read decides again. A running turn is found again here after a reload. The thread is keyed by the principal: another principal's thread, an unknown, deleted, expired or malformed id all answer the same 404 not_found. Strictly read-only: it runs nothing. Each read is authorized afresh; a decision that cannot be taken is 503, never a partial thread.",
         "x-required-scope": "context:read",
         "x-required-entitlement": "agent_context_runtime",
+        "x-required-entitlement-browser": "ask_dev",
         "security": [
           {
             "bearerAuth": []
@@ -1198,6 +1208,7 @@
         "description": "Deletes the authenticated principal's thread: from this response on, the thread and the results of its turns are not served on any read (thread, list, result by id, submission replay and status), and the retention job removes their rows. Idempotent and existence-neutral: a well-formed id answers 204 whether or not the caller has such a thread, and another principal's thread is never touched. A malformed id is 404 not_found. A turn that names a deleted thread is refused with 409 thread_closed.",
         "x-required-scope": "context:read",
         "x-required-entitlement": "agent_context_runtime",
+        "x-required-entitlement-browser": "ask_dev",
         "security": [
           {
             "bearerAuth": []
@@ -3755,7 +3766,7 @@
     },
     "responses": {
       "Error": {
-        "description": "Structured safe error. On every protected route, a call by a user-class credential (browser, OAuth user, native device) re-reads the user's access live (CHAOS-12092): 403 access_denied when the user is not a member, is impersonating, the browser credential's session is not live, or the organization or user is unknown (one code for every reason); 403 feature_not_enabled when a required flag is off (agent_context_runtime, and ask_dev for the browser class), except on capabilities, which reports the live flag (200, entitlement false); 409 no_repository when the credential's grant within the organization's live repository inventory is empty; 503 upstream_unavailable when the read fails.",
+        "description": "Structured safe error. On every protected route, a call by a user-class credential (browser, OAuth user, native device) re-reads the user's access live (CHAOS-12092): 403 access_denied when the user is not a member, is impersonating, the browser credential's session is not live, or the organization or user is unknown (one code for every reason); 403 feature_not_enabled when a required flag is off (agent_context_runtime and, for the browser class, ask_dev; on the Ask Dev chat operations, those marked x-required-entitlement-browser, the browser class needs ask_dev only), except on capabilities, which reports the live flag (200, entitlement false); 409 no_repository when the credential's grant within the organization's live repository inventory is empty; 503 upstream_unavailable when the read fails.",
         "content": {
           "application/json": {
             "schema": {

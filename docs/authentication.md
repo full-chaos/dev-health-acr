@@ -760,12 +760,26 @@ with acr-api's workload token (audience `dev-health-api`; a refused token gets
 session), and still get the membership, impersonation, flag and scope checks.
 There is no cache across calls; inside one request the read is reused. The
 30-second entitlement cache is not used for a user-class call:
-`agent_context_runtime` comes from this read.
+`agent_context_runtime` and `ask_dev` come from this read.
+
+`agent_context_runtime` (hosted MCP / ACR) and `ask_dev` (the in-app Ask Dev
+chat) are two separate flags, and neither grants the other (CHAOS-14924). The
+browser class is the Ask Dev web chat: on the Ask Dev chat routes (evidence,
+investigation create, result, submission status, events and cancel, feedback,
+threads; marked `x-required-entitlement-browser: ask_dev` in
+`contracts/openapi/acr-v1.json`) it needs `ask_dev` only, and on every other
+route it needs `ask_dev` and `agent_context_runtime`. Every other user class
+(OAuth user, native device) needs `agent_context_runtime` on every route, so
+`ask_dev` alone serves no MCP data route. Neither flag is a spend approval: an
+investigation runs on the platform model only under the service-model gate
+(`acr_service_model` and `platform_model_fallback`), or on the
+organization's own model. acr issues credentials with no flag check: web
+decides issuance.
 
 | Live answer | acr-api answer |
 | --- | --- |
 | not a member; impersonating (`impersonating` or `session.impersonating`); browser session not live; Dev Health 404 `acr_organization_unknown` (a user Dev Health does not know is `member: false`) or 400 `acr_access_invalid_sid`; a user-class row without an approving user, or a browser row without a session | 403 `access_denied`. One code for every reason, so the answer says nothing about which exists; the reason is on the Info line `principal access read refused` and on the `access_denied` audit row |
-| `agent_context_runtime` off, or `ask_dev` off for the browser class | 403 `feature_not_enabled` (audit `entitlement_denied`, `source=principal_access`), on every route but capabilities: `GET /api/v1/agent-context/capabilities` is how a client learns what is enabled, so it answers 200 with `entitlements.agent_context_runtime` from this read (false, no tool enabled) and still refuses the rows above |
+| a required flag off: `agent_context_runtime` (not on an Ask Dev chat route for the browser class), or `ask_dev` for the browser class | 403 `feature_not_enabled` (audit `entitlement_denied`, `source=principal_access`), on every route but capabilities: `GET /api/v1/agent-context/capabilities` is how a client learns what is enabled, so it answers 200 with `entitlements.agent_context_runtime` from this read (false, no tool enabled) and still refuses the rows above |
 | effective scope empty | 409 `no_repository` |
 | an inventory above its limit: a 503 with `acr_access_project_scope_over_limit` or `acr_access_repository_scope_over_limit`; a read listing above its cap: a 503 with `acr_access_repository_allowlist_too_large` | 503 `upstream_unavailable`, `retryable: false`, audit `access_denied` and an Info `principal access read refused` line with reason `project_scope_over_limit`, `repository_scope_over_limit` or `repository_allowlist_too_large`. Nothing is admitted, and a retry cannot clear it |
 | read failed: transport, timeout, a 404 without `acr_organization_unknown` (a route this Dev Health does not serve), any other status, a body that is not exactly `acr_principal_access.v1` for this org, user and session | 503 `upstream_unavailable` (Error line `principal access read failed` with the rejection reason); never 401, never a stale answer |

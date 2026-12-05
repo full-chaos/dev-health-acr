@@ -132,7 +132,7 @@ func (a *App) ContextFabricSubmissionStatusHandler(submissions contextfabric.Sub
 		a.recordReadAudit(r.Context(), principal, "context_fabric_investigation_submission_status_read", "context_fabric_investigation_submission", record.ReservedResultID, "success", map[string]any{"state": string(record.State)})
 		writeJSON(w, http.StatusOK, status)
 	})
-	return a.protectedRuntimeHandler(limits.RequestClassContext, auth.ScopeContextRead, true, false, handler)
+	return a.protectedAskDevChatHandler(limits.RequestClassContext, auth.ScopeContextRead, false, handler)
 }
 
 // submissionRunDetail adds the run lease's view to a leased record, when

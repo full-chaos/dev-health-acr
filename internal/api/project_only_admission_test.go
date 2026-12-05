@@ -37,7 +37,7 @@ var liveProjects = []string{"project.v2:jira:ENG", "project.v2:linear:P-1"}
 func serveCapturing(t *testing.T, app *App, token string) (*httptest.ResponseRecorder, string, *storage.Principal) {
 	t.Helper()
 	var seen *storage.Principal
-	handler := app.protectedRuntimeChain(limits.RequestClassContext, auth.ScopeContextRead, false, false, true,
+	handler := app.protectedRuntimeChain(limits.RequestClassContext, auth.ScopeContextRead, false, false, true, false,
 		http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			if principal, ok := auth.PrincipalFromContext(r.Context()); ok {
 				seen = &principal

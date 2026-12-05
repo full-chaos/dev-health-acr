@@ -30,7 +30,7 @@ func TestTheUserPrincipalHelperIsWhatTheAccessReadProduces(t *testing.T) {
 
 	var read storage.Principal
 	reached := false
-	handler := app.authenticator.Middleware(app.requireLiveAccess(true, http.HandlerFunc(func(_ http.ResponseWriter, r *http.Request) {
+	handler := app.authenticator.Middleware(app.requireLiveAccess(true, false, http.HandlerFunc(func(_ http.ResponseWriter, r *http.Request) {
 		read, reached = auth.PrincipalFromContext(r.Context())
 	})))
 	request := httptest.NewRequest(http.MethodPost, "/", nil)

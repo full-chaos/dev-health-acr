@@ -273,7 +273,15 @@ func (r *RuntimeDependencies) validate() error {
 }
 
 func (a *App) protectedRuntimeHandler(class limits.RequestClass, scope string, entitlement, allowWebAssertions bool, next http.Handler) http.Handler {
-	return a.protectedRuntimeChain(class, scope, entitlement, allowWebAssertions, true, next)
+	return a.protectedRuntimeChain(class, scope, entitlement, allowWebAssertions, true, false, next)
+}
+
+// protectedAskDevChatHandler is the chain of an Ask Dev chat route
+// (CHAOS-14924): a browser-class credential needs ask_dev there, not
+// agent_context_runtime; every other class needs agent_context_runtime, as on
+// every protected route.
+func (a *App) protectedAskDevChatHandler(class limits.RequestClass, scope string, allowWebAssertions bool, next http.Handler) http.Handler {
+	return a.protectedRuntimeChain(class, scope, true, allowWebAssertions, true, true, next)
 }
 
 // protectedCapabilitiesHandler is the capabilities route's chain: the live
@@ -282,21 +290,21 @@ func (a *App) protectedRuntimeHandler(class limits.RequestClass, scope string, e
 // than refusing it, because capabilities is how a client learns what is
 // enabled (CHAOS-12092, lead ruling).
 func (a *App) protectedCapabilitiesHandler(next http.Handler) http.Handler {
-	return a.protectedRuntimeChain(limits.RequestClassCapabilities, auth.ScopeContextRead, false, true, false, next)
+	return a.protectedRuntimeChain(limits.RequestClassCapabilities, auth.ScopeContextRead, false, true, false, false, next)
 }
 
-func (a *App) protectedRuntimeChain(class limits.RequestClass, scope string, entitlement, allowWebAssertions, enforceLiveFlags bool, next http.Handler) http.Handler {
+func (a *App) protectedRuntimeChain(class limits.RequestClass, scope string, entitlement, allowWebAssertions, enforceLiveFlags, askDevChat bool, next http.Handler) http.Handler {
 	if a.runtime == nil || a.authenticator == nil {
 		return http.HandlerFunc(a.handleRuntimeUnavailable)
 	}
 	handler := next
 	if entitlement {
-		handler = a.requireEntitlement(agentContextRuntimeEntitlement, handler)
+		handler = a.requireEntitlement(askDevChat, handler)
 	}
 	// CHAOS-12092: a user-class call is re-checked live, after the client
 	// version and the rate limit (a refused or throttled call costs Dev
 	// Health nothing) and before every handler and entitlement decision.
-	handler = a.requireLiveAccess(enforceLiveFlags, handler)
+	handler = a.requireLiveAccess(enforceLiveFlags, askDevChat, handler)
 	handler = a.requireClientVersion(handler)
 	handler = LimitMiddleware(a.limits, class, handler)
 	handler = a.authenticator.RequireScope(scope, handler)
@@ -338,13 +346,14 @@ func revokedClientVersion(clientVersion string, revokedVersions []string) bool {
 	})
 }
 
-func (a *App) requireEntitlement(entitlement string, next http.Handler) http.Handler {
+func (a *App) requireEntitlement(askDevChat bool, next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		principal, ok := auth.PrincipalFromContext(r.Context())
 		if !ok {
 			writeError(w, r, http.StatusUnauthorized, "invalid_token", "Missing or invalid ACR credential", false, nil)
 			return
 		}
+		entitlement := routeEntitlement(principal, askDevChat)
 		enabled, err := a.entitlementEnabled(r.Context(), principal, entitlement)
 		if err != nil {
 			a.writeEntitlementLookupError(w, r, err)
@@ -352,7 +361,7 @@ func (a *App) requireEntitlement(entitlement string, next http.Handler) http.Han
 		}
 		if !enabled {
 			a.recordReadAudit(r.Context(), principal, "entitlement_denied", "acr_entitlement", entitlement, "denied", nil)
-			writeError(w, r, http.StatusForbidden, "feature_not_enabled", "Agent Context Runtime is not enabled for this organization", false, nil)
+			writeError(w, r, http.StatusForbidden, "feature_not_enabled", entitlementOffMessage(entitlement), false, nil)
 			return
 		}
 		next.ServeHTTP(w, r)
@@ -360,10 +369,16 @@ func (a *App) requireEntitlement(entitlement string, next http.Handler) http.Han
 }
 
 // entitlementEnabled answers entitlement for principal; agent_context_runtime
-// comes from the request's live access read when one ran (CHAOS-12092).
+// and ask_dev come from the request's live access read when one ran
+// (CHAOS-12092): the entitlement provider does not serve ask_dev.
 func (a *App) entitlementEnabled(ctx context.Context, principal storage.Principal, entitlement string) (bool, error) {
-	if entitlement == agentContextRuntimeEntitlement {
+	switch entitlement {
+	case agentContextRuntimeEntitlement:
 		return a.agentContextRuntimeEntitled(ctx, principal)
+	case askDevEntitlement:
+		if live, ok := liveAccessFromContext(ctx); ok {
+			return live.access.AskDev, nil
+		}
 	}
 	return a.runtime.Entitlements.HasEntitlement(ctx, principal.OrgID, entitlement)
 }

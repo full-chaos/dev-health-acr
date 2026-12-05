@@ -85,7 +85,7 @@ func (a *App) principalAccess() PrincipalAccessReader {
 // false (the capabilities route, which is how a client learns what is
 // enabled) a flag that is off is not refused: the handler reports it from the
 // read.
-func (a *App) requireLiveAccess(enforceFlags bool, next http.Handler) http.Handler {
+func (a *App) requireLiveAccess(enforceFlags, askDevChat bool, next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		principal, ok := auth.PrincipalFromContext(r.Context())
 		if !ok {
@@ -140,7 +140,7 @@ func (a *App) requireLiveAccess(enforceFlags bool, next http.Handler) http.Handl
 			a.refuseLiveAccess(w, r, principal, reason, elapsed)
 			return
 		}
-		for _, entitlement := range requiredEntitlements(principal) {
+		for _, entitlement := range requiredEntitlements(principal, askDevChat) {
 			if enforceFlags && !accessGrants(access, entitlement) {
 				a.recordReadAudit(r.Context(), principal, "entitlement_denied", "acr_entitlement", entitlement, "denied", map[string]any{"source": "principal_access"})
 				a.logger.InfoContext(r.Context(), "principal access read refused",
@@ -265,13 +265,28 @@ func accessDenyReason(principal storage.Principal, access entitlements.Principal
 	return ""
 }
 
-// requiredEntitlements are the flags a user-class call needs (design §2.5):
-// agent_context_runtime for every class, and ask_dev for the browser class.
-func requiredEntitlements(principal storage.Principal) []string {
-	if principal.ClientClass == storage.CredentialClientClassBrowser {
-		return []string{askDevEntitlement, agentContextRuntimeEntitlement}
+// requiredEntitlements are the flags a user-class call needs (design §2.5,
+// CHAOS-14924): for the browser class, ask_dev on an Ask Dev chat route and
+// ask_dev and agent_context_runtime on every other route; for every other
+// class, agent_context_runtime.
+func requiredEntitlements(principal storage.Principal, askDevChat bool) []string {
+	if principal.ClientClass != storage.CredentialClientClassBrowser {
+		return []string{agentContextRuntimeEntitlement}
 	}
-	return []string{agentContextRuntimeEntitlement}
+	if askDevChat {
+		return []string{askDevEntitlement}
+	}
+	return []string{askDevEntitlement, agentContextRuntimeEntitlement}
+}
+
+// routeEntitlement is the flag a protected route's entitlement gate decides:
+// ask_dev for a browser-class credential on an Ask Dev chat route,
+// agent_context_runtime otherwise.
+func routeEntitlement(principal storage.Principal, askDevChat bool) string {
+	if askDevChat && userClassCredential(principal) && principal.ClientClass == storage.CredentialClientClassBrowser {
+		return askDevEntitlement
+	}
+	return agentContextRuntimeEntitlement
 }
 
 func accessGrants(access entitlements.PrincipalAccess, entitlement string) bool {
