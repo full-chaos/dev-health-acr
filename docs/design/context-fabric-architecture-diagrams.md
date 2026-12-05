@@ -4251,7 +4251,7 @@ sequenceDiagram
       A-->>C: 503 upstream_unavailable
     else 404 / invalid sid / not member / impersonating / session not live
       A-->>C: 403 access_denied (one code)
-    else a required flag off, on any route but capabilities: browser = ask_dev on an Ask Dev chat route, ask_dev and agent_context_runtime elsewhere; oauth_user / native_device = agent_context_runtime
+    else a required flag off, on any route but capabilities: browser = ask_dev on an Ask Dev chat route, ask_dev and agent_context_runtime elsewhere, oauth_user / native_device = agent_context_runtime
       A-->>C: 403 feature_not_enabled (capabilities: 200, entitlement false)
     else grant ∩ live inventory is empty
       A-->>C: 409 no_repository (never an [] scope)
