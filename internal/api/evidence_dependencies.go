@@ -1,6 +1,7 @@
 package api
 
 import (
+	"context"
 	"errors"
 	"log/slog"
 	"net/http"
@@ -229,6 +230,10 @@ func NewApp(cfg AppConfig, deps Dependencies, logger *slog.Logger) (*App, error)
 		if deps.Runtime.OAuth != nil {
 			oauthDeviceGrants = deps.Runtime.OAuth.Store
 		}
+		deps.ApprovalDecisions.UseRequestID(func(ctx context.Context) string {
+			id, _ := observability.RequestIDFromContext(ctx)
+			return string(id)
+		})
 		deviceFlow, err = auth.NewDeviceFlowService(deps.Runtime.DeviceAuthorizations, credentialService, auth.DeviceFlowOptions{Now: deps.Now, OAuthDeviceGrants: oauthDeviceGrants, Organizations: organizationPresence(deps.Runtime.Entitlements), ApprovalDecisions: deps.ApprovalDecisions})
 		if err != nil {
 			return nil, err

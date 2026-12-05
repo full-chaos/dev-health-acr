@@ -193,3 +193,9 @@ also carry `X-ACR-Approver-Reference`, and ACR asks the PDP about the approver o
   outcome in the line `device approval decision` and the counter
   `acr_device_approval_decisions_total`, and never refuses. ACR logs the mode in effect at start
   (`device approval decision mode`).
+
+## Request id and decision id in the log
+
+With `ACR_DEVICE_APPROVAL_PDP` at `shadow` or `enforce`, each approval writes one `device approval decision` line with
+`request_id`, `pdp_request_id` and `decision_id` next to `mode`, `outcome` and `reason`. Web sends `X-Request-ID` as
+`req_` plus 32 lowercase hex digits and acr keeps it. See `docs/observability.md` for the derivation and the join.

@@ -2,10 +2,13 @@ package auth
 
 import (
 	"context"
+	"encoding/base32"
+	"encoding/hex"
 	"errors"
 	"fmt"
 	"log/slog"
 	"slices"
+	"strings"
 
 	"github.com/full-chaos/dev-health-go/pep"
 	"go.opentelemetry.io/otel"
@@ -71,6 +74,32 @@ type ApprovalDecisions struct {
 	decider  pep.Decider
 	logger   *slog.Logger
 	outcomes metric.Int64Counter
+	// requestID reads the request's id from its context; set by the api layer (internal/observability
+	// imports this package, so this package cannot read it directly). Nil: no id.
+	requestID func(context.Context) string
+}
+
+// UseRequestID sets where the request id comes from. Nil-safe.
+func (d *ApprovalDecisions) UseRequestID(source func(context.Context) string) {
+	if d != nil {
+		d.requestID = source
+	}
+}
+
+// pdpRequestID derives the PDP request id from the acr one: the same 16 bytes, as "req_" plus their
+// unpadded RFC 4648 base32 (26 characters of A-Z and 2-7), the wire form of ops
+// internal/auth/requestid (WireOf). No bytes are dropped and the two ids join one to one. "" when the
+// acr id is not "req_" plus 32 lowercase hex digits: the client then mints one.
+func pdpRequestID(acrRequestID string) string {
+	const prefix = "req_"
+	if len(acrRequestID) != len(prefix)+32 || acrRequestID[:len(prefix)] != prefix || strings.ToLower(acrRequestID) != acrRequestID {
+		return ""
+	}
+	raw, err := hex.DecodeString(acrRequestID[len(prefix):])
+	if err != nil {
+		return ""
+	}
+	return prefix + base32.StdEncoding.WithPadding(base32.NoPadding).EncodeToString(raw)
 }
 
 // NewApprovalDecisions builds the check. In shadow or enforce a nil decider
@@ -99,9 +128,15 @@ func (d *ApprovalDecisions) Check(ctx context.Context, principal storage.Princip
 	if d == nil || d.mode == ApprovalDecisionOff {
 		return nil
 	}
-	outcome, reason := d.decide(ctx, principal, repositories)
+	result := d.judge(ctx, principal, repositories)
+	outcome := result.outcome
 	d.outcomes.Add(ctx, 1, metric.WithAttributes(attribute.String("mode", string(d.mode)), attribute.String("outcome", outcome)))
-	d.logger.InfoContext(ctx, "device approval decision", "mode", string(d.mode), "outcome", outcome, "reason", reason)
+	requestID := ""
+	if d.requestID != nil {
+		requestID = d.requestID(ctx)
+	}
+	d.logger.InfoContext(ctx, "device approval decision", "mode", string(d.mode), "outcome", outcome, "reason", result.reason,
+		"request_id", requestID, "pdp_request_id", result.pdpRequestID, "decision_id", result.decisionID)
 	if d.mode != ApprovalDecisionEnforce {
 		return nil
 	}
@@ -115,45 +150,61 @@ func (d *ApprovalDecisions) Check(ctx context.Context, principal storage.Princip
 	}
 }
 
+type approvalResult struct{ outcome, reason, decisionID, pdpRequestID string }
+
 func (d *ApprovalDecisions) decide(ctx context.Context, principal storage.Principal, repositories []string) (string, string) {
+	result := d.judge(ctx, principal, repositories)
+	return result.outcome, result.reason
+}
+
+func (d *ApprovalDecisions) judge(ctx context.Context, principal storage.Principal, repositories []string) approvalResult {
 	if principal.ApproverReference == "" {
 		reason := principal.ApproverReferenceFault
 		if reason == "" {
 			reason = ApproverReferenceAbsent
 		}
-		return approvalOutcomeReferenceMissing, reason
+		return approvalResult{outcome: approvalOutcomeReferenceMissing, reason: reason}
 	}
 	if d.decider == nil {
-		return approvalOutcomeNotConfigured, "no_client"
+		return approvalResult{outcome: approvalOutcomeNotConfigured, reason: "no_client"}
 	}
-	decision := d.decider.Decide(ctx, pep.Request{
+	request := pep.Request{
 		PrincipalReference: principal.ApproverReference,
 		Action:             approverReferenceAction,
 		ResourceType:       "organization",
 		ResourceKey:        principal.OrgID,
 		OrganizationID:     principal.OrgID,
-	})
-	reason := string(decision.Reason())
+	}
+	if d.requestID != nil {
+		request.RequestID = pdpRequestID(d.requestID(ctx))
+	}
+	decision := d.decider.Decide(ctx, request)
+	result := approvalResult{reason: string(decision.Reason()), decisionID: decision.DecisionID(), pdpRequestID: request.RequestID}
 	if !decision.Allowed() {
+		result.outcome = approvalOutcomeDenied
 		if decision.Local() && decision.Reason() != pep.ReasonRefused && decision.Reason() != pep.ReasonInvalidRequest {
-			return approvalOutcomeUnavailable, reason
+			result.outcome = approvalOutcomeUnavailable
 		}
-		return approvalOutcomeDenied, reason
+		return result
 	}
 	obligations := decision.Obligations()
 	if !obligations.TenantAllows(principal.OrgID) {
-		return approvalOutcomeObligation, "tenant_scope"
+		result.outcome, result.reason = approvalOutcomeObligation, "tenant_scope"
+		return result
 	}
 	if slices.Equal(repositories, []string{"*"}) {
+		result.outcome = approvalOutcomeAllowed
 		if !obligations.RepositoryScopeOrganization() {
-			return approvalOutcomeObligation, "repository_scope"
+			result.outcome, result.reason = approvalOutcomeObligation, "repository_scope"
 		}
-		return approvalOutcomeAllowed, reason
+		return result
 	}
+	result.outcome = approvalOutcomeAllowed
 	for _, repository := range repositories {
 		if !obligations.RepositoryAllowed(repository) {
-			return approvalOutcomeObligation, "repository_scope"
+			result.outcome, result.reason = approvalOutcomeObligation, "repository_scope"
+			break
 		}
 	}
-	return approvalOutcomeAllowed, reason
+	return result
 }
