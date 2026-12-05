@@ -178,6 +178,9 @@ type accessDenial struct {
 	code   string
 	// browserOnly: the reason refuses the browser class only.
 	browserOnly bool
+	// browserChatServed: the browser class is served on an Ask Dev chat
+	// route with this reason (CHAOS-14924).
+	browserChatServed bool
 }
 
 func accessDenials() []accessDenial {
@@ -195,7 +198,7 @@ func accessDenials() []accessDenial {
 		{name: "session not live", access: with(func(a *entitlements.PrincipalAccess) { a.Session.Live = false }), status: http.StatusForbidden, code: contractsv1.ErrorCodeAccessDenied, browserOnly: true},
 		{name: "principal unknown", access: grantedAccess, err: entitlements.ErrPrincipalUnknown, status: http.StatusForbidden, code: contractsv1.ErrorCodeAccessDenied},
 		{name: "session id refused", access: grantedAccess, err: entitlements.ErrSessionInvalid, status: http.StatusForbidden, code: contractsv1.ErrorCodeAccessDenied},
-		{name: "agent_context_runtime off", access: with(func(a *entitlements.PrincipalAccess) { a.AgentContextRuntime = false }), status: http.StatusForbidden, code: "feature_not_enabled"},
+		{name: "agent_context_runtime off", access: with(func(a *entitlements.PrincipalAccess) { a.AgentContextRuntime = false }), status: http.StatusForbidden, code: "feature_not_enabled", browserChatServed: true},
 		{name: "ask_dev off", access: with(func(a *entitlements.PrincipalAccess) { a.AskDev = false }), status: http.StatusForbidden, code: "feature_not_enabled", browserOnly: true},
 		{name: "empty inventory", access: with(func(a *entitlements.PrincipalAccess) { a.Repositories = nil }), status: http.StatusConflict, code: contractsv1.ErrorCodeNoRepository},
 		{name: "grant outside the inventory", access: with(func(a *entitlements.PrincipalAccess) { a.Repositories = []string{"other-org/other-repo"} }), status: http.StatusConflict, code: contractsv1.ErrorCodeNoRepository},
@@ -247,9 +250,10 @@ func TestEveryProtectedRouteRereadsAccessForEveryUserClass(t *testing.T) {
 					}
 					continue
 				}
-				if denial.browserOnly && class != storage.CredentialClientClassBrowser {
+				if denial.browserOnly && class != storage.CredentialClientClassBrowser ||
+					denial.browserChatServed && class == storage.CredentialClientClassBrowser && askDevChatRoute(route) {
 					if slices.Contains(accessCodes, code) || recorder.Code == http.StatusForbidden && code == "feature_not_enabled" {
-						t.Errorf("%s %s %s, %s: refused %d %s, want the call to pass (browser-only reason)", class, route.method, route.path, denial.name, recorder.Code, code)
+						t.Errorf("%s %s %s, %s: refused %d %s, want the call to pass", class, route.method, route.path, denial.name, recorder.Code, code)
 					}
 					continue
 				}
@@ -302,7 +306,10 @@ func TestAFlagTurnedOffBetweenTwoCallsRefusesTheSecond(t *testing.T) {
 		if flag == askDevEntitlement {
 			access.AskDev = false
 		} else {
+			// The browser class needs agent_context_runtime off the Ask Dev
+			// chat routes only (CHAOS-14924).
 			access.AgentContextRuntime = false
+			route = protectedRoute{http.MethodGet, ContextFabricDataCatalogPath, ""}
 		}
 		reader.set(access, nil)
 		if recorder, code := serveProtected(app, harness.tokenA, route, nil); recorder.Code != http.StatusForbidden || code != "feature_not_enabled" {
