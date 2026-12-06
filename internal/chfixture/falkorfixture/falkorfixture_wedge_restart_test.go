@@ -11,6 +11,7 @@ import (
 
 	"github.com/full-chaos/dev-health-acr/internal/chfixture"
 	"github.com/testcontainers/testcontainers-go"
+	"github.com/testcontainers/testcontainers-go/wait"
 )
 
 const wedgeRestartPrefix = "falkordb-fixture: server wedged, restarting once"
@@ -198,5 +199,37 @@ func TestOneRestartAcrossUnreachableAndWedge(t *testing.T) {
 				t.Fatalf("the failure must name the first class and the restart: %v", err)
 			}
 		})
+	}
+}
+
+func TestWedgeRestartUsesWhatIsLeftOfTheBudgetUnderTheFloor(t *testing.T) {
+	run := func(spent time.Duration) (budgets []time.Duration, calls int, ev *events, err error) {
+		ev = &events{}
+		strategy := func(d time.Duration) wait.Strategy { budgets = append(budgets, d); return nil }
+		create, n := scripted(t, ev, wedgeErr("diag"), nil)
+		slow := func(ctx context.Context, r testcontainers.GenericContainerRequest) (testcontainers.Container, error) {
+			if *n == 0 {
+				time.Sleep(spent)
+			}
+			return create(ctx, r)
+		}
+		_, err = startRetryingWithin(context.Background(), eventT{ev}, "falkordb/falkordb", nil, slow, strategy, 2*time.Second, time.Second)
+		return budgets, *n, ev, err
+	}
+
+	budgets, calls, ev, err := run(300 * time.Millisecond)
+	if err != nil || calls != 2 || len(budgets) != 2 || budgets[0] != 2*time.Second || budgets[1] > 2*time.Second-300*time.Millisecond || budgets[1] < time.Second {
+		t.Fatalf("with at least the floor left the wedge restart gets what is left, never more: budgets=%v calls=%d err=%v", budgets, calls, err)
+	}
+	if ev.count(wedgeRestartPrefix) != 1 {
+		t.Fatalf("the restart line is printed: %v", ev.list)
+	}
+
+	_, calls, ev, err = run(1500 * time.Millisecond)
+	if calls != 1 || err == nil || !errors.Is(err, chfixture.ErrServerWedged) || !strings.Contains(err.Error(), "no restart") {
+		t.Fatalf("with less than the floor left there is no restart and the wedge class stays: calls=%d err=%v", calls, err)
+	}
+	if ev.count(wedgeRestartPrefix) != 0 {
+		t.Fatalf("no restart line when no restart happens: %v", ev.list)
 	}
 }
