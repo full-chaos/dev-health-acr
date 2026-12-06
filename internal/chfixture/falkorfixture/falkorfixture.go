@@ -6,6 +6,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"strings"
 	"testing"
 	"time"
 
@@ -48,6 +49,9 @@ const (
 	minRetryBudget = 45 * time.Second
 )
 
+// clockNow is the clock of the restart budget; a test replaces it with a fake one.
+var clockNow = time.Now
+
 type logger interface {
 	Helper()
 	Logf(string, ...any)
@@ -78,12 +82,16 @@ func startRetrying(ctx context.Context, t logger, image string, opts []Option, c
 	return startRetryingWithin(ctx, t, image, opts, create, chfixture.FalkorReadyWithin, serveBudget, minRetryBudget)
 }
 
-// startRetryingWithin starts a container and, only when the wait proved the server answers inside the container
-// while its published port never did and the failed container was terminated cleanly, starts one more on a new port
-// mapping with what is left of total, provided at least floor is left. Every other failure is final.
+// startRetryingWithin starts a container and restarts it ONCE, on a new port mapping with what is left of total and
+// only when at least floor is left, when the failed container was terminated cleanly and the wait named one of two
+// causes: the published port never answered while the server did inside the container, or the server answered PING
+// and then stalled everywhere (a FalkorDB 4.20.2 deadlock at start; chris 2026-12-06 on CHAOS-14821 allows a restart
+// here and supersedes ruling b' of CHAOS-11313 for this fixture only). The one restart is shared by both causes; a
+// second failure of either kind is final and names the first. Every other failure is final.
 func startRetryingWithin(ctx context.Context, t logger, image string, opts []Option, create startFunc, strategy strategyFunc, total, floor time.Duration) (testcontainers.Container, error) {
 	t.Helper()
-	began := time.Now()
+	began := clockNow()
+	deadline := began.Add(total)
 	req := request(image, opts)
 	req.WaitingFor = strategy(total)
 	container, err := create(ctx, req)
@@ -94,23 +102,41 @@ func startRetryingWithin(ctx context.Context, t logger, image string, opts []Opt
 		// Joined as startterm's terminate failure, which startterm.StartUntilImageServes never retries over.
 		return container, startterm.JoinTerminateFailure(err, cleanupErr)
 	}
-	if !errors.Is(err, chfixture.ErrPublishedPortUnreachable) {
+	wedgedFirst := errors.Is(err, chfixture.ErrServerWedged)
+	if !wedgedFirst && !errors.Is(err, chfixture.ErrPublishedPortUnreachable) {
 		return container, err
 	}
-	budget := total - time.Since(began)
+	// One absolute deadline from the first create: the replacement request is built first (an Option may take time),
+	// then the floor check and the strategy budget both read deadline - now, so the restart never outlives total.
+	req = request(image, opts)
+	budget := deadline.Sub(clockNow())
 	if budget < floor {
 		return container, fmt.Errorf("no restart: %s of the %s budget left, less than %s: %w", budget.Round(time.Millisecond), total, floor, err)
 	}
+	var wedged *chfixture.ServerWedgedError
 	var unreachable *chfixture.PortUnreachableError
-	if errors.As(err, &unreachable) {
+	switch {
+	case wedgedFirst && errors.As(err, &wedged):
+		t.Logf("falkordb-fixture: server wedged, restarting once attempt=2 graph=%s served_try=%d silent=%s elapsed=%s", wedged.Graph, wedged.ServedTry, wedged.Silent, wedged.Elapsed)
+	case wedgedFirst:
+		t.Logf("falkordb-fixture: server wedged, restarting once attempt=2 graph=unknown served_try=0 silent=0s elapsed=%s", clockNow().Sub(began).Round(time.Millisecond))
+	case errors.As(err, &unreachable):
 		t.Logf("falkordb-fixture: published port unreachable, restarting once port=%s tries=%d elapsed=%s", unreachable.Port, unreachable.Tries, unreachable.Elapsed)
-	} else {
-		t.Logf("falkordb-fixture: published port unreachable, restarting once port=unknown tries=0 elapsed=%s", time.Since(began).Round(time.Millisecond))
+	default:
+		t.Logf("falkordb-fixture: published port unreachable, restarting once port=unknown tries=0 elapsed=%s", clockNow().Sub(began).Round(time.Millisecond))
 	}
+	// The first failure carries the stack trace of a stalled server; it is logged before the second start.
 	t.Logf("falkordb-fixture: first failure (retry budget %s):\n%v", budget, err)
-	req = request(image, opts)
 	req.WaitingFor = strategy(budget)
-	return start(ctx, req, create)
+	container, err2 := start(ctx, req, create)
+	if err2 != nil {
+		first, _, _ := strings.Cut(err.Error(), "\n")
+		return container, startterm.NoRetry(fmt.Errorf("falkordb restarted once (first failure: %s) and failed again: %w", first, err2))
+	}
+	if wedgedFirst {
+		t.Logf("falkordb-fixture: restart won attempt=2")
+	}
+	return container, nil
 }
 
 func request(image string, opts []Option) testcontainers.GenericContainerRequest {
