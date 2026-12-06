@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/full-chaos/dev-health-acr/internal/chfixture"
+	"github.com/full-chaos/dev-health-acr/internal/chfixture/startterm"
 	"github.com/testcontainers/testcontainers-go"
 	"github.com/testcontainers/testcontainers-go/wait"
 )
@@ -231,5 +232,34 @@ func TestWedgeRestartUsesWhatIsLeftOfTheBudgetUnderTheFloor(t *testing.T) {
 	}
 	if ev.count(wedgeRestartPrefix) != 0 {
 		t.Fatalf("no restart line when no restart happens: %v", ev.list)
+	}
+}
+
+func TestRestartedStartIsNeverStartedAgainByTheImageRetry(t *testing.T) {
+	for name, first := range map[string]error{
+		"wedge":       wedgeErr("diag"),
+		"unreachable": unreachableErr(),
+	} {
+		t.Run(name, func(t *testing.T) {
+			var calls int
+			create := func(context.Context, testcontainers.GenericContainerRequest) (testcontainers.Container, error) {
+				calls++
+				switch calls {
+				case 1:
+					return &fakeContainer{}, first
+				case 2:
+					return &fakeContainer{}, imageMissing()
+				}
+				return &fakeContainer{}, nil
+			}
+			strategy := func(time.Duration) wait.Strategy { return nil }
+			_, err := startServingWithin(context.Background(), eventT{&events{}}, "falkordb/falkordb", nil, create, strategy, 10*time.Second, time.Second)
+			if calls != 2 {
+				t.Fatalf("a readiness restart that was used ends the start, even when the replacement finds no image: creates=%d err=%v", calls, err)
+			}
+			if err == nil || !startterm.ImageMissingAtCreate(err) || !strings.Contains(err.Error(), "restarted once") {
+				t.Fatalf("the replacement's failure class is kept and the restart is named: %v", err)
+			}
+		})
 	}
 }
