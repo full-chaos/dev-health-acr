@@ -255,22 +255,6 @@ func StartUntilImageServes(ctx context.Context, start func() (testcontainers.Con
 	return startUntilImageServes(ctx, start)
 }
 
-// noRetryError marks a failure of a start that already used its one readiness restart (falkorfixture).
-type noRetryError struct{ err error }
-
-func (e *noRetryError) Error() string { return e.err.Error() }
-func (e *noRetryError) Unwrap() error { return e.err }
-
-// NoRetry marks err so StartUntilImageServes returns it as it is, even when it is an image-missing refusal: a start
-// that used its one restart must not be started again from the top, or it would run a third container. The error
-// class stays reachable through errors.Is, errors.As and ImageMissingAtCreate.
-func NoRetry(err error) error {
-	if err == nil {
-		return nil
-	}
-	return &noRetryError{err: err}
-}
-
 // ImageMissingAtCreate reports a start that the daemon refused at create because the image is not there.
 // testcontainers v0.44 (attemptToPullImage) reads the pull stream into io.Discard, so a registry error reported
 // inside the stream is dropped: the pull returns nil with no image, and only the create sees it ("No such image").
@@ -286,8 +270,7 @@ func startUntilImageServes[T any](ctx context.Context, start func() (T, error)) 
 	for attempt := 1; ; attempt++ {
 		c, err := start()
 		var leftBehind *terminateError
-		var noRetry *noRetryError
-		if err == nil || !ImageMissingAtCreate(err) || errors.As(err, &leftBehind) || errors.As(err, &noRetry) {
+		if err == nil || !ImageMissingAtCreate(err) || errors.As(err, &leftBehind) {
 			return c, err
 		}
 		if attempt == imageMissingStarts {

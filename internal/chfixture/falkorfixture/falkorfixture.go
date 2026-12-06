@@ -128,7 +128,7 @@ func startRetryingWithin(ctx context.Context, t logger, image string, opts []Opt
 	container, err2 := start(ctx, req, create)
 	if err2 != nil {
 		first, _, _ := strings.Cut(err.Error(), "\n")
-		return container, startterm.NoRetry(fmt.Errorf("falkordb restarted once (first failure: %s) and failed again: %w", first, err2))
+		return container, fmt.Errorf("falkordb restarted once (first failure: %s) and failed again: %w", first, err2)
 	}
 	if wedgedFirst {
 		t.Logf("falkordb-fixture: restart won attempt=2")
