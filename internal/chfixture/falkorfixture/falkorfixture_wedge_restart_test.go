@@ -1,0 +1,202 @@
+package falkorfixture
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"regexp"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/full-chaos/dev-health-acr/internal/chfixture"
+	"github.com/testcontainers/testcontainers-go"
+)
+
+const wedgeRestartPrefix = "falkordb-fixture: server wedged, restarting once"
+
+var (
+	wedgeRestartLine = regexp.MustCompile(`^falkordb-fixture: server wedged, restarting once attempt=2 graph=\S+ served_try=\d+ silent=\S+ elapsed=\S+$`)
+	wedgeWonLine     = "falkordb-fixture: restart won attempt=2"
+)
+
+// events is one ordered record of logs, creates and terminates, so a cell can assert order, not only counts.
+type events struct{ list []string }
+
+func (e *events) add(f string, a ...any) { e.list = append(e.list, fmt.Sprintf(f, a...)) }
+
+func (e *events) index(sub string) int {
+	for i, l := range e.list {
+		if strings.Contains(l, sub) {
+			return i
+		}
+	}
+	return -1
+}
+
+func (e *events) count(sub string) int {
+	n := 0
+	for _, l := range e.list {
+		if strings.Contains(l, sub) {
+			n++
+		}
+	}
+	return n
+}
+
+type eventT struct{ ev *events }
+
+func (eventT) Helper()                   {}
+func (t eventT) Logf(f string, a ...any) { t.ev.add("log: "+f, a...) }
+
+type eventContainer struct {
+	testcontainers.Container
+	ev      *events
+	name    string
+	termErr error
+}
+
+func (c *eventContainer) Terminate(context.Context, ...testcontainers.TerminateOption) error {
+	c.ev.add("terminate %s", c.name)
+	return c.termErr
+}
+
+func wedgeErr(diag string) error {
+	return &chfixture.ServerWedgedError{
+		Graph: "acr_ready_probe_7", InFlight: "CREATE INDEX", ServedTry: 2, Tries: 9,
+		Silent: 12 * time.Second, Elapsed: 80 * time.Second, Diagnostics: diag,
+		Err: fmt.Errorf("w: %w: PING: i/o timeout", chfixture.ErrServerWedged),
+	}
+}
+
+func unreachableErr() error {
+	return &chfixture.PortUnreachableError{Port: "32785", Tries: 7, Elapsed: 12 * time.Second,
+		Err: fmt.Errorf("w: %w: PING: i/o timeout", chfixture.ErrPublishedPortUnreachable)}
+}
+
+// scripted returns a create that answers errs in order (nil = serving); more creates than errs is a test failure.
+func scripted(t *testing.T, ev *events, errs ...error) (startFunc, *int) {
+	calls := new(int)
+	return func(context.Context, testcontainers.GenericContainerRequest) (testcontainers.Container, error) {
+		*calls++
+		n := *calls
+		ev.add("create %d", n)
+		if n > len(errs) {
+			t.Errorf("create %d: more starts than the script holds", n)
+			return &eventContainer{ev: ev, name: fmt.Sprintf("c%d", n)}, errors.New("unscripted start")
+		}
+		return &eventContainer{ev: ev, name: fmt.Sprintf("c%d", n)}, errs[n-1]
+	}, calls
+}
+
+func run(create startFunc, ev *events) (testcontainers.Container, error) {
+	return startRetrying(context.Background(), eventT{ev}, "falkordb/falkordb", nil, create)
+}
+
+func TestWedgeRestartsOnceAndHandsBackTheSecondContainer(t *testing.T) {
+	ev := &events{}
+	create, calls := scripted(t, ev, wedgeErr("diag"), nil)
+	got, err := run(create, ev)
+	if err != nil || *calls != 2 {
+		t.Fatalf("one wedge must give one restart that serves: err=%v calls=%d events=%v", err, *calls, ev.list)
+	}
+	if c, ok := got.(*eventContainer); !ok || c.name != "c2" {
+		t.Fatalf("the second container must be handed back: %#v", got)
+	}
+	if ev.count("terminate c1") != 1 || ev.count("terminate c2") != 0 {
+		t.Fatalf("the wedged container is terminated once, the serving one never: %v", ev.list)
+	}
+}
+
+func TestWedgeTwiceFailsWithTheWedgeClassAndNeverStartsAThird(t *testing.T) {
+	ev := &events{}
+	create, calls := scripted(t, ev, wedgeErr("diag one"), wedgeErr("diag two"), wedgeErr("diag three"))
+	_, err := run(create, ev)
+	if *calls != 2 {
+		t.Fatalf("a second wedge must not start a third container: calls=%d events=%v", *calls, ev.list)
+	}
+	var wedged *chfixture.ServerWedgedError
+	if err == nil || !errors.Is(err, chfixture.ErrServerWedged) || !errors.As(err, &wedged) {
+		t.Fatalf("the second wedge must fail with the wedge class: %v", err)
+	}
+	if !strings.Contains(err.Error(), "restarted once") || !strings.Contains(err.Error(), "diag two") {
+		t.Fatalf("the failure must say the restart happened and keep the second diagnostics: %v", err)
+	}
+	if ev.count("terminate c2") != 1 {
+		t.Fatalf("the second wedged container must be terminated: %v", ev.list)
+	}
+}
+
+func TestWedgeDiagnosticsAreLoggedBeforeTheRestart(t *testing.T) {
+	ev := &events{}
+	create, _ := scripted(t, ev, wedgeErr("THREAD-STACKS-MARKER"), nil)
+	if _, err := run(create, ev); err != nil {
+		t.Fatal(err)
+	}
+	logged, term, second := ev.index("THREAD-STACKS-MARKER"), ev.index("terminate c1"), ev.index("create 2")
+	if logged < 0 || second < 0 || term < 0 || !(logged < second) {
+		t.Fatalf("the stack trace must be logged before the second create: %v", ev.list)
+	}
+}
+
+func TestWedgeRestartIsLoud(t *testing.T) {
+	ev := &events{}
+	create, _ := scripted(t, ev, wedgeErr("diag"), nil)
+	if _, err := run(create, ev); err != nil {
+		t.Fatal(err)
+	}
+	var lines []string
+	for _, l := range ev.list {
+		if strings.HasPrefix(l, "log: "+wedgeRestartPrefix) {
+			lines = append(lines, strings.TrimPrefix(l, "log: "))
+		}
+	}
+	if len(lines) != 1 || !wedgeRestartLine.MatchString(lines[0]) {
+		t.Fatalf("exactly one restart line matching %s: %v", wedgeRestartLine, ev.list)
+	}
+	if ev.count("log: "+wedgeWonLine) != 1 {
+		t.Fatalf("a restart that wins must say so: %v", ev.list)
+	}
+
+	ev2 := &events{}
+	create2, _ := scripted(t, ev2, wedgeErr("a"), wedgeErr("b"))
+	_, _ = run(create2, ev2)
+	if ev2.count("log: "+wedgeRestartPrefix) != 1 || ev2.count(wedgeWonLine) != 0 {
+		t.Fatalf("a lost restart keeps its restart line and prints no won line: %v", ev2.list)
+	}
+}
+
+func TestWedgeRestartNeedsACleanTerminate(t *testing.T) {
+	ev := &events{}
+	var calls int
+	_, err := run(func(context.Context, testcontainers.GenericContainerRequest) (testcontainers.Container, error) {
+		calls++
+		return &eventContainer{ev: ev, name: "c1", termErr: errors.New("daemon refused terminate")}, wedgeErr("diag")
+	}, ev)
+	if calls != 1 || err == nil || !strings.Contains(err.Error(), "daemon refused terminate") || ev.count(wedgeRestartPrefix) != 0 {
+		t.Fatalf("a failed cleanup is returned, not restarted over: calls=%d err=%v events=%v", calls, err, ev.list)
+	}
+}
+
+func TestOneRestartAcrossUnreachableAndWedge(t *testing.T) {
+	for name, tc := range map[string]struct {
+		first, second error
+		wantSecond    error
+		wantFirstText string
+	}{
+		"unreachable then wedge": {unreachableErr(), wedgeErr("diag"), chfixture.ErrServerWedged, chfixture.ErrPublishedPortUnreachable.Error()},
+		"wedge then unreachable": {wedgeErr("diag"), unreachableErr(), chfixture.ErrPublishedPortUnreachable, chfixture.ErrServerWedged.Error()},
+	} {
+		t.Run(name, func(t *testing.T) {
+			ev := &events{}
+			create, calls := scripted(t, ev, tc.first, tc.second, nil)
+			_, err := run(create, ev)
+			if *calls != 2 || err == nil || !errors.Is(err, tc.wantSecond) {
+				t.Fatalf("one restart in total across both classes: calls=%d err=%v", *calls, err)
+			}
+			if !strings.Contains(err.Error(), tc.wantFirstText) || !strings.Contains(err.Error(), "restarted once") {
+				t.Fatalf("the failure must name the first class and the restart: %v", err)
+			}
+		})
+	}
+}
