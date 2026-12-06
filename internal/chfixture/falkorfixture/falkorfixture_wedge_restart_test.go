@@ -263,3 +263,89 @@ func TestRestartedStartIsNeverStartedAgainByTheImageRetry(t *testing.T) {
 		})
 	}
 }
+
+func fakeClock(t *testing.T) (advance func(time.Duration), now func() time.Time) {
+	cur := time.Unix(1_700_000_000, 0)
+	prev := clockNow
+	clockNow = func() time.Time { return cur }
+	t.Cleanup(func() { clockNow = prev })
+	return func(d time.Duration) { cur = cur.Add(d) }, func() time.Time { return cur }
+}
+
+// TestRestartBudgetIsTheTimeLeftToOneDeadlineFromTheFirstCreate: the budget a restart gets and the floor check are
+// both deadline - now, taken after the replacement request is built, so the setup time of the replacement and the
+// time the first start took are never promised twice. Fake clock: no real sleep.
+func TestRestartBudgetIsTheTimeLeftToOneDeadlineFromTheFirstCreate(t *testing.T) {
+	const total, floor = 100 * time.Second, 50 * time.Second
+	for name, first := range map[string]error{"wedge": wedgeErr("diag"), "unreachable": unreachableErr()} {
+		t.Run(name, func(t *testing.T) {
+			advance, now := fakeClock(t)
+			began := now()
+			armed := false
+			slowOpt := func(*testcontainers.ContainerRequest) {
+				if armed {
+					advance(5 * time.Second)
+				}
+			}
+			var budgets []time.Duration
+			var strategyAt []time.Time
+			strategy := func(d time.Duration) wait.Strategy {
+				budgets = append(budgets, d)
+				strategyAt = append(strategyAt, now())
+				return nil
+			}
+			var calls int
+			create := func(context.Context, testcontainers.GenericContainerRequest) (testcontainers.Container, error) {
+				calls++
+				if calls == 1 {
+					advance(20 * time.Second)
+					armed = true
+					return &fakeContainer{}, first
+				}
+				return &fakeContainer{}, nil
+			}
+			_, err := startRetryingWithin(context.Background(), eventT{&events{}}, "falkordb/falkordb", []Option{slowOpt}, create, strategy, total, floor)
+			deadline := began.Add(total)
+			if err != nil || calls != 2 || len(budgets) != 2 {
+				t.Fatalf("calls=%d budgets=%v err=%v", calls, budgets, err)
+			}
+			if want := deadline.Sub(strategyAt[1]); budgets[1] != want || budgets[1] != 75*time.Second {
+				t.Fatalf("the restart budget must be deadline - now (%s), got %s", want, budgets[1])
+			}
+			if strategyAt[1].Add(budgets[1]).After(deadline) {
+				t.Fatalf("the restart wait ends after the one deadline: %s + %s > %s", strategyAt[1].Sub(began), budgets[1], total)
+			}
+		})
+	}
+}
+
+func TestRestartFloorIsCheckedAgainstTheSameDeadlineAfterTheReplacementIsBuilt(t *testing.T) {
+	const total, floor = 100 * time.Second, 50 * time.Second
+	for name, first := range map[string]error{"wedge": wedgeErr("diag"), "unreachable": unreachableErr()} {
+		t.Run(name, func(t *testing.T) {
+			advance, _ := fakeClock(t)
+			armed := false
+			slowOpt := func(*testcontainers.ContainerRequest) {
+				if armed {
+					advance(15 * time.Second)
+				}
+			}
+			var calls int
+			create := func(context.Context, testcontainers.GenericContainerRequest) (testcontainers.Container, error) {
+				calls++
+				advance(40 * time.Second)
+				armed = true
+				return &fakeContainer{}, first
+			}
+			strategy := func(time.Duration) wait.Strategy { return nil }
+			ev := &events{}
+			_, err := startRetryingWithin(context.Background(), eventT{ev}, "falkordb/falkordb", []Option{slowOpt}, create, strategy, total, floor)
+			if calls != 1 || err == nil || !strings.Contains(err.Error(), "no restart") {
+				t.Fatalf("45s left after the replacement is built is under the 50s floor: calls=%d err=%v", calls, err)
+			}
+			if ev.count("restarting once") != 0 {
+				t.Fatalf("no restart line when no restart happens: %v", ev.list)
+			}
+		})
+	}
+}

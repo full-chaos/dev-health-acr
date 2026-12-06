@@ -49,6 +49,9 @@ const (
 	minRetryBudget = 45 * time.Second
 )
 
+// clockNow is the clock of the restart budget; a test replaces it with a fake one.
+var clockNow = time.Now
+
 type logger interface {
 	Helper()
 	Logf(string, ...any)
