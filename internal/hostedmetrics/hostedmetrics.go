@@ -24,6 +24,7 @@ const (
 	AnswerReuseName              = "acr_answer_reuse_total"
 	RequirementOutcomesName      = "acr_requirement_outcomes_total"
 	FactReadAbortsName           = "acr_fact_read_aborts_total"
+	TelemetryReadFailuresName    = "acr_telemetry_read_failures_total"
 	InvestigationLatencyName     = "acr_investigation_latency_seconds"
 	ClickHouseNearMemoryCapName  = "acr_clickhouse_statement_near_memory_cap_total"
 	ClickHousePeakUnobservedName = "acr_clickhouse_statement_peak_unobserved_total"
@@ -43,7 +44,7 @@ const (
 
 // Names lists every instrument this package creates.
 func Names() []string {
-	return []string{ToolCallsName, ToolLatencyName, AnswersName, BudgetRefusalsName, AnswerReuseName, RequirementOutcomesName, FactReadAbortsName, InvestigationLatencyName, ClickHouseNearMemoryCapName, ClickHousePeakUnobservedName, OutcomeRowsEvictedName, LimitationSkippedName, QueryEmbedFallbacksName, ProjectionPairFailuresName, GraphBootstrapWaitsName, GraphBootstrapWaitName, QueryEmbedLatencyName, InvestigationEventsDroppedName, EntitlementCredentialName}
+	return []string{ToolCallsName, ToolLatencyName, AnswersName, BudgetRefusalsName, AnswerReuseName, RequirementOutcomesName, FactReadAbortsName, TelemetryReadFailuresName, InvestigationLatencyName, ClickHouseNearMemoryCapName, ClickHousePeakUnobservedName, OutcomeRowsEvictedName, LimitationSkippedName, QueryEmbedFallbacksName, ProjectionPairFailuresName, GraphBootstrapWaitsName, GraphBootstrapWaitName, QueryEmbedLatencyName, InvestigationEventsDroppedName, EntitlementCredentialName}
 }
 
 // LatencyBucketsSeconds are the explicit histogram boundaries. They reach 300 s
@@ -60,6 +61,8 @@ const other = "other"
 var answerStatuses = []string{"complete", "partial", "degraded", "no_match", "clarification_required", "error"}
 
 var factReadAbortCauses = []string{"no_fact_requirements", "no_investigation_subjects", "other"}
+
+var telemetryReadNames = []string{"blocker_removed_links"}
 
 // Vocabularies are the closed label sets a process supplies. A value outside
 // its set is recorded as "other". An empty set records every value as "other".
@@ -80,6 +83,7 @@ type Instruments struct {
 	answerReuse        metric.Int64Counter
 	requirementOutcome metric.Int64Counter
 	factReadAborts     metric.Int64Counter
+	telemetryReadFails metric.Int64Counter
 	investigationLat   metric.Float64Histogram
 	nearMemoryCap      metric.Int64Counter
 	peakUnobserved     metric.Int64Counter
@@ -120,6 +124,7 @@ func New(meter metric.Meter, vocab Vocabularies) (*Instruments, error) {
 		answerReuse:        counter(AnswerReuseName, "Answer reuse attempts by outcome."),
 		requirementOutcome: counter(RequirementOutcomesName, "Plan requirement outcome rows of served investigations by outcome."),
 		factReadAborts:     counter(FactReadAbortsName, "Investigations aborted in the fact read by cause."),
+		telemetryReadFails: counter(TelemetryReadFailuresName, "Failed telemetry-only reads by read name."),
 		investigationLat:   histogram(InvestigationLatencyName, "Investigation request latency by terminal status."),
 		peakUnobserved:     counter(ClickHousePeakUnobservedName, "ClickHouse statements that finished with no peak memory value from the server."),
 		outcomeRowsEvicted: counter(OutcomeRowsEvictedName, "Served lever applications that evicted an outcome row at the row cap, by lever."),
@@ -203,6 +208,13 @@ func (i *Instruments) FactReadAbort(ctx context.Context, cause string) {
 		return
 	}
 	i.factReadAborts.Add(ctx, 1, metric.WithAttributes(attribute.String("cause", bucket(cause, factReadAbortCauses))))
+}
+
+func (i *Instruments) TelemetryReadFailure(ctx context.Context, read string) {
+	if i == nil {
+		return
+	}
+	i.telemetryReadFails.Add(ctx, 1, metric.WithAttributes(attribute.String("read", bucket(read, telemetryReadNames))))
 }
 
 // investigationEventStages is the closed stage label of the dropped-event

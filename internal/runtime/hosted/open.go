@@ -803,7 +803,7 @@ func buildContextFabricInvestigator(ctx context.Context, request buildRequest, p
 		devhealthfacts.NewInstrumentedProvidersWithOptions(clickhouse.queryClient, devhealthfacts.NewBudgetWarningInstrumentation(
 			devhealthfacts.NewReadStatsInstrumentation(readers.NewSlogInstrumentation(request.options.Logger, slog.LevelInfo), request.options.Logger, request.options.Now), request.options.Logger),
 			devhealthfacts.ProviderOptions{
-				Operations: request.sourceHealthOperations, CompletionDistributionEnabled: request.config.CompletionDistributionEnabled,
+				Operations: request.sourceHealthOperations, CompletionDistributionEnabled: request.config.CompletionDistributionEnabled, Metrics: request.options.Metrics,
 				// CHAOS-12554: the sunburst's table, read through the same
 				// operation holder (see Config.ContextFabricInvestmentSunburstEnabled).
 				InvestmentSunburstEnabled: request.config.ContextFabricInvestmentSunburstEnabled,

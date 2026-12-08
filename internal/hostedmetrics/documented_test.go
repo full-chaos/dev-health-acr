@@ -79,6 +79,7 @@ func producedInstruments(t *testing.T) map[string][]string {
 	instruments.AnswerReuse(ctx, "hit")
 	instruments.RequirementOutcome(ctx, "served", 1)
 	instruments.FactReadAbort(ctx, "other")
+	instruments.TelemetryReadFailure(ctx, "blocker_removed_links")
 	instruments.InvestigationLatency(ctx, "complete", time.Second)
 	instruments.ClickHouseNearMemoryCap(ctx)
 	instruments.ClickHousePeakUnobserved(ctx)

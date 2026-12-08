@@ -1808,17 +1808,13 @@ func readFailure(action string, err error) error {
 	}
 	// The served reason is closed; the cause stays on the error for tests and
 	// is named in the log by its Go type only (never the exception text).
-	attrs := []any{"action", contextfabric.SanitizeLogAttr(action), "error_type", contextfabric.SanitizeLogAttr(fmt.Sprintf("%T", err))}
 	code, hasCode := clickHouseExceptionCode(err)
-	if hasCode {
-		attrs = append(attrs, "clickhouse_code", int(code))
-	}
 	var fixed *fixedScopeReadError
 	fixedScope := errors.As(err, &fixed)
 	if hasCode {
 		fixedScope = fixedScopeOnChainOf(err, clickHouseExceptionTarget)
 	}
-	slog.Warn("devhealthfacts.read_failed", attrs...)
+	logReadFailure(action, err, code, hasCode)
 	reason := "devhealthfacts: " + action + " failed"
 	if hasCode && code == clickHouseMemoryLimitExceededCode {
 		reason = contextfabric.FactReadMemoryLimitReason
@@ -1831,6 +1827,14 @@ func readFailure(action string, err error) error {
 		SourceCode: code,
 		FixedScope: fixedScope,
 	}
+}
+
+func logReadFailure(action string, err error, code int32, hasCode bool) {
+	attrs := []any{"action", contextfabric.SanitizeLogAttr(action), "error_type", contextfabric.SanitizeLogAttr(fmt.Sprintf("%T", err))}
+	if hasCode {
+		attrs = append(attrs, "clickhouse_code", int(code))
+	}
+	slog.Warn("devhealthfacts.read_failed", attrs...)
 }
 
 // fixedScopeReadError marks an error from a statement the request's window and
