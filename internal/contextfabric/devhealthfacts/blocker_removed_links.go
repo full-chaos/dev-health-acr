@@ -10,8 +10,8 @@ import (
 
 // readBlockerRemovedLinks counts the blocker links the end rule leaves out as
 // removed, per coarse provider bucket, in a read of its own (the blocker
-// statements carry the ended keys in a NOT IN subquery, never as rows). It is
-// telemetry only: a failed read logs nothing and never fails the blocker read.
+// statements carry the ended keys in a NOT IN subquery, never as rows).
+// A failed read warns and increments the telemetry counter while blocker facts are still served.
 func (p *BlockersProvider) readBlockerRemovedLinks(ctx context.Context, orgID string, settings readers.Settings) {
 	statement := blockerStatement(relationcurrent.BlockerRemovedByProviderSQL(), settings)
 	counts := map[string]int64{}
@@ -24,6 +24,9 @@ func (p *BlockersProvider) readBlockerRemovedLinks(ctx context.Context, orgID st
 		counts[provider] = removed
 		return nil
 	}); err != nil {
+		code, hasCode := clickHouseExceptionCode(err)
+		logReadFailure("query blocker removed links", err, code, hasCode)
+		p.metrics.TelemetryReadFailure(ctx, "blocker_removed_links")
 		return
 	}
 	logBlockerRemovedLinks(ctx, counts)
