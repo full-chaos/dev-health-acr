@@ -48,7 +48,7 @@ devhealthfacts/project_pull_request_link_tier.go	projectPullRequestLinkTiers	Inf
 devhealthfacts/pull_request_project_cover.go	dropCoveredProjectLinks	InfoContext	1	devhealthfacts.pull_request_project_native_first	declared	devhealthfacts.pull_request_project_native_first	devhealthfacts	
 devhealthfacts/scope_expansion_supported_size.go	refuseAsOfScopeAboveSupportedSize	WarnContext	1	devhealthfacts.scope_expansion_size_refused	operational		devhealthfacts	warn report of a scope expansion refused above its supported size (guarded statement, requested count, bound)
 devhealthfacts/scope_expansion_supported_size.go	scopeStatementError	WarnContext	1	devhealthfacts.read_budget_exceeded	operational		devhealthfacts	warn report of a query that hit the read budget (reader and ClickHouse code)
-devhealthfacts/shared.go	readFailure	Warn	1	devhealthfacts.read_failed	operational		devhealthfacts	read failure by action and error type
+devhealthfacts/shared.go	logReadFailure	Warn	1	devhealthfacts.read_failed	operational		devhealthfacts	read failure by action and error type
 devhealthfacts/shared.go	recordFactBytesBoundExceeded	WarnContext	1	context_fabric_fact_bytes_bound_exceeded	declared	devhealthfacts.fact_bytes_bound_exceeded	devhealthfacts	
 devhealthfacts/shared.go	recordSubjectIDShapeRejected	WarnContext	1	context_fabric_subject_id_shape_rejected	declared	devhealthfacts.subject_id_shape_rejected	devhealthfacts	
 devhealthfacts/team_link_candidates.go	readTeamLinkCandidateIDs	InfoContext	1	context_fabric: team link candidates dropped	operational		devhealthfacts	count of the team link candidates on several work item rows
