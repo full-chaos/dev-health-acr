@@ -14,6 +14,7 @@ import (
 	"github.com/full-chaos/dev-health-acr/internal/contextfabric/relationcurrent"
 	"github.com/full-chaos/dev-health-acr/internal/contextpacket"
 	contractsv1 "github.com/full-chaos/dev-health-acr/internal/contracts/v1"
+	"github.com/full-chaos/dev-health-acr/internal/hostedmetrics"
 	"github.com/full-chaos/dev-health-acr/internal/storage"
 	"github.com/full-chaos/dev-health-go/readers"
 	"golang.org/x/sync/errgroup"
@@ -85,7 +86,10 @@ func counterpartWorkItemRef(repoID string, repoCount uint64, workItemID string) 
 // for a work item subject, every work_item_dependencies row where that
 // subject is the target and relationship_type is blockerRelationshipType --
 // i.e. another work item blocking it.
-type BlockersProvider struct{ facts clickhouseFacts }
+type BlockersProvider struct {
+	facts   clickhouseFacts
+	metrics *hostedmetrics.Instruments
+}
 
 func newBlockersProvider(client contextpacket.ClickHouseQueryClient) *BlockersProvider {
 	return &BlockersProvider{facts: clickhouseFacts{client: client}}

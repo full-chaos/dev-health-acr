@@ -26,6 +26,8 @@ func TestLabelsAreClosedVocabularies(t *testing.T) {
 	instruments.RequirementOutcome(ctx, "satisfied", 0)
 	instruments.FactReadAbort(ctx, "no_fact_requirements")
 	instruments.FactReadAbort(ctx, "fact query subjects must be unique: team:X")
+	instruments.TelemetryReadFailure(ctx, "blocker_removed_links")
+	instruments.TelemetryReadFailure(ctx, "org-123")
 	instruments.InvestigationLatency(ctx, "complete", time.Second)
 	instruments.InvestigationLatency(ctx, "error", time.Second)
 
@@ -42,6 +44,8 @@ func TestLabelsAreClosedVocabularies(t *testing.T) {
 		"acr_requirement_outcomes_total{outcome=satisfied}":                    2,
 		"acr_fact_read_aborts_total{cause=no_fact_requirements}":               1,
 		"acr_fact_read_aborts_total{cause=other}":                              1,
+		"acr_telemetry_read_failures_total{read=blocker_removed_links}":        1,
+		"acr_telemetry_read_failures_total{read=other}":                        1,
 		"acr_investigation_latency_seconds{status=complete}":                   1,
 		"acr_investigation_latency_seconds{status=error}":                      1,
 	}
@@ -65,6 +69,7 @@ func TestNilInstrumentsRecordNothing(t *testing.T) {
 	instruments.AnswerReuse(ctx, "x")
 	instruments.RequirementOutcome(ctx, "x", 1)
 	instruments.FactReadAbort(ctx, "x")
+	instruments.TelemetryReadFailure(ctx, "x")
 	instruments.InvestigationLatency(ctx, "x", time.Second)
 }
 

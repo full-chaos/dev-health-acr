@@ -3,6 +3,7 @@ package devhealthfacts
 import (
 	"github.com/full-chaos/dev-health-acr/internal/contextfabric"
 	"github.com/full-chaos/dev-health-acr/internal/contextpacket"
+	"github.com/full-chaos/dev-health-acr/internal/hostedmetrics"
 )
 
 // NewProviders returns every contextfabric.FactProvider this package
@@ -26,6 +27,9 @@ type ProviderOptions struct {
 	// Operations is the holder the source_health provider reads through; nil
 	// answers a limitation row on every read.
 	Operations *OperationHolder
+
+	Metrics *hostedmetrics.Instruments
+
 	// CompletionDistributionEnabled lets the team workload fact emit its
 	// completion distribution (CHAOS-12607; config
 	// ACR_CONTEXT_FABRIC_COMPLETION_DISTRIBUTION_ENABLED, default off).
@@ -55,6 +59,8 @@ type ProviderOptions struct {
 // NewProvidersWithOptions is NewProviders with the deployment switches.
 func NewProvidersWithOptions(client contextpacket.ClickHouseQueryClient, options ProviderOptions) []contextfabric.FactProvider {
 	operations := options.Operations
+	blockers := newBlockersProvider(client)
+	blockers.metrics = options.Metrics
 	workload := newWorkloadProvider(client)
 	workload.completionDistribution = options.CompletionDistributionEnabled
 	investment := newInvestmentProvider(client)
@@ -69,7 +75,7 @@ func NewProvidersWithOptions(client contextpacket.ClickHouseQueryClient, options
 		newStatusProvider(client),
 		newActualCompletionProvider(client),
 		newWorkProvider(client),
-		newBlockersProvider(client),
+		blockers,
 		newRequiredChildrenProvider(client),
 		newPullRequestsProvider(client),
 		newReviewsProvider(client),

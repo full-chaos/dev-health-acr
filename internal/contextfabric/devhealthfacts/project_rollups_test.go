@@ -2,12 +2,20 @@ package devhealthfacts_test
 
 import (
 	"context"
+	"errors"
+	"maps"
+	"reflect"
 	"strings"
 	"testing"
 	"time"
 
+	clickhousedriver "github.com/ClickHouse/clickhouse-go/v2"
+
 	"github.com/full-chaos/dev-health-acr/internal/contextfabric"
 	"github.com/full-chaos/dev-health-acr/internal/contextfabric/devhealthfacts"
+	"github.com/full-chaos/dev-health-acr/internal/contextpacket"
+	"github.com/full-chaos/dev-health-acr/internal/hostedmetrics"
+	"github.com/full-chaos/dev-health-acr/internal/hostedmetrics/hostedmetricstest"
 	"github.com/full-chaos/dev-health-acr/internal/storage"
 )
 
@@ -117,6 +125,91 @@ func TestProjectBlockerRollupServesTheProjectIssueCounts(t *testing.T) {
 	wantInt(t, fact.Fields, "blocker_dependencies_excluded_by_status_current", 1)
 	if got := fact.Fields["blocker_status_basis"]; got.String == nil || *got.String != "open" {
 		t.Fatalf("blocker_status_basis = %#v, want open", got)
+	}
+}
+
+type blockerRemovedLinksClient struct {
+	*fakeClient
+	scanErr error
+}
+
+const blockerRemovedLinksMatch = "AS removed\n"
+
+func (c blockerRemovedLinksClient) Query(ctx context.Context, statement string, bindings []contextpacket.ClickHouseBinding) (contextpacket.ClickHouseRowScanner, error) {
+	rows, err := c.fakeClient.Query(ctx, statement, bindings)
+	if err == nil && c.scanErr != nil && strings.Contains(statement, blockerRemovedLinksMatch) {
+		return blockerRemovedLinksScanError{rows, c.scanErr}, nil
+	}
+	return rows, err
+}
+
+type blockerRemovedLinksScanError struct {
+	contextpacket.ClickHouseRowScanner
+	err error
+}
+
+func (r blockerRemovedLinksScanError) Scan(...any) error { return r.err }
+
+func TestBlockerRemovedLinksReadFailuresWarnAndCountWithoutChangingFacts(t *testing.T) {
+	const orgID = "org-removed-links-test"
+	const metricCell = "acr_telemetry_read_failures_total{read=blocker_removed_links}"
+	project := projectRollupSubject(t, "P1")
+	read := func(t *testing.T, options devhealthfacts.ProviderOptions, queryErr, scanErr error) contextfabric.FactProviderResult {
+		t.Helper()
+		client := blockerRemovedLinksClient{fakeClient: &fakeClient{tables: []fakeTable{
+			{match: blockerRemovedLinksMatch, rows: [][]any{{"github", int64(2)}}, err: queryErr},
+			{match: projectBlockerRollupMatch, rows: [][]any{{"github:P1", int64(2), int64(3), int64(1), int64(0)}}},
+		}}, scanErr: scanErr}
+		provider := findProvider(t, devhealthfacts.NewProvidersWithOptions(client, options), contextfabric.FactBlockers)
+		result, err := provider.ReadFacts(context.Background(), storage.Principal{OrgID: orgID, RepositoryScopes: []string{"*"}}, contextfabric.FactQuery{
+			Kind: contextfabric.FactBlockers, Subjects: []contextfabric.SubjectRef{project},
+			Time: contextfabric.TimeContext{Axis: contextfabric.TemporalCurrent},
+		})
+		if err != nil {
+			t.Fatalf("ReadFacts: %v", err)
+		}
+		return result
+	}
+	for _, cell := range []struct {
+		name              string
+		queryErr, scanErr error
+		errorType         string
+		clickhouseCode    string
+	}{
+		{name: "query", queryErr: &clickhousedriver.Exception{Code: 60, Message: "private query error text"}, errorType: "*proto.Exception", clickhouseCode: "clickhouse_code=60"},
+		{name: "scan", scanErr: errors.New("private scan error text"), errorType: "*errors.errorString"},
+	} {
+		t.Run(cell.name, func(t *testing.T) {
+			logs := captureSlog(t)
+			metrics, collect := hostedmetricstest.New(t, hostedmetrics.Vocabularies{})
+			options := devhealthfacts.ProviderOptions{Metrics: metrics}
+			want := read(t, options, nil, nil)
+			wantInt(t, factFor(t, want, project).Fields, "blocked_work_items_current", 2)
+			if got := collect(); len(got) != 0 {
+				t.Errorf("successful read metric cells = %v, want none", got)
+			}
+			logs.Reset()
+			if got := read(t, options, cell.queryErr, cell.scanErr); !reflect.DeepEqual(got, want) {
+				t.Errorf("failure changed blocker result: got %+v, want %+v", got, want)
+			}
+
+			line := strings.TrimSpace(logs.String())
+			if strings.Count(line, "devhealthfacts.read_failed") != 1 || strings.Contains(line, "\n") ||
+				!strings.Contains(line, `level=WARN msg=devhealthfacts.read_failed action="query blocker removed links"`) ||
+				!strings.Contains(line+" ", " error_type="+cell.errorType+" ") {
+				t.Errorf("read log = %q, want one WARN with the action and error_type=%s", line, cell.errorType)
+			}
+			if strings.Contains(line, "private ") || strings.Contains(line, orgID) || strings.Contains(line, "org_id") {
+				t.Errorf("read log leaked error text or organization: %q", line)
+			}
+			if cell.clickhouseCode != "" && !strings.Contains(line, cell.clickhouseCode) ||
+				cell.clickhouseCode == "" && strings.Contains(line, "clickhouse_code=") {
+				t.Errorf("read log = %q, want ClickHouse code attribute %q", line, cell.clickhouseCode)
+			}
+			if got := collect(); !maps.Equal(got, map[string]int64{metricCell: 1}) {
+				t.Errorf("failure metric cells = %v, want %s = 1", got, metricCell)
+			}
+		})
 	}
 }
 
