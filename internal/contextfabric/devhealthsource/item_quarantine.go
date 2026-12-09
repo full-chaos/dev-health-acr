@@ -5,6 +5,7 @@ import (
 	"errors"
 	"github.com/full-chaos/dev-health-acr/internal/contextfabric"
 	"log/slog"
+	"slices"
 	"sort"
 	"strings"
 	"sync"
@@ -459,18 +460,38 @@ func quarantineDetail(c candidate) string {
 // ones, so a collision on some page is a matter of when, not if.
 //
 // The FIRST occurrence wins, and that is deterministic because candidates are
-// sorted before this runs. The choice is real and worth naming: the duplicate
-// carries its own evidence ref and observed-at, which are dropped with it. A
+// sorted before this runs -- except for same-authorization relationship
+// twins, which keep the LAST (CHAOS-4891, below). The choice is real and
+// worth naming: the duplicate carries its own evidence ref and observed-at,
+// which are dropped with it. A
 // second row asserting an identical fact adds no edge the graph does not
 // already have, so losing its evidence ref is a smaller cost than losing the
 // page -- but it IS a cost, which is why it is counted rather than silent.
 func dropDuplicateIdentities(all []candidate, observe func(quarantineObservation, *candidate)) []candidate {
 	seenEntities := make(map[string]struct{}, len(all))
-	seenRelationships := make(map[string]struct{}, len(all))
+	// CHAOS-4891: a relationship keeps its LAST occurrence in cursor order (what a later page's SET r += leaves stored), so a page boundary cannot change its provenance; twins with differing authorization keep the FIRST, unchanged.
+	keepRelationship := make(map[string]int, len(all))
+	firstRelationship := make(map[string]int, len(all))
+	mixedAuthorization := make(map[string]bool)
+	for i, c := range all {
+		if c.entity != nil || c.relationship == nil {
+			continue
+		}
+		id := c.relationship.RelationshipID
+		if first, ok := firstRelationship[id]; !ok {
+			firstRelationship[id] = i
+		} else if !sameAuthorization(all[first].relationship.Authorization, c.relationship.Authorization) {
+			mixedAuthorization[id] = true
+		}
+		keepRelationship[id] = i
+	}
+	for id := range mixedAuthorization {
+		keepRelationship[id] = firstRelationship[id]
+	}
 	seenEpisodes := make(map[string]struct{}, len(all))
 	seenTombstones := make(map[string]struct{}, len(all))
 	kept := all[:0]
-	for _, c := range all {
+	for i, c := range all {
 		var key string
 		var seen map[string]struct{}
 		var kind string
@@ -486,7 +507,14 @@ func dropDuplicateIdentities(all []candidate, observe func(quarantineObservation
 			// both stubs and the batch is rejected anyway.
 			key, seen, kind = subjectIdentityKey(c.entity.Subject), seenEntities, "entity"
 		case c.relationship != nil:
-			key, seen, kind = c.relationship.RelationshipID, seenRelationships, "relationship"
+			if keepRelationship[c.relationship.RelationshipID] != i {
+				if observe != nil {
+					observe(quarantineObservation{Reason: quarantineDuplicateWithinBatch, Kind: "relationship", Detail: quarantineDetail(c)}, &c)
+				}
+				continue
+			}
+			kept = append(kept, c)
+			continue
 		case c.episode != nil:
 			key, seen, kind = c.episode.EpisodeID, seenEpisodes, "episode"
 		case c.tombstone != nil:
@@ -505,6 +533,10 @@ func dropDuplicateIdentities(all []candidate, observe func(quarantineObservation
 		kept = append(kept, c)
 	}
 	return kept
+}
+
+func sameAuthorization(a, b contractsv1.ContextFabricAuthorizationScope) bool {
+	return slices.Equal(a.RepositorySlugs, b.RepositorySlugs) && slices.Equal(a.ProjectIDs, b.ProjectIDs) && slices.Equal(a.TeamIDs, b.TeamIDs)
 }
 
 // quarantineLogger builds the observer both sources hand to the shared
