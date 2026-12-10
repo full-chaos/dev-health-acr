@@ -677,3 +677,10 @@ func ReadCursorPositionsForTest(ctx context.Context, client contextpacket.ClickH
 	}
 	return nil, fmt.Errorf("registry %q has no table %q", registry, table)
 }
+
+// DependencyRowSourceCountSQLForTest counts the rows of the dependency row
+// source the producer and the dependency edge counts share (CHAOS-15232), so
+// a live test can prove its joins add no row.
+func DependencyRowSourceCountSQLForTest() string {
+	return "SELECT count() " + dependencyFromSQL()
+}

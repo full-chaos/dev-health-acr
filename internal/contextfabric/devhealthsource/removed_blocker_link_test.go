@@ -30,7 +30,7 @@ func TestEndedBlockerLinkRowIsRetractedNotAsserted(t *testing.T) {
 	for index, table := range tables {
 		if table.match == "FROM work_item_dependencies AS d" {
 			tables[index].rows = [][]any{{"WIDGET-101", "WIDGET-099", "blocks", "repo-1", "example-org/widget-service", at,
-				created, uint8(0), zeroTime, uint8(1), created, uint8(0), zeroTime, "repo-1", uint8(1), endedAt, endedAt}}
+				created, uint8(0), zeroTime, uint8(1), created, uint8(0), zeroTime, "repo-1", "example-org/widget-service", uint8(1), endedAt, endedAt}}
 			continue
 		}
 		tables[index].rows = nil
@@ -76,7 +76,7 @@ func TestRemovedLinkSetOverTheBoundIsDisclosed(t *testing.T) {
 	for index, table := range tables {
 		if table.match == "FROM work_item_dependencies AS d" {
 			tables[index].rows = [][]any{{"WIDGET-101", "WIDGET-099", "blocks", "repo-1", "example-org/widget-service", at,
-				at, uint8(0), zeroTime, uint8(1), at, uint8(0), zeroTime, "repo-1", uint8(0), zeroTime, at}}
+				at, uint8(0), zeroTime, uint8(1), at, uint8(0), zeroTime, "repo-1", "example-org/widget-service", uint8(0), zeroTime, at}}
 			continue
 		}
 		tables[index].rows = nil

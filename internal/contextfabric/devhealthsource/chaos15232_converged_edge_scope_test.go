@@ -25,10 +25,10 @@ const (
 )
 
 // convergedDependencyRow is one work_item_dependencies fixture row with its own
-// source repository and the target's repository id.
-func convergedDependencyRow(sourceID, targetID, relationshipType, repoID, slug, targetRepoID string, observed, created time.Time) []any {
+// source repository and the target's repository id and slug.
+func convergedDependencyRow(sourceID, targetID, relationshipType, repoID, slug, targetRepoID, targetSlug string, observed, created time.Time) []any {
 	return []any{sourceID, targetID, relationshipType, repoID, slug, observed,
-		created, uint8(0), zeroTime, uint8(1), created, uint8(0), zeroTime, targetRepoID, uint8(0), zeroTime, observed}
+		created, uint8(0), zeroTime, uint8(1), created, uint8(0), zeroTime, targetRepoID, targetSlug, uint8(0), zeroTime, observed}
 }
 
 // convergedEdgeStoredScopes projects the two twin rows on one page and across
@@ -41,10 +41,10 @@ func convergedEdgeStoredScopes(t *testing.T) map[string][]string {
 	created := time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)
 	const filler = 199
 	blockedBy := func(observed time.Time) []any {
-		return convergedDependencyRow("WI-A", "WI-B", "BLOCKED_BY", "repo-1", convergedRepoOne, "repo-2", observed, created)
+		return convergedDependencyRow("WI-A", "WI-B", "BLOCKED_BY", "repo-1", convergedRepoOne, "repo-2", convergedRepoTwo, observed, created)
 	}
 	blocks := func(observed time.Time) []any {
-		return convergedDependencyRow("WI-B", "WI-A", "BLOCKS", "repo-2", convergedRepoTwo, "repo-1", observed, created)
+		return convergedDependencyRow("WI-B", "WI-A", "BLOCKS", "repo-2", convergedRepoTwo, "repo-1", convergedRepoOne, observed, created)
 	}
 	first, second := at.Add(filler*time.Second), at.Add((filler+1)*time.Second)
 	orders := map[string][2][]any{

@@ -45,3 +45,28 @@ func TestDependencyEdgeWithTwoRepositoriesNeedsEveryRepository(t *testing.T) {
 		t.Errorf("node any-of changed: a caller of one listed repository must still see the node")
 	}
 }
+
+
+// TestDependencyEdgeWithAnEmptyRepositoryListIsNeverAdmitted pins that an
+// empty repository list on a dependency edge passes the "every listed
+// repository" rule for no caller (CHAOS-15232): there is no repository to
+// require, so nothing is granted.
+func TestDependencyEdgeWithAnEmptyRepositoryListIsNeverAdmitted(t *testing.T) {
+	edge := map[string]interface{}{
+		authorizationRepositoriesAttr: []string{},
+		authorizationProjectsAttr:     "*",
+		authorizationTeamsAttr:        "*",
+	}
+	for _, principal := range []storage.Principal{
+		{OrgID: "org-1", RepositoryScopes: []string{"example-org/repo-one"}},
+		{OrgID: "org-1", RepositoryScopes: []string{"example-org/*"}},
+		{OrgID: "org-1", RepositoryScopes: []string{"*"}},
+		{OrgID: "org-1"},
+	} {
+		for _, relation := range []string{"BLOCKS", "RELATES_TO", "DUPLICATES", "RELATED_TO"} {
+			if AuthorizedEdge(principal, contextfabric.RequestedScope{}, relation, edge) {
+				t.Errorf("%s, scopes %v: an empty repository list was admitted", relation, principal.RepositoryScopes)
+			}
+		}
+	}
+}

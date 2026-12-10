@@ -6,6 +6,7 @@ import (
 	"encoding/hex"
 	"fmt"
 	"log/slog"
+	"slices"
 	"sort"
 	"strings"
 	"sync"
@@ -993,6 +994,40 @@ func workItemAuthorization(repoID, repoSlug string) contractsv1.ContextFabricAut
 		return contractsv1.ContextFabricAuthorizationScope{RepositorySlugs: []string{noRepositorySentinel}}
 	}
 	return contractsv1.ContextFabricAuthorizationScope{RepositorySlugs: []string{orphanedRepositorySentinel}}
+}
+
+// dependencyEdgeAuthorization is a resolved dependency edge's scope
+// (CHAOS-15232): the repositories of BOTH work items it joins. "A blocked by
+// B" and "B blocks A" converge on one edge (dependencyrelation), and each row
+// is read with its own source repository; naming both ends gives every row
+// that states the edge the same scope, so the stored scope depends on neither
+// row order nor page boundary. Readers require every listed repository of a
+// dependency edge (graphrank.AuthorizedEdgeBasis).
+//
+// An end with no repository of its own (the no-repository or orphaned
+// sentinel) adds nothing when the other end names one; when neither end does,
+// the source row's own scope stands, as before. A target whose repo_id has no
+// repos row adds nothing (targetUnresolved, counted by the caller): the edge
+// keeps the source scope only.
+func dependencyEdgeAuthorization(sourceRepoID, sourceSlug, targetRepoID, targetSlug string) (scope contractsv1.ContextFabricAuthorizationScope, targetUnresolved bool) {
+	source := workItemAuthorization(sourceRepoID, sourceSlug)
+	targetUnresolved = targetSlug == "" && targetRepoID != "" && targetRepoID != zeroRepositoryID
+	ends := slices.Clone(source.RepositorySlugs)
+	if !targetUnresolved {
+		ends = append(ends, workItemAuthorization(targetRepoID, targetSlug).RepositorySlugs...)
+	}
+	named := make([]string, 0, len(ends))
+	for _, slug := range ends {
+		if slug == noRepositorySentinel || slug == orphanedRepositorySentinel {
+			continue
+		}
+		named = append(named, slug)
+	}
+	if len(named) == 0 {
+		return source, targetUnresolved
+	}
+	slices.Sort(named)
+	return contractsv1.ContextFabricAuthorizationScope{RepositorySlugs: slices.Compact(named)}, targetUnresolved
 }
 
 // belongsToRepository's rowKey must equal the exact same value the entity

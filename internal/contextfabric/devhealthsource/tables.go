@@ -1099,6 +1099,7 @@ func dependencyFromSQL() string {
 INNER JOIN work_items AS w FINAL ON w.org_id = d.org_id AND w.work_item_id = d.source_work_item_id
 LEFT JOIN work_items AS t FINAL ON t.org_id = d.org_id AND t.work_item_id = d.target_work_item_id
 LEFT JOIN repos AS r FINAL ON r.id = w.repo_id AND r.org_id = w.org_id
+LEFT JOIN repos AS tr FINAL ON tr.id = t.repo_id AND tr.org_id = t.org_id
 ` + endedLinksJoinSQL + `
 WHERE d.org_id = {org_id:String}`
 }
@@ -1147,6 +1148,9 @@ WHERE d.org_id = {org_id:String}`
 // there is no ref-stub case to close there.
 func queryWorkItemDependencies(ctx context.Context, client contextpacket.ClickHouseQueryClient, orgID string, cursor cursorState, limit int) ([]candidate, bool, error) {
 	seenNodeTombstones := make(map[string]struct{})
+	// CHAOS-15232: resolved targets whose repository row did not resolve on
+	// this page; counted once per page below.
+	unresolvedTargetRepositories := 0
 	ended, err := endedLinksFor(ctx, client, orgID)
 	if err != nil {
 		return nil, false, err
@@ -1156,16 +1160,16 @@ func queryWorkItemDependencies(ctx context.Context, client contextpacket.ClickHo
 	position := dependencyCursorExpr()
 	statement := `SELECT d.source_work_item_id, d.target_work_item_id, ` + dependencyRelationshipTypeExpr + `, toString(w.repo_id), ifNull(r.repo, ''), d.last_synced,
        w.created_at, ` + nullableTimestamp("coalesce(w.completed_at, w.closed_at)") + `,
-       ` + nullableTimestamp("t.created_at") + `, ` + nullableTimestamp("coalesce(t.completed_at, t.closed_at)") + `, toString(t.repo_id),
+       ` + nullableTimestamp("t.created_at") + `, ` + nullableTimestamp("coalesce(t.completed_at, t.closed_at)") + `, toString(t.repo_id), ifNull(tr.repo, ''),
        toUInt8(` + isEnded + `), ` + position + `, ` + position + `
 ` + dependencyFromSQL() + sincePredicate(cursor, position, rowKey) + orderBy(position, rowKey)
-	return fetchIngest(ctx, client, statement, append(rowLimitBindings(orgID, cursor, limit), ended.bindings()...), limit, func(r contextpacket.ClickHouseRowScanner) ([]candidate, error) {
-		var sourceID, targetID, relationshipType, repoID, repoSlug, targetRepoID string
+	items, truncated, err := fetchIngest(ctx, client, statement, append(rowLimitBindings(orgID, cursor, limit), ended.bindings()...), limit, func(r contextpacket.ClickHouseRowScanner) ([]candidate, error) {
+		var sourceID, targetID, relationshipType, repoID, repoSlug, targetRepoID, targetRepoSlug string
 		var observedAt, sourceCreatedAt, sourceEndedAt, targetCreatedAt, targetEndedAt, endedAt time.Time
 		var sourceHasEnded, targetHasCreated, targetHasEnded, linkEnded uint8
 		if err := r.Scan(&sourceID, &targetID, &relationshipType, &repoID, &repoSlug, &observedAt,
 			&sourceCreatedAt, &sourceHasEnded, &sourceEndedAt,
-			&targetHasCreated, &targetCreatedAt, &targetHasEnded, &targetEndedAt, &targetRepoID, &linkEnded, &endedAt); err != nil {
+			&targetHasCreated, &targetCreatedAt, &targetHasEnded, &targetEndedAt, &targetRepoID, &targetRepoSlug, &linkEnded, &endedAt); err != nil {
 			return nil, err
 		}
 		observedAt = observedAt.UTC()
@@ -1270,12 +1274,18 @@ func queryWorkItemDependencies(ctx context.Context, client contextpacket.ClickHo
 		targetSubject := contractsv1.ContextFabricSubjectRef{Kind: contractsv1.ContextFabricSubjectWorkItem, CanonicalID: targetCanonicalID, Label: contextfabric.ReadableSourceID(contextfabric.SubjectWorkItem, targetID)}
 		edgeFrom, edgeTo := orientDependencyEndpoints(sourceSubject, targetSubject, edgeSwap)
 		relationshipID := identity.DeriveRelationship(identity.RelationshipFamilyWorkItemDependency, edgeFrom.CanonicalID, edgeTo.CanonicalID, edgeSpelling)
+		// CHAOS-15232: the scope of a converged dependency edge is both ends'
+		// repositories, the same from either row that states it.
+		edgeAuthorization, targetRepositoryUnresolved := dependencyEdgeAuthorization(repoID, repoSlug, targetRepoID, targetRepoSlug)
+		if targetRepositoryUnresolved {
+			unresolvedTargetRepositories++
+		}
 		relationship := contractsv1.ContextFabricRelationshipProjection{
 			RelationshipID: relationshipID, Type: edgeType,
 			From:       edgeFrom,
 			To:         edgeTo,
 			Derivation: contractsv1.ContextFabricDerivationCanonicalStructured, EpistemicStatus: contractsv1.ContextFabricEpistemicObserved,
-			Authorization: workItemAuthorization(repoID, repoSlug), EvidenceRefIDs: []string{evidenceRefID},
+			Authorization: edgeAuthorization, EvidenceRefIDs: []string{evidenceRefID},
 			ObservedAt: observedAt, ValidFrom: validFrom, ValidTo: validTo, SourceVersion: ClickHouseSourceVersion,
 		}
 		candidates := []candidate{{observedAt: observedAt, sortKey: rowSortKey, relationship: &relationship}}
@@ -1318,7 +1328,18 @@ func queryWorkItemDependencies(ctx context.Context, client contextpacket.ClickHo
 		}
 		return candidates, nil
 	})
+	if unresolvedTargetRepositories > 0 {
+		// One line per page, content-safe: a closed reason and a count, never
+		// an organization, a row id or a repository.
+		startLogger(ctx).WarnContext(ctx, "devhealthsource dependency edge target repository not resolved; the edge carries the source repository scope only",
+			"reason", dependencyTargetRepositoryUnresolvedReason, "rows", unresolvedTargetRepositories)
+	}
+	return items, truncated, err
 }
+
+// dependencyTargetRepositoryUnresolvedReason names a resolved dependency target
+// whose repo_id has no repos row: its repository adds nothing to the edge scope.
+const dependencyTargetRepositoryUnresolvedReason = "dependency_target_repository_unresolved"
 
 // hierarchyCursorExpr is queryWorkItemHierarchy's keyset position: the later of
 // the child's own ingest stamp and the newest stamp of any work item row that
