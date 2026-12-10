@@ -242,6 +242,12 @@ func partitionProjectableCandidates(all []candidate, observe func(quarantineObse
 // as any other drop, and each observation names the candidate it drops (nil
 // for an ignore count, which is per page).
 func partitionCandidates(all []candidate, overBound func(candidate) bool, observe func(quarantineObservation, *candidate)) []candidate {
+	return dropDuplicateIdentities(sweepCandidates(all, overBound, observe), observe)
+}
+
+// sweepCandidates is partitionCandidates before identity deduplication, so a
+// cut page can deduplicate only the rows its batch consumes (judgePage).
+func sweepCandidates(all []candidate, overBound func(candidate) bool, observe func(quarantineObservation, *candidate)) []candidate {
 	kept := make([]candidate, 0, len(all))
 	quarantinedRelationships := make(map[string]struct{})
 	quarantinedEntities := make(map[string]struct{})
@@ -391,8 +397,7 @@ func partitionCandidates(all []candidate, overBound func(candidate) bool, observ
 	//
 	// Sweeping first removes exactly the orphans, and deduplication then
 	// chooses among candidates that are all still supported.
-	kept = dropOrphanedDependents(kept, quarantinedRelationships, observe)
-	return dropDuplicateIdentities(kept, observe)
+	return dropOrphanedDependents(kept, quarantinedRelationships, observe)
 }
 
 // dropOrphanedDependents removes candidates whose supported item was
@@ -469,7 +474,7 @@ func quarantineDetail(c candidate) string {
 // page -- but it IS a cost, which is why it is counted rather than silent.
 func dropDuplicateIdentities(all []candidate, observe func(quarantineObservation, *candidate)) []candidate {
 	seenEntities := make(map[string]struct{}, len(all))
-	// CHAOS-4891: a relationship keeps its LAST occurrence in cursor order (what a later page's SET r += leaves stored), so a page boundary cannot change its provenance; twins with differing authorization keep the FIRST, unchanged.
+	// CHAOS-4891: a relationship keeps its LAST occurrence's payload (what a later page's SET r += leaves stored) at its FIRST occurrence's slot (emission order unchanged), so a page boundary cannot change its provenance; twins with differing authorization keep the FIRST, unchanged.
 	keepRelationship := make(map[string]int, len(all))
 	firstRelationship := make(map[string]int, len(all))
 	mixedAuthorization := make(map[string]bool)
@@ -507,12 +512,14 @@ func dropDuplicateIdentities(all []candidate, observe func(quarantineObservation
 			// both stubs and the batch is rejected anyway.
 			key, seen, kind = subjectIdentityKey(c.entity.Subject), seenEntities, "entity"
 		case c.relationship != nil:
-			if keepRelationship[c.relationship.RelationshipID] != i {
+			id := c.relationship.RelationshipID
+			if firstRelationship[id] != i {
 				if observe != nil {
 					observe(quarantineObservation{Reason: quarantineDuplicateWithinBatch, Kind: "relationship", Detail: quarantineDetail(c)}, &c)
 				}
 				continue
 			}
+			c.relationship = all[keepRelationship[id]].relationship
 			kept = append(kept, c)
 			continue
 		case c.episode != nil:
