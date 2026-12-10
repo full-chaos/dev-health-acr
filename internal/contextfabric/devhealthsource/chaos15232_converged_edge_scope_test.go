@@ -1,6 +1,8 @@
 package devhealthsource_test
 
 import (
+	"bytes"
+	"encoding/json"
 	"fmt"
 	"maps"
 	"slices"
@@ -143,6 +145,78 @@ func TestConvergedEdgeIsAdmittedOnlyToACallerGrantedBothRepositories(t *testing.
 			if got := graphrank.AuthorizedEdge(principal, contextfabric.RequestedScope{}, relation, attributes); got != caller.want {
 				t.Errorf("%s, caller %s: admitted = %v, want %v (stored scope %v)", name, caller.name, got, caller.want, stored[name])
 			}
+		}
+	}
+}
+
+// TestCrossRepositoryTwinsStoreTheSameEdgeOnOnePageAndAcrossPages pins that
+// the two rows of a cross-repository converged edge carry one scope list in
+// one order, so the batch's twin rule treats them as same-scope twins and the
+// stored edge (every attribute, provenance included) is the same on one page
+// and across a page boundary, in both row orders.
+func TestCrossRepositoryTwinsStoreTheSameEdgeOnOnePageAndAcrossPages(t *testing.T) {
+	t.Parallel()
+	at := time.Date(2026, 6, 30, 10, 47, 54, 0, time.UTC)
+	created := time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)
+	const filler = 199
+	blockedBy := func(observed time.Time) []any {
+		return convergedDependencyRow("WI-A", "WI-B", "BLOCKED_BY", "repo-1", convergedRepoOne, "repo-2", convergedRepoTwo, observed, created)
+	}
+	blocks := func(observed time.Time) []any {
+		return convergedDependencyRow("WI-B", "WI-A", "BLOCKS", "repo-2", convergedRepoTwo, "repo-1", convergedRepoOne, observed, created)
+	}
+	first, second := at.Add(filler*time.Second), at.Add((filler+1)*time.Second)
+	orders := map[string][2][]any{
+		"blocked_by then blocks": {blockedBy(first), blocks(second)},
+		"blocks then blocked_by": {blocks(first), blockedBy(second)},
+	}
+	for _, name := range slices.Sorted(maps.Keys(orders)) {
+		pair := orders[name]
+		onePage, available, err, _ := projectWithQuarantineLog(t, dependencyTablesOnly(t, at, [][]any{pair[0], pair[1]}), testCursor(t, at.Add(-time.Hour), ""))
+		if err != nil || !available {
+			t.Fatalf("%s, one page: err=%v available=%v", name, err, available)
+		}
+		if len(onePage.Relationships) != 1 {
+			t.Fatalf("%s, one page: relationships = %d, want the 1 converged edge", name, len(onePage.Relationships))
+		}
+		single := onePage.Relationships[0]
+
+		rows := make([][]any, 0, filler+2)
+		for i := 0; i < filler; i++ {
+			rows = append(rows, dependencyRow(fmt.Sprintf("WI-F%03d", i), fmt.Sprintf("WI-G%03d", i), "RELATES_TO", at.Add(time.Duration(i)*time.Second), created))
+		}
+		rows = append(rows, pair[0], pair[1])
+		tables := dependencyTablesOnly(t, at, rows)
+		pageOne, available, err, _ := projectWithQuarantineLog(t, tables, testCursor(t, at.Add(-time.Hour), ""))
+		if err != nil || !available {
+			t.Fatalf("%s, page 1: err=%v available=%v", name, err, available)
+		}
+		pageTwo, available, err, _ := projectWithQuarantineLog(t, tables, pageOne.NextCursor)
+		if err != nil || !available {
+			t.Fatalf("%s, page 2: err=%v available=%v", name, err, available)
+		}
+		var stored []byte
+		writes := 0
+		for _, page := range [][]contractsv1.ContextFabricRelationshipProjection{pageOne.Relationships, pageTwo.Relationships} {
+			for _, rel := range page {
+				if rel.RelationshipID != single.RelationshipID {
+					continue
+				}
+				writes++
+				if stored, err = json.Marshal(rel); err != nil {
+					t.Fatalf("encode: %v", err)
+				}
+			}
+		}
+		if writes != 2 {
+			t.Fatalf("%s: the edge was written %d times across two pages, want 2: the fixture no longer splits the twins across a page boundary", name, writes)
+		}
+		want, err := json.Marshal(single)
+		if err != nil {
+			t.Fatalf("encode: %v", err)
+		}
+		if !bytes.Equal(stored, want) {
+			t.Errorf("%s: stored edge depends on the page boundary:\n one page:  %s\n two pages: %s", name, want, stored)
 		}
 	}
 }
