@@ -6,6 +6,7 @@ import (
 
 	"github.com/full-chaos/dev-health-acr/internal/auth"
 	"github.com/full-chaos/dev-health-acr/internal/contextfabric"
+	"github.com/full-chaos/dev-health-acr/internal/contextfabric/identity"
 	contractsv1 "github.com/full-chaos/dev-health-acr/internal/contracts/v1"
 	"github.com/full-chaos/dev-health-acr/internal/storage"
 )
@@ -402,7 +403,9 @@ const (
 	// EdgeBasisAdmitted: the edge's own attributes pass.
 	EdgeBasisAdmitted EdgeBasis = "admitted"
 	// EdgeBasisAttributes: a caller of any class but project_only, whose
-	// edge attributes AuthorizedAttributes refuses.
+	// edge attributes AuthorizedAttributes refuses; and a caller of any class
+	// for a dependency edge with an explicit empty repository list
+	// (CHAOS-15232).
 	EdgeBasisAttributes EdgeBasis = "attributes"
 	// EdgeBasisProjectNarrowing: a project-only request that names projects
 	// (ruling B, CHAOS-12324).
@@ -424,8 +427,14 @@ func EdgeBasisVocabulary() [5]EdgeBasis {
 // AuthorizedEdgeBasis is AuthorizedEdge with its basis: the one place the
 // edge half of an edge's admission is decided.
 func AuthorizedEdgeBasis(principal storage.Principal, requested contextfabric.RequestedScope, relation string, attributes map[string]interface{}) EdgeBasis {
+	dependency := dependencyEdge(relation, attributes)
+	if dependency && emptyRepositoryList(attributes) {
+		// CHAOS-15232: an explicit empty list names no repository to require,
+		// so no caller is admitted, whatever its grant class.
+		return EdgeBasisAttributes
+	}
 	if auth.ClassifyGrant(principal) != auth.GrantProjectOnly {
-		if AuthorizedAttributes(principal, requested, attributes) {
+		if AuthorizedAttributes(principal, requested, attributes) && (!dependency || everyListedRepositoryGranted(principal, attributes)) {
 			return EdgeBasisAdmitted
 		}
 		return EdgeBasisAttributes
@@ -451,6 +460,77 @@ func AuthorizedEdgeBasis(principal storage.Principal, requested contextfabric.Re
 		return EdgeBasisAdmitted
 	}
 	return EdgeBasisProjectList
+}
+
+// dependencyRelationshipIDPrefix starts every relationship id the
+// work_item_dependency producer mints (identity.DeriveRelationship).
+var dependencyRelationshipIDPrefix = "relationship.v2:" + string(identity.RelationshipFamilyWorkItemDependency) + ":"
+
+// dependencyEdge reports a work-item dependency edge (CHAOS-15232): one of the
+// dependency relations, or any edge whose relationship id is of the
+// work_item_dependency family. A dependency row whose type passes through the
+// alias table (PART_OF, say) is still a dependency edge with both ends'
+// repositories; a PART_OF edge of the hierarchy family is not.
+func dependencyEdge(relation string, attributes map[string]interface{}) bool {
+	if id, ok := attributes["relationship_id"].(string); ok && strings.HasPrefix(id, dependencyRelationshipIDPrefix) {
+		return true
+	}
+	return dependencyEdgeRelation(relation)
+}
+
+// emptyRepositoryList reports an explicit empty repository list. The
+// projection never writes one (an empty scope is "*"); a dependency edge that
+// holds one is refused to every caller.
+func emptyRepositoryList(attributes map[string]interface{}) bool {
+	entries, isList := attributes[authorizationRepositoriesAttr].([]string)
+	return isList && len(entries) == 0
+}
+
+// dependencyEdgeRelation reports a work-item dependency relation (CHAOS-15232).
+// Its stored repository list names the repositories of both ends
+// (devhealthsource dependencyEdgeAuthorization), so the list means "every one
+// of these", not "any one of these" as on a node.
+func dependencyEdgeRelation(relation string) bool {
+	if strings.TrimSpace(relation) == "" {
+		return false
+	}
+	switch NormalizeRelation(relation) {
+	case string(contractsv1.ContextFabricRelationshipBlocks), string(contractsv1.ContextFabricRelationshipRelatesTo),
+		string(contractsv1.ContextFabricRelationshipDuplicates), string(contractsv1.ContextFabricRelationshipRelatedTo):
+		return true
+	}
+	return false
+}
+
+// everyListedRepositoryGranted is the "every listed repository" half of a
+// dependency edge's own rule: a repository-restricted caller must be granted
+// each entry of the edge's repository list. An empty list grants nothing to
+// anyone. A caller with no repository restriction passes; a "*" or absent list
+// is left to AuthorizedAttributes, which has already decided it.
+func everyListedRepositoryGranted(principal storage.Principal, attributes map[string]interface{}) bool {
+	entries, isList := attributes[authorizationRepositoriesAttr].([]string)
+	if !isList {
+		return true
+	}
+	if len(entries) == 0 {
+		return false
+	}
+	if scopesUnrestricted(principal.RepositoryScopes) {
+		return true
+	}
+	for _, entry := range entries {
+		granted := false
+		for _, repository := range principal.RepositoryScopes {
+			if ScopeMatch([]string{entry}, repository, ScopeValueRepositoryName) {
+				granted = true
+				break
+			}
+		}
+		if !granted {
+			return false
+		}
+	}
+	return true
 }
 
 // AuthorizedThroughLink is the issue side of a link of record under a

@@ -15,14 +15,14 @@ func TestTwinEdgeIsEmittedAtTheFirstTwinsSlot(t *testing.T) {
 	t.Parallel()
 	at := time.Date(2026, 6, 30, 10, 47, 54, 0, time.UTC)
 	created := time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)
-	row := func(sourceID, targetID, relationshipType, repoID, slug, targetRepoID string, observed time.Time) []any {
+	row := func(sourceID, targetID, relationshipType, repoID, slug, targetRepoID, targetSlug string, observed time.Time) []any {
 		return []any{sourceID, targetID, relationshipType, repoID, slug, observed,
-			created, uint8(0), zeroTime, uint8(1), created, uint8(0), zeroTime, targetRepoID, uint8(0), zeroTime, observed}
+			created, uint8(0), zeroTime, uint8(1), created, uint8(0), zeroTime, targetRepoID, targetSlug, uint8(0), zeroTime, observed}
 	}
 	rows := [][]any{
-		row("WI-A", "WI-B", "BLOCKED_BY", "repo-1", "example-org/repo-one", "repo-1", at),
-		row("WI-C", "WI-A", "BLOCKS", "repo-2", "example-org/repo-two", "repo-1", at.Add(time.Second)),
-		row("WI-B", "WI-A", "BLOCKS", "repo-1", "example-org/repo-one", "repo-1", at.Add(2*time.Second)),
+		row("WI-A", "WI-B", "BLOCKED_BY", "repo-1", "example-org/repo-one", "repo-1", "example-org/repo-one", at),
+		row("WI-C", "WI-A", "BLOCKS", "repo-2", "example-org/repo-two", "repo-1", "example-org/repo-one", at.Add(time.Second)),
+		row("WI-B", "WI-A", "BLOCKS", "repo-1", "example-org/repo-one", "repo-1", "example-org/repo-one", at.Add(2*time.Second)),
 	}
 	batch, available, err, _ := projectWithQuarantineLog(t, dependencyTablesOnly(t, at, rows), testCursor(t, at.Add(-time.Hour), ""))
 	if err != nil || !available {

@@ -66,7 +66,13 @@ func seededGraphConn(nodes []seededNode, edges []seededEdge) *fakeConn {
 				}
 				for _, end := range [][2]string{{e.srcKind, e.srcID}, {e.dstKind, e.dstID}} {
 					if end[0] == "repository" {
-						props[propAuthzRepos] = byKey[end[0]+"|"+end[1]].repos
+						// An empty scope is stored as "*" (projection.go
+						// authorizationValue), never as an empty list.
+						if repos := byKey[end[0]+"|"+end[1]].repos; len(repos) > 0 {
+							props[propAuthzRepos] = repos
+						} else {
+							props[propAuthzRepos] = "*"
+						}
 					}
 				}
 				rows = append(rows, row{

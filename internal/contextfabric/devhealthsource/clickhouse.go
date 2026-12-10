@@ -6,6 +6,7 @@ import (
 	"encoding/hex"
 	"fmt"
 	"log/slog"
+	"slices"
 	"sort"
 	"strings"
 	"sync"
@@ -470,6 +471,14 @@ type candidate struct {
 	relationship *contractsv1.ContextFabricRelationshipProjection
 	episode      *contractsv1.ContextFabricEpisodeProjection
 	tombstone    *contractsv1.ContextFabricProjectionTombstone
+	// orphanedSource (CHAOS-15232) is the canonical id of a dependency row's
+	// source work item whose repo_id has no repos row. The edge scope names
+	// the other end's repository, so the orphan census reads it here.
+	orphanedSource string
+	// targetRepositoryUnresolved (CHAOS-15232) marks a dependency row whose
+	// resolved target has a repo_id with no repos row; counted once per
+	// published batch over the rows it consumed.
+	targetRepositoryUnresolved bool
 
 	// supports names the RelationshipID this candidate exists SOLELY to
 	// serve, and is empty for a candidate that stands on its own.
@@ -567,7 +576,7 @@ func (s *ClickHouseProjectionSource) plan(fromCursor string) sourcePlan {
 		windowCarry:          s.windowCarry,
 		window:               s.windowMemo(),
 		windowPagesPerCall:   s.windowPages,
-		observe:              s.logOrphanedWorkItems,
+		observe:              s.observeProjectedBatch,
 		observeQuarantine:    quarantineLogger(s.logger, SourceName),
 		ignored:              &s.ignored,
 		observeNormalization: normalizationLogger(s.logger, SourceName),
@@ -628,11 +637,43 @@ func orphanedWorkItemIDs(all []candidate) map[string]struct{} {
 		switch {
 		case c.entity != nil && isOrphaned(c.entity.Authorization):
 			ids[c.entity.Subject.CanonicalID] = struct{}{}
+		case c.relationship != nil && c.orphanedSource != "":
+			ids[c.orphanedSource] = struct{}{}
 		case c.relationship != nil && isOrphaned(c.relationship.Authorization):
 			ids[c.relationship.From.CanonicalID] = struct{}{}
 		}
 	}
 	return ids
+}
+
+// observeProjectedBatch reports a published batch over the rows it consumed:
+// its orphaned work items and its dependency rows whose target repository did
+// not resolve.
+func (s *ClickHouseProjectionSource) observeProjectedBatch(ctx context.Context, batch contextfabric.ProjectionBatch, all []candidate) {
+	s.logOrphanedWorkItems(ctx, batch, all)
+	s.logUnresolvedDependencyTargets(ctx, all)
+}
+
+// logUnresolvedDependencyTargets counts the consumed dependency rows whose
+// resolved target has a repo_id with no repos row (CHAOS-15232): their edge
+// keeps the source scope. One line per published batch, content-safe: a closed
+// reason and a count, never an organization, a row id or a repository. A row
+// read past a page cut, by a sizing read or a peek is not consumed and is not
+// counted.
+func (s *ClickHouseProjectionSource) logUnresolvedDependencyTargets(ctx context.Context, all []candidate) {
+	if s.logger == nil {
+		return
+	}
+	rows := 0
+	for _, c := range all {
+		if c.targetRepositoryUnresolved {
+			rows++
+		}
+	}
+	if rows > 0 {
+		s.logger.WarnContext(ctx, "devhealthsource dependency edge target repository not resolved; the edge carries the source repository scope only",
+			"reason", dependencyTargetRepositoryUnresolvedReason, "rows", rows)
+	}
 }
 
 // logOrphanedWorkItems surfaces orphanedWorkItemIDs as a per-batch log line
@@ -993,6 +1034,47 @@ func workItemAuthorization(repoID, repoSlug string) contractsv1.ContextFabricAut
 		return contractsv1.ContextFabricAuthorizationScope{RepositorySlugs: []string{noRepositorySentinel}}
 	}
 	return contractsv1.ContextFabricAuthorizationScope{RepositorySlugs: []string{orphanedRepositorySentinel}}
+}
+
+// dependencyEdgeAuthorization is a resolved dependency edge's scope
+// (CHAOS-15232): the repositories of BOTH work items it joins. "A blocked by
+// B" and "B blocks A" converge on one edge (dependencyrelation), and each row
+// is read with its own source repository; naming both ends gives every row
+// that states the edge the same scope, so the stored scope depends on neither
+// row order nor page boundary. Readers require every listed repository of a
+// dependency edge (graphrank.AuthorizedEdgeBasis).
+//
+// An end with no repository of its own (the no-repository or orphaned
+// sentinel) adds nothing when the other end names one; when neither end does,
+// the source row's own scope stands, as before. A target whose repo_id has no
+// repos row adds nothing (targetUnresolved, counted by the caller): the edge
+// keeps the source scope only.
+func dependencyEdgeAuthorization(sourceRepoID, sourceSlug, targetRepoID, targetSlug string) (scope contractsv1.ContextFabricAuthorizationScope, targetUnresolved bool) {
+	source := workItemAuthorization(sourceRepoID, sourceSlug)
+	targetUnresolved = targetSlug == "" && targetRepoID != "" && targetRepoID != zeroRepositoryID
+	ends := slices.Clone(source.RepositorySlugs)
+	if !targetUnresolved {
+		ends = append(ends, workItemAuthorization(targetRepoID, targetSlug).RepositorySlugs...)
+	}
+	named := make([]string, 0, len(ends))
+	for _, slug := range ends {
+		if slug == noRepositorySentinel || slug == orphanedRepositorySentinel {
+			continue
+		}
+		named = append(named, slug)
+	}
+	if len(named) == 0 {
+		// Neither end names a repository. A repository-less end (the zero
+		// repo_id) decides the marker whichever row states the edge, so the
+		// two rows of one edge carry one scope; otherwise the source row's
+		// own scope stands.
+		if slices.Contains(ends, noRepositorySentinel) {
+			return contractsv1.ContextFabricAuthorizationScope{RepositorySlugs: []string{noRepositorySentinel}}, targetUnresolved
+		}
+		return source, targetUnresolved
+	}
+	slices.Sort(named)
+	return contractsv1.ContextFabricAuthorizationScope{RepositorySlugs: slices.Compact(named)}, targetUnresolved
 }
 
 // belongsToRepository's rowKey must equal the exact same value the entity

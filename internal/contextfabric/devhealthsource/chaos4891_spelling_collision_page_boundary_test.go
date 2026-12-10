@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"fmt"
+	"slices"
 	"testing"
 	"time"
 
@@ -94,21 +95,21 @@ func TestCollidingSpellingsStoreTheSameEdgeOnOnePageAndAcrossPages(t *testing.T)
 	}
 }
 
-// TestCollidingSpellingsWithDifferentAuthorizationKeepTheFirstRow pins that
-// CHAOS-4891 leaves authorization alone: when the two spellings come from
-// rows with different repository scopes, the batch keeps the first row, as
-// before.
+// TestCollidingSpellingsWithDifferentAuthorizationKeepTheFirstRow pins the
+// spellings of one edge read from rows of two repositories. Since CHAOS-15232
+// each row carries the repositories of both ends, so the converged edge names
+// both, whichever row the batch keeps.
 func TestCollidingSpellingsWithDifferentAuthorizationKeepTheFirstRow(t *testing.T) {
 	t.Parallel()
 	at := time.Date(2026, 6, 30, 10, 47, 54, 0, time.UTC)
 	created := time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)
-	row := func(sourceID, targetID, relationshipType, repoID, slug, targetRepoID string, observed time.Time) []any {
+	row := func(sourceID, targetID, relationshipType, repoID, slug, targetRepoID, targetSlug string, observed time.Time) []any {
 		return []any{sourceID, targetID, relationshipType, repoID, slug, observed,
-			created, uint8(0), zeroTime, uint8(1), created, uint8(0), zeroTime, targetRepoID, uint8(0), zeroTime, observed}
+			created, uint8(0), zeroTime, uint8(1), created, uint8(0), zeroTime, targetRepoID, targetSlug, uint8(0), zeroTime, observed}
 	}
 	rows := [][]any{
-		row("WI-A", "WI-B", "BLOCKED_BY", "repo-1", "example-org/repo-one", "repo-2", at),
-		row("WI-B", "WI-A", "BLOCKS", "repo-2", "example-org/repo-two", "repo-1", at.Add(time.Second)),
+		row("WI-A", "WI-B", "BLOCKED_BY", "repo-1", "example-org/repo-one", "repo-2", "example-org/repo-two", at),
+		row("WI-B", "WI-A", "BLOCKS", "repo-2", "example-org/repo-two", "repo-1", "example-org/repo-one", at.Add(time.Second)),
 	}
 	batch, available, err, _ := projectWithQuarantineLog(t, dependencyTablesOnly(t, at, rows), testCursor(t, at.Add(-time.Hour), ""))
 	if err != nil || !available {
@@ -117,7 +118,7 @@ func TestCollidingSpellingsWithDifferentAuthorizationKeepTheFirstRow(t *testing.
 	if len(batch.Relationships) != 1 {
 		t.Fatalf("relationships = %d, want 1", len(batch.Relationships))
 	}
-	if got := batch.Relationships[0].Authorization.RepositorySlugs; len(got) != 1 || got[0] != "example-org/repo-one" {
-		t.Fatalf("authorization = %v, want the first row's scope unchanged", got)
+	if got := batch.Relationships[0].Authorization.RepositorySlugs; !slices.Equal(got, []string{"example-org/repo-one", "example-org/repo-two"}) {
+		t.Fatalf("authorization = %v, want both repositories (CHAOS-15232)", got)
 	}
 }
