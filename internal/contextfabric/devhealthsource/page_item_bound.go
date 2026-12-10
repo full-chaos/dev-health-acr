@@ -127,7 +127,11 @@ func judgePage(page []candidate, canEnd func(candidate) bool, normalize func(nor
 		}
 		judged = append(judged, judgedObservation{o: o, row: rowIDOf(*c)})
 	}
-	items = partitionCandidates(page, overBound, collect)
+	swept := sweepCandidates(page, overBound, collect)
+	var duplicates []judgedObservation
+	items = dropDuplicateIdentities(append(make([]candidate, 0, len(swept)), swept...), func(o quarantineObservation, c *candidate) {
+		duplicates = append(duplicates, judgedObservation{o: o, row: rowIDOf(*c)})
+	})
 	tallies, total := make([]itemTally, len(groupEnd)), itemTally{}
 	for _, c := range items {
 		tallies[group[rowIDOf(c)]].add(c)
@@ -146,6 +150,20 @@ func judgePage(page []candidate, canEnd func(candidate) bool, normalize func(nor
 		}
 	}
 	whole := end == len(page)
+	var prefix []candidate
+	if whole {
+		judged = append(judged, duplicates...)
+	} else {
+		// CHAOS-4891: duplicates are resolved among the rows this batch consumes.
+		for _, c := range swept {
+			if group[rowIDOf(c)] < endGroup {
+				prefix = append(prefix, c)
+			}
+		}
+		prefix = dropDuplicateIdentities(prefix, func(o quarantineObservation, c *candidate) {
+			judged = append(judged, judgedObservation{o: o, row: rowIDOf(*c)})
+		})
+	}
 	for i := 0; i < end && normalize != nil; i++ {
 		for _, o := range normalized[i] {
 			normalize(o)
@@ -169,12 +187,6 @@ func judgePage(page []candidate, canEnd func(candidate) bool, normalize func(nor
 	}
 	if whole {
 		return page, items
-	}
-	prefix := items[:0:0]
-	for _, c := range items {
-		if group[rowIDOf(c)] < endGroup {
-			prefix = append(prefix, c)
-		}
 	}
 	return page[:end], prefix
 }
