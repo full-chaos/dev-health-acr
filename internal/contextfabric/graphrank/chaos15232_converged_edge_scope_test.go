@@ -46,7 +46,6 @@ func TestDependencyEdgeWithTwoRepositoriesNeedsEveryRepository(t *testing.T) {
 	}
 }
 
-
 // TestDependencyEdgeWithAnEmptyRepositoryListIsNeverAdmitted pins that an
 // empty repository list on a dependency edge passes the "every listed
 // repository" rule for no caller (CHAOS-15232): there is no repository to
