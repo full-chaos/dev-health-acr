@@ -794,18 +794,24 @@ watermark:
   of the issue, so no rebuild is needed. The non-blocks dependency facts read
   (acr-api) applies the same rule. The table must exist before this build
   runs, for the projector and for acr-api: roll ops first.
-- v19, no version change: a resolved dependency edge (`BLOCKS`, `RELATES_TO`,
-  `DUPLICATES`, `RELATED_TO`) carries the repositories of BOTH work items it
-  joins, so `A blocked by B` and `B blocks A` store one scope whatever their
-  row order or page. A dependency edge is read only by a caller granted every
-  repository its list names; an empty list admits no caller. An end with no
-  repository adds nothing when the other end has one. A target whose `repo_id`
-  has no `repos` row adds nothing: the edge keeps the source scope, and each
-  page with such rows logs one WARN `devhealthsource dependency edge target
-  repository not resolved; the edge carries the source repository scope only`
-  (`reason=dependency_target_repository_unresolved`, `rows`). No rebuild:
-  an edge projected earlier keeps its source scope until its row is read again,
-  and every read still requires both ends.
+- v19, no version change: a resolved dependency edge (every edge of the
+  `work_item_dependency` relationship family: `BLOCKS`, `RELATES_TO`,
+  `DUPLICATES`, `RELATED_TO` and any other v1 type a row passes through)
+  carries the repositories of BOTH work items it joins, so `A blocked by B`
+  and `B blocks A` store one scope whatever their row order or page. A
+  dependency edge is read only by a caller granted every repository its list
+  names; an explicit empty list admits no caller of any grant class. An end
+  with no repository adds nothing when the other end has one; when neither
+  end has one, a repository-less end (zero `repo_id`) gives the edge the
+  no-repository marker from either row. A target whose `repo_id` has no
+  `repos` row adds nothing: the edge keeps the source scope, and each
+  published batch with such rows logs one WARN `devhealthsource dependency
+  edge target repository not resolved; the edge carries the source repository
+  scope only` (`reason=dependency_target_repository_unresolved`, `rows`,
+  counted over the rows the batch consumed). A dependency row whose source has
+  a `repo_id` with no `repos` row counts in the orphaned work items line.
+  No rebuild: an edge projected earlier keeps its source scope until its row
+  is read again, and every read still requires both ends.
 - `TeamsProjectsSourceVersion` v13 → v14: a team owning more than 200
   repositories is no longer quarantined (the entity authorization bound is
   5000), so its `team_repo_ownership` edges project.
