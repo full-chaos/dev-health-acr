@@ -49,13 +49,14 @@ func TestTheLinkEdgesIssueStubFailsClosedUntilTheIssueEntityArrives(t *testing.T
 	if got, _ := toAttrs[propAuthzRepos].([]string); len(got) != 1 || got[0] != "acme/svc" {
 		t.Fatalf("pull request stub authorization = %v, want [acme/svc]", toAttrs[propAuthzRepos])
 	}
-	// Any other relationship type keeps the pre-existing stub behaviour.
+	// CHAOS-15269: a work item stub of any other relationship type fails
+	// closed too, until the work item's own entity arrives.
 	other := edge
 	other.Type = contractsv1.ContextFabricRelationshipRelatesTo
 	if err := adapter.projectRelationship(context.Background(), "key", "org-1", other); err != nil {
 		t.Fatal(err)
 	}
-	if got, _ := attrsOf(t, (*writes)[len(*writes)-1], "fromAttrs")[propAuthzRepos].([]string); len(got) != 1 || got[0] != "acme/svc" {
-		t.Fatalf("RELATES_TO work item stub authorization = %v, want the edge's [acme/svc] (unchanged)", got)
+	if got, _ := attrsOf(t, (*writes)[len(*writes)-1], "fromAttrs")[propAuthzRepos].([]string); len(got) != 1 || got[0] != referencedEndpointStubSentinel {
+		t.Fatalf("RELATES_TO work item stub authorization = %v, want the fail-closed sentinel (not the edge's [acme/svc])", got)
 	}
 }

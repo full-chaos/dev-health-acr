@@ -234,8 +234,8 @@ func referencedSubjectStubMergeCypher(alias, kindLabelValue, attrsParam string) 
 }
 
 // referencedEndpointStubSentinel (CHAOS-7242) is the authorization_repositories
-// value a REFERENCED stub of a team or project carries until its canonical
-// entity merges. Like devhealthsource's noTeamOwnershipSentinel it can match no
+// value a REFERENCED stub of a team, project or work item carries until its
+// canonical entity merges. Like devhealthsource's noTeamOwnershipSentinel it can match no
 // real "owner/repo" slug (no '/'), and it is a non-empty list (never the "*"
 // wildcard), so every repository-scoped principal is DENIED the stub while an
 // unrestricted principal still sees it. The entity's own write
@@ -243,16 +243,24 @@ func referencedSubjectStubMergeCypher(alias, kindLabelValue, attrsParam string) 
 const referencedEndpointStubSentinel = contractsv1.ContextFabricReferencedEndpointStubSentinel
 
 // stubFailsClosed reports whether a REFERENCED stub of this kind must not
-// inherit the referencing record's authorization scope. Only kinds whose
-// canonical entity a producer ALWAYS projects (team and project, from the
-// teams / projects tables) fail closed: an ownership edge carries the scope of
-// ONE repository, and copying it onto a team/project stub admitted a principal
-// scoped to that repository to the node before (or without) its entity
-// (codex #724 r3). Other kinds keep the pre-existing behaviour: entity-less
-// stubs of those kinds (repository, work item, ...) would otherwise become
-// invisible; measuring per kind is a follow-up before widening.
+// inherit the referencing record's authorization scope. Team and project
+// (CHAOS-7242): an ownership edge carries the scope of ONE repository, and
+// copying it onto a team/project stub admitted a principal scoped to that
+// repository to the node before (or without) its entity (codex #724 r3). Work
+// item (CHAOS-15269): a dependency edge carries the repositories of both of
+// its ends (only the source's when the target's repository does not resolve)
+// and a PART_OF edge the child's, so a work item stub seeded from either
+// admitted a principal scoped only to the other end's repository. A work item
+// stub fails closed for every writer (relationship ends, content and episode
+// attachments) until the work item's own entity write sets its scope.
+//
+// The other referenced kinds keep the referencing record's scope:
+// organization, repository, pull_request, pull_request_review, deployment,
+// incident, ci_pipeline_run, decision and metric. document and episode nodes
+// are written OWNED by projectContent / projectEpisode, and a work_item_ref
+// stub is projected by its producer as an owned entity.
 func stubFailsClosed(kind contextfabric.SubjectKind) bool {
-	return kind == contextfabric.SubjectTeam || kind == contextfabric.SubjectProject
+	return kind == contextfabric.SubjectTeam || kind == contextfabric.SubjectProject || kind == contextfabric.SubjectWorkItem
 }
 
 // subjectMergeAttrs builds the SET n += $attrs payload for a subject node.
@@ -283,8 +291,9 @@ func subjectMergeAttrs(subject contextfabric.SubjectRef, authorization contextfa
 		propSourceVersion: sourceVersion,
 	}
 	if entityOwned == nil && stubFailsClosed(subject.Kind) {
-		// CHAOS-7242: a referenced team/project stub asserts identity and NO
-		// authorization; the canonical entity write decides it.
+		// CHAOS-7242, CHAOS-15269: a referenced team, project or work item
+		// stub asserts identity and NO authorization; the canonical entity
+		// write decides it.
 		attrs[propAuthzRepos] = []string{referencedEndpointStubSentinel}
 	}
 	if !observedAt.IsZero() {
