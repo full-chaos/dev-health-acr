@@ -812,6 +812,27 @@ watermark:
   a `repo_id` with no `repos` row counts in the orphaned work items line.
   No rebuild: an edge projected earlier keeps its source scope until its row
   is read again, and every read still requires both ends.
+- v19, no version change: a work item node that a relationship, a content
+  record or an episode references before the work item's own entity is
+  projected (a dependency or `PART_OF` end, a content or episode attachment)
+  carries no repository scope. It holds the referenced-endpoint marker, so a
+  repository-scoped caller sees neither the node nor any edge that touches it
+  until the work item's entity write sets its scope; an unrestricted caller
+  still sees it. No version change: a stub whose work item entity was
+  projected after it already carries the entity's scope. After the roll, count
+  per organization the work item stubs an earlier build created (read-only):
+
+  ```text
+  MATCH (n:Subject {org_id: $org, subject_kind: 'work_item'})
+  WHERE n.aliases IS NULL AND n.projection_owned IS NULL
+    AND NOT (n.authorization_repositories = ['acr-context-fabric:unresolved-referenced-endpoint'])
+  RETURN count(n)
+  ```
+
+  `aliases IS NULL` and `projection_owned IS NULL` (the owned marker) both
+  mean the owned entity writer never wrote the node. Run
+  `acr-projector rebuild --org <organization-id>` only for an organization
+  whose count is above 0.
 - `TeamsProjectsSourceVersion` v13 → v14: a team owning more than 200
   repositories is no longer quarantined (the entity authorization bound is
   5000), so its `team_repo_ownership` edges project.
