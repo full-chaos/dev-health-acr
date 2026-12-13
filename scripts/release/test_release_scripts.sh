@@ -259,14 +259,14 @@ plant_go_pin() { # file sed-expression
   sed -i "$2" "$mut/$1"
 }
 for planted in \
-  'Dockerfile|s/golang:1\.27\.4/golang:1.27.3/' \
-  'scripts/container/verify-pins.sh|s/golang:1\.27\.4/golang:1.27.3/' \
-  'docs/container-images.md|s/golang:1\.27\.4/golang:1.27.3/' \
+  'Dockerfile|s/golang:1\.27\.5/golang:1.27.3/' \
+  'scripts/container/verify-pins.sh|s/golang:1\.27\.5/golang:1.27.3/' \
+  'docs/container-images.md|s/golang:1\.27\.5/golang:1.27.3/' \
   '.github/workflows/mutation-battery.yml|s/^\([[:space:]]*GO_VERSION:\).*/\1 "1.27.3"/' \
   '.github/workflows/o4-oracle-repin.yml|0,/go-version:.*/s//go-version: '"'"'1.27.3'"'"'/' \
   '.github/workflows/fullstack-acceptance.yml|0,/go-version:.*/s//go-version: '"'"'1.27.3'"'"'/' \
   '.github/workflows/o4-oracle-repin.yml|0,/^[[:space:]]*go-version:.*/{//d}' \
-  'go.mod|s/^go 1\.27\.4$/go 1.27.4\ntoolchain go1.27.3/'; do
+  'go.mod|s/^go 1\.27\.5$/go 1.27.5\ntoolchain go1.27.3/'; do
   plant_go_pin "${planted%%|*}" "${planted#*|}"
   if assert_go_pins_match_go_mod "$mut" 2>"$tmp/go-pin-mut.err"; then echo "planted go pin not caught: $planted" >&2; exit 1; fi
   grep -qF "${planted%%|*}" "$tmp/go-pin-mut.err" || { echo "failure did not name ${planted%%|*}" >&2; exit 1; }

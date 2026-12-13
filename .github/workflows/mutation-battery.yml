@@ -94,7 +94,7 @@ env:
   # RequireContainers); a job without it fails its container tests instead of
   # skipping them. test-workflow-contract.sh pins it.
   ACR_CONTAINER_TESTS: '1'
-  GO_VERSION: '1.27.4'
+  GO_VERSION: '1.27.5'
   GOFLAGS: -trimpath
   # The comma form of Go's default proxy list falls back to `direct` only on a
   # 404/410; the pipe falls back on any error. test-workflow-contract.sh pins it.

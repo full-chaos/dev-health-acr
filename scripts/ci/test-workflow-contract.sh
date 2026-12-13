@@ -2299,7 +2299,7 @@ check_web_prepull_retry() {
     printf '%s: the base image docker pull must appear once, inside the retry\n' "${file##*/}" >&2; return 1; }
   fake="$(mktemp -d)"
   mkdir -p "$fake/w/dev-health/ops" "$fake/w/dev-health-acr/.github/fullstack"
-  printf 'services:\n  auth-issuer-tls-init:\n    image: mirror.gcr.io/library/golang:1.27.4-alpine@sha256:0000000000000000000000000000000000000000000000000000000000000000\n  other:\n    image: x\n' >"$fake/w/dev-health/ops/compose.yml"
+  printf 'services:\n  auth-issuer-tls-init:\n    image: mirror.gcr.io/library/golang:1.27.5-alpine@sha256:0000000000000000000000000000000000000000000000000000000000000000\n  other:\n    image: x\n' >"$fake/w/dev-health/ops/compose.yml"
   cp "$repo_root/.github/fullstack/compose.ci.yml" "$fake/w/dev-health-acr/.github/fullstack/compose.ci.yml"
   # shellcheck disable=SC2016
   printf '#!/usr/bin/env bash\necho "$1" >> "$FAKE_DIR/sleeps"\n' >"$fake/sleep"
